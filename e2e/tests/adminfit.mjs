@@ -71,6 +71,31 @@ for (const width of [1400, 1100]) {
   await p.locator('.topbar').getByRole('button', { name: /^관리/ }).click();
 }
 
+await step('관리 기록: 오래된 기록의 긴 날짜도 본문과 겹치지 않고, 시간 칸이 줄마다 같은 폭', async () => {
+  const now = await req('GET', '/audit');
+  const ago = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const me = (await req('GET', '/me')).user.id;
+  const old = [[3, 'ai-enabled', 'off'], [40, 'feature', 'releaseNotice on'], [400, 'update', '0.2.16 → 0.2.17 auto']]
+    .map(([days, action, detail], i) => ({ id: 1_000_000 + i, at: ago(days), actorId: i === 2 ? null : me, action, userId: null, detail }));
+  await p.route(`${base}/api/audit`, (r) => r.fulfill({ json: [...now, ...old] }));
+  await p.keyboard.press('Escape');
+  await p.reload();
+  await p.locator('.topbar').getByRole('button', { name: /^관리/ }).click();
+  await dialog.getByRole('tab', { name: '보안과 기록', exact: true }).click();
+  const rows = dialog.locator('.audit-log li');
+  await rows.nth(now.length + old.length - 1).waitFor();
+  assert.ok((await rows.last().locator('span').innerText()).length > 10, '본문이 보임');
+  const at = await rows.evaluateAll((all) => all.map((li) => {
+    const time = li.querySelector('time').getBoundingClientRect(), text = li.querySelector('span').getBoundingClientRect();
+    return { time: li.querySelector('time').textContent, right: time.right, left: time.left, textLeft: text.left, clipped: li.querySelector('time').scrollWidth > li.querySelector('time').clientWidth + 1 };
+  }));
+  for (const r of at) assert.ok(r.right <= r.textLeft && !r.clipped, `겹침: ${JSON.stringify(r)}`);
+  assert.equal(new Set(at.map((r) => Math.round(r.textLeft))).size, 1, `본문이 줄마다 같은 곳에서 시작: ${at.map((r) => Math.round(r.textLeft))}`);
+  await dialog.locator('.audit-log li').last().scrollIntoViewIfNeeded();
+  await p.screenshot({ path: 'adminfit-audit.png' });
+  await p.unroute(`${base}/api/audit`);
+});
+
 console.log('console errors:', errs);
 await browser.close();
 process.exit(failed ? 1 : 0);

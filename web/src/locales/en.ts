@@ -2258,5 +2258,6 @@ export default {
  "새 버전이 있으면 정한 시간에 스스로 업데이트합니다. 시각은 서버의 시계를 따릅니다. 15분 동안 아무도 무엇을 바꾸지 않았을 때만 하고, 그 시간 안에 그런 때가 없으면 다음 날로 미룹니다. 다시 시작하는 몇 초 동안만 접속이 끊기고, 새 버전이 제대로 동작하지 않으면 이전 버전으로 스스로 되돌립니다. 되돌려진 버전은 다시 시도하지 않습니다.": "When there is a new version, the server updates by itself in the chosen hours, by its own clock. Only once nobody has changed anything for 15 minutes; if that does not happen in those hours, it waits for the next day. The connection drops only for the few seconds of the restart, and a new version that does not work goes back to the previous one by itself. A version that went back is not tried again.",
  "업데이트 버튼으로 업데이트하는 서버에서만 쓸 수 있습니다.": "Only for a server updated by the Update button.",
  "시작과 끝 시각이 같습니다.": "The start and end times are the same.",
- "공지를 찾을 수 없습니다.": "The notice was not found."
+ "공지를 찾을 수 없습니다.": "The notice was not found.",
+ "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "A webhook cannot go to the server's own address nor to the metadata address of a cloud machine."
 } as Record<string, string>;

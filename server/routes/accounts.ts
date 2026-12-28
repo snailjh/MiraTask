@@ -143,8 +143,12 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       hashToken(token), userId, at + SESSION_MS, at, at, c.req.header('user-agent')?.slice(0, 300) ?? null, ipOf(c), countryOf(c),
     );
     keepCookie(c, token);
-    // Where the team reaches the page, for the links of the mails sent by themselves, such as 알림 메일.
-    run("INSERT INTO settings (key, value) VALUES ('origin', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", x.webhooks.originOf(c));
+    // Where the team reaches the page, for the links of the mails sent by themselves, such as 알림 메일. Only as a
+    // 슈퍼관리자 comes in: the address is the Host the browser sent, which anyone else who can log in could make up,
+    // to send the links of everyone's mails to a site of their own.
+    if (get("SELECT 1 FROM users WHERE id = ? AND role = 'super'", userId)) {
+      run("INSERT INTO settings (key, value) VALUES ('origin', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", x.webhooks.originOf(c));
+    }
   }
   /** The cookie of a login, which lasts as long as the login does. */
   const keepCookie = (c: Context, token: string) =>

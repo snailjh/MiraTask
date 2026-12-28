@@ -2258,5 +2258,6 @@ export default {
  "새 버전이 있으면 정한 시간에 스스로 업데이트합니다. 시각은 서버의 시계를 따릅니다. 15분 동안 아무도 무엇을 바꾸지 않았을 때만 하고, 그 시간 안에 그런 때가 없으면 다음 날로 미룹니다. 다시 시작하는 몇 초 동안만 접속이 끊기고, 새 버전이 제대로 동작하지 않으면 이전 버전으로 스스로 되돌립니다. 되돌려진 버전은 다시 시도하지 않습니다.": "S’il y a une nouvelle version, le serveur se met à jour de lui-même aux heures choisies, selon sa propre horloge. Seulement quand personne n’a rien modifié depuis 15 minutes ; si cela n’arrive pas pendant ces heures, il attend le lendemain. La connexion ne coupe que les quelques secondes du redémarrage, et une nouvelle version qui ne fonctionne pas revient d’elle-même à la précédente. Une version annulée n’est pas retentée.",
  "업데이트 버튼으로 업데이트하는 서버에서만 쓸 수 있습니다.": "Uniquement pour un serveur mis à jour par le bouton Mettre à jour.",
  "시작과 끝 시각이 같습니다.": "L’heure de début et l’heure de fin sont identiques.",
- "공지를 찾을 수 없습니다.": "Annonce introuvable."
+ "공지를 찾을 수 없습니다.": "Annonce introuvable.",
+ "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "Impossible d’envoyer à l’adresse du serveur lui-même ni à l’adresse des métadonnées d’une machine cloud."
 } as Record<string, string>;

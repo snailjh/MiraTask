@@ -7,6 +7,12 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-29
+
+- In **Administration → Security and audit log**, the time of an older entry, written as a full date, no longer runs into the text beside it.
+- The address in the links of mails, such as notification mails, is taken only from the logins of a super admin: someone else who can log in can no longer point them at a site of their own by the address their browser sends.
+- A webhook can no longer go to the server's own computer, such as localhost, nor to the metadata address of a cloud machine, whether written so or looked up so; the company's own network stays open.
+
 ## [0.2.17] - 2026-12-29
 
 - In a table in a body, the line under a row can be dragged to make the row taller or shorter, though never shorter than what it holds; the height is kept, and a double click on the line gives the row its own height back.

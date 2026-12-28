@@ -4,6 +4,12 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-29
+
+- En **Administración → Seguridad y auditoría**, la hora de una entrada antigua, escrita como fecha completa, ya no se monta sobre el texto de al lado.
+- La dirección de los enlaces de los correos, como los de notificación, solo se toma al iniciar sesión un superadministrador: otra persona que pueda entrar ya no puede llevarlos a un sitio propio con la dirección que envía su navegador.
+- Un webhook ya no puede ir al propio equipo del servidor, como localhost, ni a la dirección de metadatos de una máquina en la nube, esté escrita así o resulte así al buscarla; la red de la empresa sigue abierta.
+
 ## [0.2.17] - 2026-12-29
 
 - En una tabla del cuerpo, la línea bajo una fila se arrastra para hacerla más alta o más baja, nunca más baja que su contenido; la altura se guarda, y un doble clic en la línea devuelve a la fila su altura propia.

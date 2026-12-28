@@ -4,6 +4,12 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-29
+
+- Unter **Verwaltung → Sicherheit und Prüfprotokoll** läuft die Zeit eines älteren Eintrags, als ganzes Datum geschrieben, nicht mehr in den Text daneben.
+- Die Adresse in den Links von Mails, etwa Benachrichtigungsmails, wird nur noch bei der Anmeldung eines Super-Admins übernommen: Wer sonst sich anmelden kann, kann sie nicht mehr über die vom Browser gesendete Adresse auf eine eigene Seite lenken.
+- Ein Webhook kann nicht mehr an den eigenen Rechner des Servers, etwa localhost, oder an die Metadaten-Adresse eines Cloud-Rechners gehen, ob so geschrieben oder so nachgeschlagen; das Netz der Firma bleibt offen.
+
 ## [0.2.17] - 2026-12-29
 
 - In einer Tabelle im Text kann die Linie unter einer Zeile gezogen werden, um die Zeile höher oder niedriger zu machen, nie niedriger als ihr Inhalt; die Höhe bleibt erhalten, und ein Doppelklick auf die Linie gibt der Zeile ihre eigene Höhe zurück.

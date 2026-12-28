@@ -5,6 +5,7 @@ import { type Webhook, WEBHOOK_EVENTS } from '../../shared/types.ts';
 import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import type { BoardRow, WebhookRow } from '../rows.ts';
+import { CLOSED_HOST, isClosedHost } from '../webhooks.ts';
 
 /** At most so many to a board. */
 const MAX_HOOKS = 10;
@@ -51,6 +52,7 @@ export function webhookRoutes(app: App, x: Ctx) {
   app.post('/api/boards/:id/webhooks', async (c) => {
     const b = runs(c, openBoardRow(c));
     const p = await body(c, z.object({ url, events }));
+    if (isClosedHost(p.url)) throw fail(400, CLOSED_HOST);
     if ((get('SELECT count(*) AS n FROM webhooks WHERE board_id = ?', b.id)!.n as number) >= MAX_HOOKS) throw fail(400, '웹훅은 보드마다 10개까지 걸 수 있습니다.');
     const secret = randomBytes(24).toString('base64url');
     const me = c.get('user').id;
@@ -62,6 +64,7 @@ export function webhookRoutes(app: App, x: Ctx) {
   app.patch('/api/webhooks/:id', async (c) => {
     const h = hookRow(c);
     const p = await body(c, z.object({ url: url.optional(), events: events.optional() }));
+    if (p.url && isClosedHost(p.url)) throw fail(400, CLOSED_HOST);
     run('UPDATE webhooks SET url = ?, events = ? WHERE id = ?', p.url ?? h.url, JSON.stringify(p.events ?? JSON.parse(h.events)), h.id);
     return c.json(toHook(rowOf('webhooks', h.id)!));
   });

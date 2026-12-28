@@ -1,4 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import type { Context } from 'hono';
 import { stageOf, type WebhookEvent } from '../shared/types.ts';
 import { cardPath } from '../shared/paths.ts';
@@ -9,6 +11,44 @@ import type { WebhookRow } from './rows.ts';
 const TIMEOUT_MS = 10_000;
 const RETRY_MS = [10_000, 60_000];
 const VERSION = 'Mira-Task-Webhook/1';
+
+/**
+ * Addresses a webhook may not go to: the computer of the server itself, where the AI server and the server's own pages
+ * answer to anyone there, and the metadata of a cloud machine, which hands out its keys. The company's own network
+ * stays open, for webhooks of its own systems.
+ */
+export function isClosedAddress(ip: string): boolean {
+  let v = ip.toLowerCase().replace(/^\[|\]$/g, '');
+  // IPv4 written in IPv6, as ::ffff:127.0.0.1 or ::ffff:7f00:1.
+  const mapped = v.match(/^::ffff:(?:([\d.]+)|([\da-f]{1,4}):([\da-f]{1,4}))$/);
+  if (mapped) v = mapped[1] ?? [parseInt(mapped[2], 16) >> 8, parseInt(mapped[2], 16) & 255, parseInt(mapped[3], 16) >> 8, parseInt(mapped[3], 16) & 255].join('.');
+  if (isIP(v) === 4) {
+    const [a, b] = v.split('.').map(Number);
+    return a === 127 || a === 0 || (a === 169 && b === 254);
+  }
+  return v === '::1' || v === '::' || /^fe[89ab]/.test(v);
+}
+
+/** Whether an address names such a place by itself, as localhost or 127.0.0.1 do, without a look-up. */
+export function isClosedHost(address: string): boolean {
+  const host = new URL(address).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  return host === 'localhost' || host.endsWith('.localhost') || (isIP(host) > 0 && isClosedAddress(host));
+}
+
+export const CLOSED_HOST = '서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.';
+class ClosedAddress extends Error {}
+
+/** fetch, once the name of the host is looked up: not to such a place, whatever name it goes by. */
+const guardedFetch: typeof fetch = async (input, init) => {
+  const address = new URL(String(input));
+  if (isClosedHost(address.href)) throw new ClosedAddress();
+  const host = address.hostname.replace(/^\[|\]$/g, '');
+  if (!isIP(host)) {
+    const found = await lookup(host, { all: true }).catch(() => []);
+    if (found.some((a) => isClosedAddress(a.address))) throw new ClosedAddress();
+  }
+  return globalThis.fetch(input, init);
+};
 
 /** What is sent of a card: what it is, where, and whose. */
 export interface CardFacts {
@@ -37,7 +77,7 @@ export interface CardFacts {
 export class Webhooks {
   private readonly x: Pick<Core, 'get' | 'all' | 'run'>;
   /** What sends them. The tests give one that takes them. */
-  fetch: typeof fetch = globalThis.fetch;
+  fetch: typeof fetch = guardedFetch;
   private readonly queues = new Map<number, Promise<void>>();
   /** How long to wait before trying again. The tests do not wait. */
   retryMs = RETRY_MS;
@@ -105,9 +145,10 @@ export class Webhooks {
   }
 
   /** One try: what came back, which is noted on the webhook. */
-  async attempt(h: WebhookRow, event: string, body: string): Promise<{ status: number | null; error: string | null }> {
+  async attempt(h: WebhookRow, event: string, body: string): Promise<{ status: number | null; error: string | null; closed?: boolean }> {
     let status: number | null = null;
     let error: string | null = null;
+    let closed = false;
     try {
       const res = await this.fetch(h.url, {
         method: 'POST',
@@ -122,10 +163,11 @@ export class Webhooks {
       status = res.status;
       await res.body?.cancel();
     } catch (e) {
-      error = (e as Error).name === 'TimeoutError' ? '10초 안에 응답이 없습니다.' : '주소에 연결하지 못했습니다.';
+      closed = e instanceof ClosedAddress;
+      error = closed ? CLOSED_HOST : (e as Error).name === 'TimeoutError' ? '10초 안에 응답이 없습니다.' : '주소에 연결하지 못했습니다.';
     }
     this.x.run('UPDATE webhooks SET sent_at = ?, status = ?, error = ? WHERE id = ?', Date.now(), status, error, h.id);
-    return { status, error };
+    return { status, error, closed };
   }
 
   /** Tries one webhook out with a ping, at once, and says what came back. */
@@ -138,8 +180,8 @@ export class Webhooks {
       // Deleted while it waited; or changed, as to another address.
       const now = this.x.get<WebhookRow>('SELECT * FROM webhooks WHERE id = ?', h.id);
       if (!now) return;
-      const { status } = await this.attempt(now, event, body);
-      const again = status === null || status === 429 || status >= 500;
+      const { status, closed } = await this.attempt(now, event, body);
+      const again = !closed && (status === null || status === 429 || status >= 500);
       if (!again || attempt >= this.retryMs.length) return;
       await new Promise((r) => setTimeout(r, this.retryMs[attempt]).unref());
     }

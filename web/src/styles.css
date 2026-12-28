@@ -1270,8 +1270,12 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .pending-invites p { margin: 2px 0 0; font-size: 13px; }
 .pending-invites li + li, .audit-log li + li { border-top: 1px solid var(--line); }
 .audit-log { max-height: 320px; overflow-y: auto; }
-.audit-log li { display: flex; gap: 12px; padding: 7px 12px; font-size: 13.5px; }
-.audit-log time { flex: none; width: 7.5em; font-size: 12.5px; white-space: nowrap; }
+/* The time takes the room of the longest one, such as a full date for what is older than a day, and every row's text
+   starts at the same place. */
+.audit-log { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; }
+.audit-log li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 7px 12px; font-size: 13.5px; }
+.audit-log li > span { min-width: 0; overflow-wrap: anywhere; }
+.audit-log time { font-size: 12.5px; white-space: nowrap; }
 .admin-otp-note { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .admin-otp-note p { flex: 1; margin: 0; }
 .login-places { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }

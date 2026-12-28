@@ -4,6 +4,12 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-29
+
+- Dans **Administration → Sécurité et journal d’audit**, l’heure d’une entrée plus ancienne, écrite en date complète, ne déborde plus sur le texte voisin.
+- L’adresse des liens des mails, comme les mails de notification, n’est plus prise qu’à la connexion d’un super administrateur : une autre personne qui peut se connecter ne peut plus les diriger vers son propre site par l’adresse qu’envoie son navigateur.
+- Un webhook ne peut plus aller vers l’ordinateur du serveur lui-même, comme localhost, ni vers l’adresse des métadonnées d’une machine cloud, qu’elle soit écrite ainsi ou trouvée ainsi ; le réseau de l’entreprise reste ouvert.
+
 ## [0.2.17] - 2026-12-29
 
 - Dans un tableau du corps, la ligne sous une rangée se fait glisser pour la rendre plus haute ou plus basse, jamais plus basse que son contenu ; la hauteur est gardée, et un double clic sur la ligne rend à la rangée sa hauteur propre.

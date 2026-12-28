@@ -5200,3 +5200,58 @@ test('the SMTP password is kept sealed with a key beside the database: not in th
   assert.equal((await there('POST', '/admin/mail/test')).status, 200);
   assert.equal(used.at(-1), 'given-again');
 });
+
+test('the address in the links of mails is taken from the logins of a 슈퍼관리자 only, not from any Host someone sends', async () => {
+  const { app, client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  await joiner(client, call)(member);
+  const origin = () => (db.prepare("SELECT value FROM settings WHERE key = 'origin'").get() as { value: string } | undefined)?.value;
+  const logIn = (who: { email: string; password: string }, host: string) => app.request('http://' + host + '/api/login', {
+    method: 'POST', headers: { 'x-mira': '1', 'content-type': 'application/json', host },
+    body: JSON.stringify({ email: who.email, password: who.password }),
+  });
+  assert.equal((await logIn(admin, 'task.example.com')).status, 200);
+  assert.equal(origin(), 'http://task.example.com');
+  assert.equal((await logIn(member, 'evil.example')).status, 200);
+  assert.equal(origin(), 'http://task.example.com', 'a member who makes up the Host changes nothing');
+});
+
+test('a webhook may not go to the computer of the server itself, nor to the metadata of a cloud machine; the LAN stays open', async () => {
+  const { isClosedAddress, isClosedHost } = await import('../server/webhooks.ts');
+  for (const ip of ['127.0.0.1', '127.8.9.1', '0.0.0.0', '169.254.169.254', '::1', '::', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:a9fe:a9fe', 'fe80::1']) assert.equal(isClosedAddress(ip), true, ip);
+  for (const ip of ['192.168.1.20', '10.0.0.5', '172.16.3.4', '8.8.8.8', '2606:4700::1111', '::ffff:c0a8:114']) assert.equal(isClosedAddress(ip), false, ip);
+  for (const url of ['http://localhost:1234/v1', 'http://LOCALHOST/', 'http://app.localhost/', 'http://127.0.0.1:4000/api', 'http://2130706433/', 'http://0x7f.1/', 'http://[::1]:4000/', 'http://[::ffff:127.0.0.1]/', 'http://169.254.169.254/latest/meta-data/']) assert.equal(isClosedHost(url), true, url);
+  for (const url of ['https://hooks.example.com/a', 'http://192.168.0.10:5678/webhook', 'http://n8n.lan/hook']) assert.equal(isClosedHost(url), false, url);
+
+  const { app, client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const boardId = (await call('POST', '/boards', { name: '웹훅', isPublic: true })).data.id;
+  const refused = await call('POST', `/boards/${boardId}/webhooks`, { url: 'http://127.0.0.1:1234/v1/chat/completions', events: ['card.created'] });
+  assert.equal(refused.status, 400);
+  assert.equal(refused.data.error, '서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.');
+  // A name that is looked up to such a place is caught when it is sent, and not tried again.
+  const hook = (await call('POST', `/boards/${boardId}/webhooks`, { url: 'http://localtest.mira.test/hook', events: ['card.created'] })).data;
+  const real = app.webhooks.fetch;
+  let reached = 0;
+  // The look-up answers 127.0.0.1 for the name, as a name made to point there would.
+  const { createRequire, syncBuiltinESMExports } = await import('node:module');
+  const dns = createRequire(import.meta.url)('node:dns/promises');
+  const was = dns.lookup;
+  dns.lookup = async () => [{ address: '127.0.0.1', family: 4 }];
+  syncBuiltinESMExports();
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async () => { reached++; return new Response(''); }) as typeof fetch;
+  try {
+    const row = app.webhooks['x'].get('SELECT * FROM webhooks WHERE id = ?', hook.id)!;
+    assert.equal(isClosedHost(row.url), false);
+    const said = await real(row.url, {}).then(() => 'sent', (e: Error) => e.constructor.name);
+    assert.equal(said, 'ClosedAddress');
+    assert.equal(reached, 0, 'nothing went out');
+  } finally {
+    dns.lookup = was;
+    syncBuiltinESMExports();
+    globalThis.fetch = origFetch;
+  }
+});
