@@ -2262,5 +2262,6 @@ export default {
  "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "An die eigene Adresse des Servers oder an die Metadaten-Adresse eines Cloud-Rechners kann nicht gesendet werden.",
  "찾을 수 없습니다.": "Nicht gefunden.",
  "로그인 요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.": "Gerade melden sich zu viele gleichzeitig an. Bitte versuchen Sie es gleich noch einmal.",
- "{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.": "Die E-Mail-Adresse von {0} war nicht bestätigt: Eine {1}-Anmeldung hat das Konto übernommen und Passwort, Zwei-Faktor-Anmeldung, Anmeldungen und API-Token entfernt."
+ "{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.": "Die E-Mail-Adresse von {0} war nicht bestätigt: Eine {1}-Anmeldung hat das Konto übernommen und Passwort, Zwei-Faktor-Anmeldung, Anmeldungen und API-Token entfernt.",
+ "로그인이 끝났습니다. 다시 로그인해 주세요.": "Ihre Anmeldung ist beendet. Bitte melden Sie sich erneut an."
 } as Record<string, string>;

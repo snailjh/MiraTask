@@ -6,7 +6,7 @@ import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import { setKoreanHolidays } from '../../shared/holidays.ts';
 import { AI_FEATURES, type AiFeatures, type ApiToken, canManageBoardSharing, type AuditEntry, type Features, type Invite, isAdmin, isSuper, type LoginPlace, type Me, type PendingInvite, type Role, ROLE_NAMES, ROLES, type ServerEvent, type Settings, type User } from '../../shared/types.ts';
-import { createResetToken, hashPassword, hashToken, newToken, Throttle, verifyPassword } from '../auth.ts';
+import { createResetToken, ENDED, hashPassword, hashToken, newToken, Throttle, verifyPassword } from '../auth.ts';
 import { matchCode, newSecret, otpUri } from '../otp.ts';
 import { type App, AGENT_GONE, MEMBER_GONE, DAY, type Env, fail, INSIDE, type Row } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
@@ -195,6 +195,14 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
    */
   type Login = { userId: number; session: string | null; tokenId: number | null };
   const connections = new Map<(e: ServerEvent) => void, Login & { end: () => void }>();
+  /**
+   * Whether what lets someone into the account changed while their password was being worked out, as when an SSO login
+   * took the account over: the check then went by what was there before.
+   */
+  const changedSince = (u: Record<string, unknown>) => {
+    const now = get('SELECT password_hash, otp_secret FROM users WHERE id = ? AND active = 1', u.id);
+    return !now || now.password_hash !== u.password_hash || now.otp_secret !== u.otp_secret;
+  };
   const holds = (l: Login) => {
     const at = Date.now();
     if (l.tokenId !== null) return !!get('SELECT 1 FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.id = ? AND (t.expires_at IS NULL OR t.expires_at > ?) AND u.active = 1', l.tokenId, at);
@@ -323,7 +331,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (place) placeThrottle.fail(place);
     // Not an account that an AI works with: it never logs in, and sees every board.
     const u = get('SELECT * FROM users WHERE email = ? AND active = 1 AND is_agent = 0', a.email);
-    const isRight = await verifyPassword(a.password, u?.password_hash);
+    const isRight = (await verifyPassword(a.password, u?.password_hash)) && !changedSince(u!);
     // A password mailed for one login lets them in only to set one of their own.
     const isTemp = !isRight && !!u && temps.use(u.id, a.password);
     if (!isRight && !isTemp) throw fail(401, '이메일 또는 비밀번호가 맞지 않습니다.');
@@ -448,6 +456,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
           run('DELETE FROM sessions WHERE user_id = ?', id);
           run('DELETE FROM api_tokens WHERE user_id = ?', id);
           run('DELETE FROM invites WHERE user_id = ?', id);
+          run('DELETE FROM user_logins WHERE user_id = ?', id);
           temps.forget(id);
           for (const [k, t] of tickets) if (t.userId === id) tickets.delete(k);
           audit(id, 'sso-takeover', id, sso!.name);
@@ -618,10 +627,15 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
 
   app.get('/api/events', (c) =>
     streamSSE(c, async (stream) => {
-      const send = (e: ServerEvent) => void stream.writeSSE({ data: JSON.stringify(e) });
       const id = c.get('user').id;
       const cookie = getCookie(c, COOKIE);
       const login = { userId: id, session: cookie ? hashToken(cookie) : null, tokenId: c.get('token')?.id ?? null };
+      // Nothing more goes out once the login has run out, however it did.
+      const send = (e: ServerEvent) => {
+        if (stream.aborted) return;
+        if (!holds(login)) return end();
+        void stream.writeSSE({ data: JSON.stringify(e) });
+      };
       const remove = () => {
         connections.delete(send);
         if (!listeners.delete(send)) return;
@@ -668,11 +682,11 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     }));
     if (p.name !== undefined && p.name.toLowerCase() !== me.name.toLowerCase() && isAgentName(p.name)) throw fail(409, AGENT_NAME);
     const isNewEmail = p.email !== undefined && p.email !== me.email;
+    const before = get('SELECT id, password_hash, otp_secret FROM users WHERE id = ?', me.id)!;
     if (isNewEmail || p.password !== undefined) {
       const key = `account ${me.id}`;
       if (loginThrottle.blocked(key)) throw fail(429, '비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 시도해 주세요.');
-      const { password_hash } = get('SELECT password_hash FROM users WHERE id = ?', me.id)!;
-      if (!(await verifyPassword(p.currentPassword ?? '', password_hash))) {
+      if (!(await verifyPassword(p.currentPassword ?? '', before.password_hash))) {
         loginThrottle.fail(key);
         throw fail(400, '현재 비밀번호가 맞지 않습니다.');
       }
@@ -682,6 +696,8 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (isNewEmail && get('SELECT 1 FROM users WHERE email = ?', p.email)) throw fail(409, '다른 계정에서 쓰는 이메일입니다.');
     // A new address is taken once the code sent to it comes back. What else changes, changes now.
     const ticket = isNewEmail && mailOn() ? await codes.start(p.email!, '이메일 변경', { kind: 'email', userId: me.id } satisfies NewEmail, placeOf(c)) : null;
+    // Not if the account was taken over, or this login ended, while that was worked out.
+    if (changedSince(before) || !holds({ userId: me.id, session: hashToken(getCookie(c, COOKIE) ?? ''), tokenId: null })) throw fail(401, ENDED);
     patch('users', me.id, { name: p.name, email: ticket ? undefined : p.email, password_hash: hash, email_verified: isNewEmail && !ticket ? 0 : undefined });
     if (hash) {
       // Signs out every other browser, and ends reset links that are still around.

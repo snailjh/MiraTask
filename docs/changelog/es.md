@@ -4,6 +4,12 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-29
+
+- Una cuenta que toma un inicio de sesión SSO pierde también los otros inicios de sesión vinculados antes: solo queda vinculado el de quien es dueño de la dirección.
+- Un inicio de sesión cuya contraseña se estaba comprobando mientras se tomaba la cuenta, o se cambiaba su contraseña, se rechaza, igual que una contraseña nueva puesta en ese tiempo.
+- Las actualizaciones en vivo de una sesión caducada se cortan antes de la siguiente actualización, que ya no recibe.
+
 ## [0.2.20] - 2026-12-29
 
 - Al cerrar sesión aparece enseguida la pantalla de inicio de sesión, no una página vacía hasta que la página vuelve a cargar.

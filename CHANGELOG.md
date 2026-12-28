@@ -7,6 +7,12 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-29
+
+- An account an SSO login takes over also loses the logins elsewhere linked to it before: only the login of whose address it is stays linked.
+- A login whose password was being checked while the account was taken over, or its password changed, is refused, and so is a new password set in that while.
+- The live updates of a login that has run out stop before the next update, which it is not told.
+
 ## [0.2.20] - 2026-12-29
 
 - Logging out shows the login screen at once, not an empty page until the page has loaded anew.

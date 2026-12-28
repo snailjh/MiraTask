@@ -4,6 +4,12 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-29
+
+- Un compte repris par une connexion SSO perd aussi les autres connexions qui lui étaient liées : seule reste liée la connexion de la personne à qui appartient l’adresse.
+- Une connexion dont le mot de passe était en cours de vérification pendant que le compte était repris, ou son mot de passe changé, est refusée, tout comme un nouveau mot de passe défini pendant ce temps.
+- Les mises à jour en direct d’une connexion expirée s’arrêtent avant la mise à jour suivante, qui ne lui est pas envoyée.
+
 ## [0.2.20] - 2026-12-29
 
 - Se déconnecter affiche aussitôt l’écran de connexion, et non une page vide le temps que la page se recharge.

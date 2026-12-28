@@ -5438,3 +5438,55 @@ test('uploads at once hold the room they need, and one that goes on past the roo
   await store.add(slow(6 * MB), 50 * MB, (id) => kept.push(id), 6 * MB);
   assert.equal(kept.length, 2);
 });
+
+// ---- What the review of 0.2.19 found, kept from coming back. ----
+
+test('an account an SSO login takes over keeps none of the logins elsewhere linked to it before', async () => {
+  const { oidc, as } = provider();
+  const { client, db } = setup(undefined, undefined, null, oidc);
+  const call = client();
+  await call('POST', '/setup', admin);
+  const taker = await joiner(client, call)({ name: '가로채기', email: 'ceo@example.com', password: 'password-7' });
+  // Who made it had linked a login of their own elsewhere to it.
+  db.prepare("INSERT INTO user_logins (user_id, issuer, subject, created_at) VALUES (?, 'https://id.example.com', 'taker-1', 'now')").run(taker.id);
+  assert.equal(await as(client(), { sub: 'taker-1', email: 'taker@example.com', email_verified: true }), '/', 'it works before');
+  assert.equal(await as(client(), { sub: 'ceo-1', email: 'ceo@example.com', email_verified: true }), '/');
+  assert.equal((await as(client(), { sub: 'taker-1', email: 'taker@example.com', email_verified: true })).startsWith('/#sso-error='), true, 'and not after');
+  assert.deepEqual(db.prepare('SELECT subject FROM user_logins WHERE user_id = ?').all(taker.id).map((r) => r.subject), ['ceo-1']);
+});
+
+test('a password being worked out while an SSO login takes the account over lets no one in, nor sets a new one', async () => {
+  const { oidc, as } = provider();
+  const { client } = setup(undefined, undefined, null, oidc);
+  const call = client();
+  await call('POST', '/setup', admin);
+  const taker = await joiner(client, call)({ name: '가로채기', email: 'ceo@example.com', password: 'password-7' });
+  const { hashPassword } = await import('../server/auth.ts');
+  // Passwords others are logging in with, so that these wait their turn till the account has been taken over.
+  const queue = () => Array.from({ length: 12 }, () => hashPassword('password-1').catch(() => {}));
+  const busy = queue();
+  const login = client()('POST', '/login', { email: 'ceo@example.com', password: 'password-7' });
+  const change = taker.call('PATCH', '/me', { password: 'password-8', currentPassword: 'password-7' });
+  assert.equal(await as(client(), { sub: 'ceo-1', email: 'ceo@example.com', email_verified: true }), '/');
+  await Promise.all(busy);
+  assert.equal((await login).status, 401, 'the old password, checked before, lets no one in');
+  assert.equal((await change).status, 401, 'nor sets another');
+  for (const password of ['password-7', 'password-8']) assert.equal((await client()('POST', '/login', { email: 'ceo@example.com', password })).status, 401, password);
+});
+
+test('the events of a login that has run out stop before the next one, which it is not told', async () => {
+  const { app, client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const mate = await joiner(client, call)(member);
+  const cookie = await cookieOf(app, member);
+  const reader = (await app.request('/api/events', { headers: { cookie } })).body!.getReader();
+  await reader.read();
+  db.prepare('UPDATE sessions SET expires_at = ? WHERE user_id = ?').run(Date.now() - 1, mate.id);
+  await call('POST', '/boards', { name: '새 보드', isPublic: true });
+  const told: string[] = [];
+  const decoder = new TextDecoder();
+  const read = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return 'ended'; told.push(decoder.decode(value)); } })();
+  assert.equal(await Promise.race([read, new Promise((r) => setTimeout(() => r('open'), 2000))]), 'ended');
+  assert.deepEqual(told.filter((t) => t.includes('data: {')), [], 'nothing of what changed');
+});

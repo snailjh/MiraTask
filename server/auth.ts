@@ -12,6 +12,8 @@ const scryptRaw = promisify(scrypt) as (pw: string, salt: Buffer, len: number) =
 const HASHING = 2;
 const WAITING = 100;
 export class Busy extends Error {}
+/** Said to a request whose login ended, or whose account changed hands, while it was under way. */
+export const ENDED = '로그인이 끝났습니다. 다시 로그인해 주세요.';
 export const BUSY = '로그인 요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.';
 let hashing = 0;
 const waiting: (() => void)[] = [];

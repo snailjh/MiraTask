@@ -2262,5 +2262,6 @@ export default {
  "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "Impossible d’envoyer à l’adresse du serveur lui-même ni à l’adresse des métadonnées d’une machine cloud.",
  "찾을 수 없습니다.": "Introuvable.",
  "로그인 요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.": "Trop de connexions en même temps. Réessayez dans un instant.",
- "{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.": "L’adresse e-mail de {0} n’était pas confirmée : une connexion {1} a repris le compte et supprimé son mot de passe, sa double authentification, ses connexions et ses jetons d’API."
+ "{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.": "L’adresse e-mail de {0} n’était pas confirmée : une connexion {1} a repris le compte et supprimé son mot de passe, sa double authentification, ses connexions et ses jetons d’API.",
+ "로그인이 끝났습니다. 다시 로그인해 주세요.": "Votre connexion a pris fin. Veuillez vous reconnecter."
 } as Record<string, string>;

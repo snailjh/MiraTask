@@ -4,6 +4,12 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-29
+
+- Ein Konto, das eine SSO-Anmeldung übernimmt, verliert auch die vorher mit ihm verknüpften anderen Anmeldungen: nur die Anmeldung dessen, dem die Adresse gehört, bleibt verknüpft.
+- Eine Anmeldung, deren Passwort gerade geprüft wurde, während das Konto übernommen oder sein Passwort geändert wurde, wird abgelehnt, ebenso ein in dieser Zeit gesetztes neues Passwort.
+- Die Live-Aktualisierungen einer abgelaufenen Anmeldung enden vor der nächsten Aktualisierung, die sie nicht mehr erhält.
+
 ## [0.2.20] - 2026-12-29
 
 - Nach dem Abmelden erscheint sofort die Anmeldeseite, keine leere Seite, bis die Seite neu geladen ist.

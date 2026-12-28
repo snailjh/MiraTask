@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { z } from 'zod';
 import type { MoveNotice } from '../../shared/types.ts';
 import type { Context } from 'hono';
-import { Throttle, verifyPassword } from '../auth.ts';
+import { ENDED, Throttle, verifyPassword } from '../auth.ts';
 import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { MoveError, MoveOuts, movingIn, receive } from '../move.ts';
@@ -76,6 +76,8 @@ export function moveOutRoutes(app: App, x: Ctx, dataDir: string, version: string
       throttle.fail(key);
       throw fail(400, '내 비밀번호가 맞지 않습니다.');
     }
+    // Not by a password that went while it was worked out.
+    if (get<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = ? AND active = 1', me.id)?.password_hash !== password_hash) throw fail(401, ENDED);
     throttle.clear(key);
   };
 
