@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const base='http://localhost:4555',H={'x-mira':'1'};
+const b=await chromium.launch({channel:'chrome'});const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(5000);const errs=[];A.on('pageerror',e=>errs.push('PAGE '+e));A.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,400));await A.screenshot({path:'hofail.png'})}};
+const req=async(m,u,d)=>{const r=await A.request.fetch(base+'/api'+u,{method:m,headers:H,data:d});assert.ok(r.ok(),u+' '+r.status());return r.json().catch(()=>null)};
+await req('POST','/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
+const t=await req('POST','/processes',{name:'출시'});const S=(id,title,days,after=[])=>({id,title,note:'',assigneeId:1,days,after});
+await req('PATCH','/processes/'+t.id,{steps:[S(1,'시장 조사',4),S(2,'요구사항 정리',3,[1]),S(3,'디자인',3,[2])]});
+const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'출시',startDate:'2026-12-21'});
+const D=async()=>(await req('GET','/boards/'+boardId)).cards.sort((a,b)=>a.number-b.number).map(c=>[c.dueFrom.slice(0,10),c.dueDate]);
+await step('성탄절과 새해 첫날을 건너뜀',async()=>{assert.deepEqual(await D(),[['2026-12-21','2026-12-24'],['2026-12-28','2026-12-30'],['2026-12-31','2027-01-05']])});
+await step('일정: 공휴일도 흐리게',async()=>{await A.goto(base+`/b/${boardId}/process`);await A.getByRole('button',{name:'일정',exact:true}).click();await A.locator('.gantt li').nth(2).waitFor();await A.waitForTimeout(400);assert.equal(await A.locator('.gantt-back [title=성탄절]').count(),1,'shaded, and named on the chart');await A.screenshot({path:'ho1.png'})});
+await step('달력: 빨간 날과 이름',async()=>{await A.locator('.gantt li').nth(0).locator('.gantt-bar').click();const s=A.locator('.step-drawer');await s.getByRole('button',{name:/^종료일/}).click();const d=s.locator('.calendar [title=성탄절]');await d.waitFor();const color=x=>x.evaluate(e=>getComputedStyle(e).color);assert.equal(await color(d),await color(s.locator('.days > span').first()));await A.waitForTimeout(150);await A.screenshot({path:'ho2.png'})});
+console.log('errors',errs);await b.close();

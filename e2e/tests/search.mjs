@@ -1,0 +1,23 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const base='http://localhost:4555',H={'x-mira':'1'};
+const b=await chromium.launch({channel:'chrome'});const errs=[];
+const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(5000);A.on('console',m=>m.type()==='error'&&errs.push(m.text()));A.on('pageerror',e=>errs.push('PAGE '+e));
+let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,'\n   ',String(e.message).split('\n').slice(0,8).join('\n    '));await A.screenshot({path:`xfail-${++n}.png`})}};
+const until=async(f,exp,n=60)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
+const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
+await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
+const {token}=await post('/invites');const c2=await b.newContext();await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
+const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {docs,qs}=JSON.parse(fs.readFileSync(process.env.E2E_FILES+'/search-eval.json','utf8'));const para=t=>({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:t}]}]});const ids=[];
+for(const d of docs){const [title,body]=d.split('\n');ids.push((await post(`/boards/${bid}/cards`,{columnId:todo.id,title,...(body&&{description:para(body)})})).id)}
+await A.request.patch(base+'/api/cards/'+ids[0],{headers:H,data:{assigneeId:2}});
+await new Promise(r=>setTimeout(r,4500));
+await step('서버 검색 품질',async()=>{let h1=0,h5=0,k=0;for(const [q,w] of qs){const p='?q='+encodeURIComponent(q);const kw=await (await A.request.get(base+'/api/search'+p)).json(),s=await (await A.request.get(base+'/api/search/similar'+p)).json();const at=[...kw,...s].findIndex(x=>x.id===ids[w]);k+=kw.some(x=>x.id===ids[w]);h1+=at===0;h5+=at>=0&&at<5}console.log('      키워드만',k,'| 합쳐서 1위',h1,'5위 안',h5,'/',qs.length);assert.ok(h5>=25)});
+const dlg=A.locator('.search-dialog'),titles=()=>dlg.locator('.hit-title').allInnerTexts();
+await step('뜻으로 찾고 Enter 로 열기',async()=>{await A.goto(base+'/b/'+bid);await A.locator('.top-end').getByLabel('검색').click();await A.keyboard.type('냉방기 고장');await dlg.getByText('뜻이 비슷한 카드').waitFor();await until(async()=>(await titles())[0],'에어컨 수리 접수');await A.waitForTimeout(200);await A.screenshot({path:'x1-similar.png'});await A.keyboard.press('Enter');await A.locator('.card-panel').waitFor();await A.keyboard.press('Escape')});
+await step('결과보다 먼저 누른 Enter',async()=>{await A.keyboard.press('Meta+k');await A.keyboard.type('회식');await A.keyboard.press('Enter');await A.locator('.card-panel').waitFor();await until(()=>A.locator('.card-panel textarea').first().inputValue(),'연말 송년회 장소 예약');await A.keyboard.press('Escape')});
+await step('단어와 뜻을 함께, 띄어쓰기 무시',async()=>{await A.keyboard.press('Meta+k');await A.keyboard.type('결제오류');await until(async()=>(await titles())[0],'결제 오류 재현');await until(()=>dlg.locator('mark').allInnerTexts(),['결제 오류']);await A.waitForTimeout(300);await A.screenshot({path:'x2-both.png'})});
+await step('필터와 @이름',async()=>{await dlg.locator('input').fill('');await dlg.getByLabel('담당자: 전체').click();await A.keyboard.type('준호');await A.keyboard.press('Enter');await until(titles,['결제 오류 재현']);await A.screenshot({path:'x3-filter.png'});await dlg.getByText('필터 해제').click();await until(titles,[]);await dlg.locator('input').fill('@준호');await until(titles,['결제 오류 재현']);await dlg.locator('input').fill('아무관계없는우주선발사');await A.waitForTimeout(600);await A.screenshot({path:'x4-none.png'});await A.keyboard.press('Escape')});
+console.log('console errors:',[...new Set(errs)]);await b.close();

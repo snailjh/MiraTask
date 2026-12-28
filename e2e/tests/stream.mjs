@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const base='http://localhost:4555',H={'x-mira':'1'};
+const b=await chromium.launch({channel:'chrome'});const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(8000);A.on('pageerror',e=>console.log('PAGE '+e));
+const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
+const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,900));await A.screenshot({path:'vfail.png'})}};
+await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});const {token}=await post('/invites');const c2=await b.newContext();await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'j@example.com',password:'password-1'}});
+const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[k,k2]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+await post(`/boards/${bid}/cards`,{columnId:k.id,title:'랜딩 문구',assigneeId:1});await post(`/boards/${bid}/cards`,{columnId:k2.id,title:'결제 오류',assigneeId:2});
+const p=A.locator('.ai-summary');
+const watch=()=>A.evaluate(()=>{window.seen=[];const t=Date.now(),e=document.querySelector('.ai-summary');const f=()=>window.seen.push([Date.now()-t,[...e.querySelectorAll('div > :is(p,h4):not(.summary-foot,.muted)')].map(x=>x.innerText).join('\n').trim(),!!e.querySelector('.caret'),e.hasAttribute('data-stale')]);f();new MutationObserver(f).observe(e,{childList:true,subtree:true,characterData:true,attributes:true})});
+await step('첫 글자부터 흘러나옴',async()=>{await A.goto(base+'/b/'+bid);await p.waitFor();await watch();await p.locator('p',{hasText:'전체'}).waitFor();await A.screenshot({path:'v1.png'});await A.waitForTimeout(900);await A.screenshot({path:'v2.png'});await A.locator('.ai-summary[aria-busy=false]').waitFor();const seen=await A.evaluate(()=>window.seen);
+ assert.ok(!seen.some(s=>/요약하고 있어요/.test(s[1])));const len=seen.map(s=>s[1].length);console.log(seen.length,'번 바뀜, 첫 글자',seen.find(s=>s[1])[0],'ms, 끝',seen.at(-1)[0],'ms');assert.ok(len.filter((l,i)=>i&&l<len[i-1]-1).length===0,'줄어들지 않음 '+JSON.stringify(len));assert.equal(await p.locator('.caret').count(),0);await A.mouse.move(5,600);await A.screenshot({path:'v3.png'})});
+await step('담당자 이름',async()=>{assert.deepEqual(await p.locator('.person-name').allInnerTexts().then(a=>a.map(t=>t.trim().slice(-3))),['박준호','김서연','박준호']);assert.equal(await p.locator('a').count(),2)});
+await step('다시 요약: 새 글이 나올 때까지 예전 글',async()=>{await watch();await p.getByText('다시 요약').click();await A.locator('.ai-summary[data-stale]').waitFor();await A.screenshot({path:'v4.png'});await A.locator('.ai-summary:not([data-stale]) .caret').waitFor();await A.locator('.ai-summary[aria-busy=false]').waitFor();const seen=await A.evaluate(()=>window.seen);assert.ok(!seen.some(s=>!s[1]),'비지 않음');assert.ok(!seen.some(s=>/분석할|수신자/.test(s[1])),'잘못된 답은 첫 줄까지만');assert.match(await p.innerText(),/전체 상황/)});
+await b.close();

@@ -1,0 +1,288 @@
+/**
+ * Runs in a page of Jira, as a bookmarklet: with the login of that page, it reads a project through Jira's REST API
+ * and saves it as one zip, laid out as the export of jira-to-dooray (project.json, fields.json, issues/, comments/,
+ * attachments/ and manifest.json), for Mira Task to take in. It only reads. It is made into the text of a link with
+ * `toString`, so it uses nothing from outside of it.
+ */
+export function jiraExport() {
+  const HOST = 'mira-jira-export';
+  if (document.getElementById(HOST)) return;
+  const contextPath = document.querySelector<HTMLMetaElement>('meta[name="ajs-context-path"]')?.content;
+  if (contextPath === undefined) {
+    alert('Jira 화면에서 눌러 주세요. 이 페이지는 Jira가 아닙니다.');
+    return;
+  }
+  const base = location.origin + contextPath;
+  const guess = document.querySelector<HTMLMetaElement>('meta[name="ajs-project-key"]')?.content || /\/(?:browse|projects)\/([A-Z][A-Z0-9_]*)/.exec(location.pathname)?.[1] || '';
+  const PAGE = 50;
+  const TRIAL = 3;
+
+  // ---- What it shows, over the page of Jira ----
+  const host = document.createElement('div');
+  host.id = HOST;
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>
+    :host { all: initial; position: fixed; z-index: 2147483647; top: 16px; right: 16px; }
+    .box { width: 360px; padding: 16px 18px; border: 1px solid #d5d9e0; border-radius: 10px; background: #fff; color: #1d2a3a; font: 13px/1.5 system-ui, sans-serif; box-shadow: 0 8px 28px rgba(15, 30, 60, .18); }
+    h1 { margin: 0 0 8px; font-size: 15px; } p { margin: 6px 0; } .muted { color: #5c6b7e; } .error { color: #c4291c; }
+    label { display: grid; gap: 4px; margin: 10px 0; font-weight: 600; }
+    input { padding: 6px 8px; border: 1px solid #c3c9d2; border-radius: 6px; font: inherit; text-transform: uppercase; }
+    .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    button { padding: 6px 12px; border: 1px solid #c3c9d2; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+    button.primary { border-color: #0c5fd6; background: #0c5fd6; color: #fff; font-weight: 600; }
+    button:disabled { opacity: .5; cursor: default; }
+    progress { width: 100%; height: 8px; }
+  </style><div class="box" role="dialog" aria-label="Mira Task로 내보내기"></div>`;
+  const box = root.querySelector('.box')!;
+  document.body.append(host);
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let isStopped = false;
+  let isRunning = false;
+  const onLeave = (e: BeforeUnloadEvent) => e.preventDefault();
+  const close = () => {
+    isStopped = true;
+    removeEventListener('beforeunload', onLeave);
+    host.remove();
+  };
+
+  const ask = (error = '') => {
+    box.innerHTML = `<h1>Mira Task로 내보내기</h1>
+      <p class="muted">${esc(base)}의 프로젝트 하나를, 지금 로그인한 계정에 보이는 만큼 읽어 zip 파일 하나로 받습니다. Jira에는 읽기만 합니다.</p>
+      <label>프로젝트 키<input name="key" value="${esc(guess)}" placeholder="예: I01CONSULT" autocomplete="off" spellcheck="false"></label>
+      ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
+      <div class="row"><button name="close">닫기</button><button name="trial">시험 (${TRIAL}건)</button><button name="all" class="primary">전체 받기</button></div>`;
+    const input = box.querySelector('input')!;
+    input.focus();
+    const start = (limit?: number) => {
+      const key = input.value.trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9_]*$/.test(key)) return ask('프로젝트 키는 영문 대문자로 시작합니다. 예: I01CONSULT');
+      void run(key, limit);
+    };
+    box.querySelector<HTMLButtonElement>('[name=close]')!.onclick = close;
+    box.querySelector<HTMLButtonElement>('[name=trial]')!.onclick = () => start(TRIAL);
+    box.querySelector<HTMLButtonElement>('[name=all]')!.onclick = () => start();
+    input.onkeydown = (e) => e.key === 'Enter' && start();
+  };
+
+  const show = (title: string, lines: string[], done = 0, total = 0) => {
+    box.innerHTML = `<h1>${esc(title)}</h1>${total ? `<progress max="${total}" value="${done}"></progress>` : ''}${lines.map((l) => `<p>${l}</p>`).join('')}
+      <div class="row"><button name="close">${isRunning ? '멈추기' : '닫기'}</button></div>`;
+    box.querySelector<HTMLButtonElement>('[name=close]')!.onclick = close;
+  };
+
+  // ---- Jira ----
+  const fetchSame = async (url: string, accept: string) => {
+    if (new URL(url, location.href).origin !== location.origin) throw new Error('Jira가 아닌 주소의 파일이라 받지 않았습니다.');
+    const r = await fetch(url, { credentials: 'same-origin', headers: { Accept: accept } });
+    if (new URL(r.url).origin !== location.origin) throw new Error('다른 주소로 넘어갔습니다. Jira에 로그인되어 있는지 확인해 주세요.');
+    if (r.status === 401 || r.status === 403) throw new Error(`Jira가 거절했습니다(${r.status}). 로그인과 프로젝트 권한을 확인해 주세요.`);
+    if (!r.ok) throw new Error(`Jira 응답 ${r.status}`);
+    return r;
+  };
+  const get = async (path: string, params: Record<string, string | number> = {}) => {
+    const url = new URL(base + '/rest/api/2/' + path);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+    const r = await fetchSame(url.href, 'application/json');
+    if (!(r.headers.get('content-type') ?? '').includes('json')) throw new Error('Jira가 JSON 대신 다른 화면을 보냈습니다. 로그인되어 있는지 확인해 주세요.');
+    return r.json();
+  };
+  const pages = async (path: string, field: string, params: Record<string, string> = {}) => {
+    const all: unknown[] = [];
+    for (;;) {
+      const data = await get(path, { ...params, startAt: all.length, maxResults: PAGE });
+      all.push(...data[field]);
+      if (all.length >= data.total) return all;
+      if (!data[field].length) throw new Error('목록을 끝까지 읽지 못했습니다: ' + path);
+    }
+  };
+
+  // ---- Checksums: SHA-256 by hand where the page is not https, which leaves no crypto.subtle ----
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const sha256 = async (data: Uint8Array) => {
+    if (crypto.subtle) return [...new Uint8Array(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const W = new Int32Array(64);
+    const rot = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+    const block = (b: Uint8Array, o: number) => {
+      for (let i = 0; i < 16; i++) W[i] = (b[o + 4 * i] << 24) | (b[o + 4 * i + 1] << 16) | (b[o + 4 * i + 2] << 8) | b[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) {
+        const x = W[i - 15], y = W[i - 2];
+        W[i] = W[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + W[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10));
+      }
+      let [a, b2, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+        const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b2) ^ (a & c) ^ (b2 & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b2; b2 = a; a = (t1 + t2) | 0;
+      }
+      [a, b2, c, d, e, f, g, h].forEach((v, i) => (H[i] = (H[i] + v) | 0));
+    };
+    const full = data.length - (data.length % 64);
+    for (let o = 0; o < full; o += 64) block(data, o);
+    const rest = data.length - full;
+    const tail = new Uint8Array(rest < 56 ? 64 : 128);
+    tail.set(data.subarray(full));
+    tail[rest] = 0x80;
+    const tv = new DataView(tail.buffer);
+    tv.setUint32(tail.length - 8, Math.floor((data.length * 8) / 2 ** 32));
+    tv.setUint32(tail.length - 4, (data.length * 8) >>> 0);
+    for (let o = 0; o < tail.length; o += 64) block(tail, o);
+    return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+  const CRC = new Int32Array(256).map((_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c;
+  });
+  const crc32 = (data: Uint8Array) => {
+    let c = -1;
+    for (let i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ -1) >>> 0;
+  };
+
+  // ---- The zip: stored, not packed, with UTF-8 names. Up to 4 GB and 65,535 files, as zip has room for without zip64 ----
+  const files: { name: Uint8Array; data: Blob; crc: number; size: number }[] = [];
+  let bytes = 0;
+  const encoder = new TextEncoder();
+  const put = (name: string, data: Uint8Array, blob?: Blob) => {
+    files.push({ name: encoder.encode(name), data: blob ?? new Blob([data as Uint8Array<ArrayBuffer>]), crc: crc32(data), size: data.length });
+    bytes += data.length + 30 + 46 + 2 * name.length * 3;
+    if (bytes > 4_000_000_000 || files.length > 65_000) throw new Error('파일이 너무 커서 zip 하나에 담을 수 없습니다.');
+  };
+  const putJson = (name: string, value: unknown) => put(name, encoder.encode(JSON.stringify(value, null, 2)));
+  const zip = () => {
+    const now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const parts: BlobPart[] = [];
+    const central: BlobPart[] = [];
+    let offset = 0;
+    let centralSize = 0;
+    for (const f of files) {
+      const local = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, f.crc, 4], [18, f.size, 4], [22, f.size, 4], [26, f.name.length, 2], [28, 0, 2]].forEach(([at, v, n]) =>
+        n === 4 ? local.setUint32(at, v, true) : local.setUint16(at, v, true),
+      );
+      parts.push(local.buffer, f.name as Uint8Array<ArrayBuffer>, f.data);
+      const entry = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, f.crc, 4], [20, f.size, 4], [24, f.size, 4], [28, f.name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]].forEach(([at, v, n]) =>
+        n === 4 ? entry.setUint32(at, v, true) : entry.setUint16(at, v, true),
+      );
+      central.push(entry.buffer, f.name as Uint8Array<ArrayBuffer>);
+      offset += 30 + f.name.length + f.size;
+      centralSize += 46 + f.name.length;
+    }
+    const end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, centralSize, 4], [16, offset, 4], [20, 0, 2]].forEach(([at, v, n]) =>
+      n === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true),
+    );
+    return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+  };
+
+  const size = (n: number) => (n < 1024 * 1024 ? `${Math.ceil(n / 1024)}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`);
+
+  const run = async (key: string, limit?: number) => {
+    isRunning = true;
+    isStopped = false;
+    addEventListener('beforeunload', onLeave);
+    files.length = 0;
+    bytes = 0;
+    const stamp = new Date().toISOString().replace(/[-:.]/g, '');
+    const folder = `${key}_${stamp}`;
+    const errors: { key?: string; error: string }[] = [];
+    const issues: { key: string; comments: number; attachments: { id: string; filename: string; path: string; size: number; sha256: string }[] }[] = [];
+    let fileCount = 0;
+    let fileBytes = 0;
+    try {
+      show('읽는 중', ['로그인과 프로젝트를 확인하고 있습니다.']);
+      const me = await get('myself');
+      const project = await get('project/' + key);
+      putJson(`${folder}/project.json`, project);
+      putJson(`${folder}/fields.json`, await get('field'));
+      const jql = `project = "${key}" ORDER BY key ASC`;
+      const total: number = (await get('search', { jql, maxResults: 0 })).total;
+      const goal = limit ? Math.min(limit, total) : total;
+      const seen = new Set<string>();
+      for (let start = 0; start < total && seen.size < goal; ) {
+        const page = await get('search', { jql, startAt: start, maxResults: Math.min(PAGE, goal - seen.size), fields: 'key' });
+        if (!page.issues.length) {
+          errors.push({ error: '검색 목록이 중간에 끝났습니다.' });
+          break;
+        }
+        for (const brief of page.issues as { key: string }[]) {
+          if (isStopped) throw new Error('멈췄습니다.');
+          const k = brief.key;
+          if (!new RegExp(`^${key}-[0-9]+$`).test(k)) throw new Error('다른 프로젝트의 이슈가 섞였습니다: ' + k);
+          if (seen.has(k)) {
+            errors.push({ key: k, error: '목록에 두 번 나왔습니다.' });
+            continue;
+          }
+          seen.add(k);
+          show(`읽는 중: ${esc(project.name ?? key)}`, [`이슈 ${seen.size}/${goal} · ${esc(k)}`, `<span class="muted">첨부 ${fileCount}개 (${size(fileBytes)}) · ${esc(me.displayName ?? me.name ?? '')} 계정</span>`], seen.size - 1, goal);
+          try {
+            const issue = await get('issue/' + k, { fields: '*all', expand: 'renderedFields,names,schema,changelog' });
+            // With the HTML of each, as the issue has its body: the text alone is Jira's own markup.
+            const comments = await pages(`issue/${k}/comment`, 'comments', { expand: 'renderedBody' });
+            const attachments = [];
+            for (const item of (issue.fields.attachment ?? []) as { id: string; filename: string; size: number; content: string }[]) {
+              const id = String(item.id);
+              if (!/^[0-9]+$/.test(id)) throw new Error('첨부 번호가 이상합니다.');
+              const name = item.filename.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '').slice(0, 120) || 'file';
+              const r = await fetchSame(item.content, '*/*');
+              if ((r.headers.get('content-type') ?? '').includes('text/html') && !/\.html?$/i.test(name)) throw new Error('첨부 대신 다른 화면이 왔습니다: ' + item.filename);
+              const blob = await r.blob();
+              if (blob.size !== item.size) throw new Error('첨부 크기가 다릅니다: ' + item.filename);
+              const data = new Uint8Array(await blob.arrayBuffer());
+              const path = `attachments/${k}/${id}_${name}`;
+              put(`${folder}/${path}`, data, blob);
+              attachments.push({ id, filename: item.filename, path, size: blob.size, sha256: await sha256(data) });
+              fileCount++;
+              fileBytes += blob.size;
+            }
+            putJson(`${folder}/issues/${k}.json`, issue);
+            putJson(`${folder}/comments/${k}.json`, comments);
+            issues.push({ key: k, comments: comments.length, attachments });
+          } catch (e) {
+            if (isStopped) throw e;
+            errors.push({ key: k, error: (e as Error).message });
+          }
+        }
+        start += page.issues.length;
+      }
+      const after: number = (await get('search', { jql, maxResults: 0 })).total;
+      if (after !== total) errors.push({ error: '받는 동안 이슈 수가 바뀌었습니다. 수정을 멈추고 다시 받아 주세요.' });
+      const isComplete = !limit && !errors.length && issues.length === total;
+      putJson(`${folder}/manifest.json`, {
+        source: base, project: key, started_at: stamp, expected_issues: total, trial: !!limit, issues, errors, complete: isComplete, final_issues: after,
+        exporter: 'Mira Task 북마클릿 2',
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zip());
+      a.download = `${folder}.zip`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      isRunning = false;
+      removeEventListener('beforeunload', onLeave);
+      show(isComplete ? '다 받았습니다' : limit ? '시험으로 받았습니다' : '받았지만 빠진 것이 있습니다', [
+        `이슈 ${issues.length}건, 댓글 ${issues.reduce((n, i) => n + i.comments, 0)}개, 첨부 ${fileCount}개 (${size(fileBytes)})`,
+        `<b>${esc(folder)}.zip</b>을 내려받았습니다.`,
+        ...errors.slice(0, 5).map((e) => `<span class="error">${esc((e.key ? e.key + ': ' : '') + e.error)}</span>`),
+        errors.length > 5 ? `<span class="error">그 밖에 ${errors.length - 5}건 더. manifest.json에 모두 있습니다.</span>` : '',
+        isComplete || limit ? '<span class="muted">이 파일을 Mira Task의 관리 › 가져오기에 올립니다.</span>' : '',
+      ].filter(Boolean));
+    } catch (e) {
+      isRunning = false;
+      removeEventListener('beforeunload', onLeave);
+      if (host.isConnected) ask((e as Error).message);
+    }
+  };
+
+  ask();
+}

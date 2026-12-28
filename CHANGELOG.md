@@ -1,0 +1,163 @@
+# Changelog
+
+What changed in each version of Mira Task. A release is made by tagging the version of `package.json`, such as
+`v0.1.0`; the part of this file under that version becomes its release notes.
+
+## [Unreleased]
+
+- The SMTP password given under 관리 › 보안 is kept encrypted, with a key in `secrets.key` of the data folder, so that
+  it cannot be read from the database or a backup; one kept before is encrypted as the server starts. The key goes
+  with neither backups nor moves: on another server, the password is given again.
+- Two install scripts. `install.sh` builds Mira Task with Node.js and makes it a service that starts with the
+  computer, launchd on macOS and systemd on Linux; `install-docker.sh` builds the image from the folder, or takes the
+  released one, and starts it, with `--ollama` for the AI in a container too. Both write `.env` the first time, back
+  up before an update and wait until the server answers. `.env.example` lists every setting.
+- With Docker, every setting in the `.env` next to `compose.yaml` reaches the server, such as `PUBLIC_URL` and
+  `LLM_TOKEN`, which did not; the container keeps its own port, address and data folder whatever `.env` says.
+- The link of `reset-password` is on the address of `PUBLIC_URL`, or where the team last logged in from, instead of
+  `localhost`, which in Docker had the port of the container.
+- The SMTP account that the server sends from can be given under 관리 › 보안 › 메일 (SMTP), without editing `.env`
+  or restarting. The server is asked to take it before it is kept, so that a wrong address or password is told and
+  changes nothing; a test mail goes to the 슈퍼관리자. It is used instead of the one in `.env` until it is cleared.
+- A login in use goes on: it ends 30 days after it was last used, instead of 30 days after logging in, so that who
+  works every day is not logged out once a month.
+- Notices do not pile up. When a card is done, the notices about it are done for everyone; one left undone for 60
+  days is done, one done 180 days ago is deleted, and the list shows the newest 200 still to be done.
+- 알림 메일, chosen under 계정 설정 › 화면 where the server sends mail: each weekday at 9 the notices not read since
+  the last one, with links to their cards. `PUBLIC_URL` gives the address of the links when it is not where the team
+  last logged in from.
+- The page comes sooner again: the body editor, and what shows text as it does, load right after the page is up,
+  while the board comes; a card opens at once all the same, and only its body waits for it the first time. The first
+  file is 0.75 MB instead of 1.5 MB.
+- 본문 바로가기, the first stop of Tab, goes past the top bar to the first card of a board.
+- A deleted card or page goes to the trash of its board for 30 days, with its subtasks, comments, files and history,
+  and comes back as it was from 보드 메뉴 › 지운 카드 (지운 페이지 on a board of documents). Who deleted it and the
+  board's owners put it back or delete it for good; after 30 days it goes for good with its files. The steps of a
+  process are deleted at once, as before.
+- The page comes sooner: the words of the other languages are a file each, loaded only for the language chosen;
+  KaTeX comes with the first formula drawn; and 관리, 계정 설정, 도움말, 팀원, 보드 멤버 and 웹훅 come when opened.
+  The first file of the page is 1.5 MB instead of 2.5 MB, 475 KB instead of 805 KB compressed.
+- The server compresses what it sends to a browser that takes it, the page's own files and its answers, as a server
+  without Cloudflare or another proxy in front did not. Not the stream of events nor the AI's answers.
+- Notices of the browser, chosen under 계정 설정 › 화면 on each computer: a mention, a card given, a chat asked for or
+  a message, while Mira Task is open but not in front, opens what it is about when pressed.
+- Errors with a number or a name in them, such as how large a file may be or how many tries are left, are said in the
+  language of the page too. The server sends their wording and values beside the message, which stays as it was for
+  other programs; and each thing that cannot be found has a sentence of its own.
+
+- A done column shows the cards done in the last two weeks. Those done before wait behind a button at the bottom of
+  the column, which says how many there are, so that a board used for a year opens and follows changes as quickly as
+  a new one. The column still counts them all; search, reports and the AI still see them, and one opened stays in
+  sight.
+- A tab left open while a new version was put on the server says so at the top, with a button to reload, when it
+  connects to the server again. A part of an old version asked for by such a tab is answered with 404, not with the
+  page, which the browser kept for a year under that name.
+- A mistake in one part of the page no longer blanks all of it: the card panel and what else is on the right, the
+  board, and each window say in their place that they could not be shown, with 다시 시도 and 새로고침, and a window
+  can be closed. The rest goes on working.
+
+- Favorites: a star by each board in the list of boards puts it among one's favorites, which come first, under
+  즐겨찾기, after one's own board. They are one's own, kept on the server, so on every computer, and go with a board
+  that is deleted.
+- Paragraphs and headings stand left, in the middle or right, by three buttons among the tools of a body: in the
+  cells of a table too, all the cells chosen at once. Text pasted from Hangul keeps how it stands.
+- On a page written by many at once, a change made just before the page was closed or reloaded was lost to the
+  shared page, though the body saved had it, and came back without it: it is sent as the page goes.
+- The list of boards puts each kind under its name: 칸반 보드, 문서 보드, 프로세스. What makes a new one is alike for
+  all three, 새 칸반 보드, 새 문서 보드 and 새 프로세스, each with the icon of its kind and a plus, and a line on what it
+  is for.
+- Cells copied as text alone, a tab between them, come into a body as a table, as from a remote desktop; into a
+  table, they fill its cells from where the cursor is. Tables from Excel and Hangul came in whole already, merged
+  cells and all, and a test now keeps them so. A pasted table is as wide as the page, not as its columns were in Excel.
+- Cells of a table in a body can be merged and split again, with 합치기 and 나누기 among the table's tools. When they
+  cannot be used yet, they say what to do: drag across the cells to merge, or click in a merged cell to split it.
+- The cursor of someone else on a page written by many at once has their picture above it, ringed in their color,
+  instead of a flag with their name, so that people are told apart at a glance.
+- The lines of a table in a body no longer go away, until the page is scrolled, while someone else writes in it on a
+  page written by many at once.
+- 내 작업 no longer lists the pages one wrote on a board of documents among the cards nobody is given: a page is not
+  work for someone to do.
+- On a page of a board of documents written by many at once, a mention tells the one mentioned who wrote it, not
+  whoever's editor saved the page, and a version names all who wrote it together. An answer of the AI keeps its place
+  while others write, even in the same line, and one undo takes back the answer alone. If someone changes the line
+  of a request, or the body while it is being tidied, the AI stops and says so.
+- A group may own a board: put in a board as its owner, everyone in it runs the board as an owner by name does,
+  putting people in, changing its columns and guide, and deleting any page of a board of documents. A board keeps one
+  who runs it, by name or as such a group with someone in it.
+- The server side of writing a page of a board of documents by many at once: the page is kept as Yjs has it, the
+  changes each one makes go at once to the others who see the page, over the events Mira already has, and nothing
+  anyone wrote at the same time is lost.
+- Writing a page of a board of documents together: each one sees the others' words as they type, with their cursor
+  and name in their color, and who else has the page open above it. Undo takes back only one's own words. A page
+  catches up by itself after a lost line or a hidden tab, and opens again on its own when someone changed it in
+  another way, as by an import or the API.
+- The window to share a board names the board at its top, with the icon and kind the board list gives it.
+- The top bar in groups: search, then 알림 and 내 일정, then 팀원 and 관리, then help and one's picture, split by thin
+  lines. Logging out is in the menu of one's picture, with the account settings. Every panel it opens has the icon
+  of its button before its name. 관리 lists its parts down the left in headed groups, each with an icon, as the
+  filters of 검색 are: 일반, 일정, AI, 데이터 and 보안, and it opens on 백업과 이사 when something there needs a look.
+- Taking in a space of Confluence as a board of documents: a bookmarklet under Admin → Import reads it from inside a
+  page of Confluence, with the login there, so a Confluence only on the company network works too, and saves its
+  pages, page tree, comments and attachments in one zip. Put in here, the pages keep their tree and order, their
+  author when someone here has that email or name, and when they were last changed; pictures become the attached
+  files, links between pages lead to the pages here, information panels become quotes and task lists checklists. A
+  trial of three pages first, then the whole space goes into the same board, adding only what is missing.
+- Boards of documents, as a wiki for technical and work documents: made from the board picker as a new docs board,
+  their cards are pages in a tree that folds, moved by dragging before, into or after another page, or from a menu
+  by the keyboard. A page is wide, with where it is above its title, who wrote it and last changed it, a table of
+  contents from its headings, the pages under it and the pages that link to it. New pages start blank or from the
+  technical or work document template. Anyone on the board writes any page; who made it, or runs the board, deletes
+  it, and the pages under it take its place. Pages are no work: nobody is given them, and they are not on 내 작업
+  nor labelled by the AI. Asking the AI on such a board answers from its pages, naming the page each answer is from.
+- A notice for everyone: the 슈퍼관리자 writes it under Admin → Notice, as info, warning or urgent, with an end
+  time if they like and on the login page too if they choose. It shows at once as a band under the top bar; each
+  person closes it on all their computers, a change shows it again, and an urgent one stays as one line. Who reads
+  it in another language translates it with the AI by a button, or at once with automatic translation on. It can
+  flow across the band like a ticker, stopping under the mouse and standing still with reduced motion.
+- Moving a whole server: the 슈퍼관리자 makes one file of everything under Admin → Backup → Move to another server,
+  locked with a passphrase (scrypt, AES-256-GCM), and a new server takes it in from its first page, restarts, and
+  everyone logs in as before. `npm run move-out` and `npm run move-in` do the same on the command line.
+- Each part of the AI can be turned on or off by itself under Admin → AI: summaries, asking about a board, @@ in
+  card text, drawing processes, labels, board guides, agents, 주간업무 drafts, translation and similar cards in
+  search. What is off is hidden for everyone and stops running by itself; what it wrote stays. The team panel shows
+  the groups of each person beside their name.
+- A view-only role for boards: people, or whole groups, who see a board and comment, but create, change, move and
+  are assigned nothing there. Whoever also works on the board, by name or by another group, keeps working on it.
+- Single sign-on with OpenID Connect (Google Workspace, Microsoft Entra, Keycloak, Authentik and others), set up with
+  `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. Accounts are matched by verified email, new people join
+  through an invite link, and two-step login set up in Mira Task is still asked for.
+- API tokens under My account → Security, read only or read and write, for scripts and other programs; they reach
+  the work on boards and cards, not the account or the team. Webhooks for boards, signed with HMAC-SHA256, for cards
+  created, changed, moved and deleted and for comments. See docs/API.md.
+- Import from Trello (the board's JSON export: lists, cards, descriptions, checklists, labels, due dates, comments) and
+  from CSV files (Asana, Notion, Excel and the like, with Korean or English column names, UTF-8 or EUC-KR), with a
+  preview that says which column each list or status goes to. Any board exports as CSV from its menu, and that file
+  imports again as it is.
+- The 주간업무 form of weekly reports, made for Korean public offices, is now a feature that the 슈퍼관리자 turns on
+  under Admin → Features. It is off on a new server and stays on on a server that already had it.
+- The 슈퍼관리자 can delete an AI agent, with its comments, when it made nothing else; otherwise it is deactivated.
+- Korean public holidays and Naver calendar sync are features too, on a server set up in Korean and off on one set
+  up in another language. Without the holidays, only weekends and the company's own days off are free in calendars
+  and plans.
+- The AI writes labels, board guides and the answers of AI agents in the language of the team (Administration → AI),
+  the language the server was set up in; each person's summaries, chat and writing help were already in their own.
+- An `ollama` profile in `compose.yaml` runs the AI in Docker with Ollama, and downloads Gemma 4 E4B and bge-m3.
+  Ollama's embedding model is no longer offered as a chat model.
+
+## [0.1.0] - 2026-12-20
+
+The first version for others to install.
+
+- Boards with columns, labels, priorities, dates, subtasks, comments, attachments, mentions, body history and PDF
+  export; a personal board for everyone.
+- Processes made from templates, with a flow chart, a Gantt chart and delay tracking.
+- A calendar with card dates and synced Google, Naver and iCloud calendars; weekly reports.
+- Roles by who invited whom, public and private boards, groups that bring their people into private boards, and
+  external guests limited to one board.
+- Two-step login, optional email verification, login rate limits and an audit log.
+- An optional local AI through any OpenAI-compatible server: `@@` writing, tidying a card body, board summaries and
+  chat, AI agents in comments, automatic labels, search by meaning and translation. A new server starts with the AI off
+  when no AI server answers.
+- Six languages: Korean, English, Japanese, German, French and Spanish.
+- Daily backups, and a backup before an upgrade changes the database.
+- A Docker image for amd64 and arm64.

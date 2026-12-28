@@ -1,0 +1,30 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const base='http://localhost:4555';
+const b=await chromium.launch({channel:'chrome'});const errs=[];
+const c=await b.newContext({viewport:{width:1280,height:900},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(5000);A.on('console',m=>m.type()==='error'&&errs.push(m.text()));A.on('pageerror',e=>errs.push('PAGE '+(e.stack||e)));
+let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,'\n   ',String(e.message).split('\n').slice(0,8).join('\n    '));await A.screenshot({path:`ffail-${++n}.png`})}};
+const until=async(f,exp,times=80)=>{let v;for(let i=0;i<times;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
+const k=A.keyboard,d=A.locator('.card-panel'),t=d.locator('.tiptap');
+await A.goto(base);await A.fill('[name=name]','김서연');await A.fill('[name=email]','a@example.com');await A.fill('[name=password]','password-1');await A.click('text=시작하기');await A.locator('.picker-name').click();await A.getByRole('button',{name:'새 칸반 보드'}).click();await k.type('웹사이트');await k.press('Enter');await A.waitForURL(/b\/2$/);
+await A.locator('#add-card').click();await k.type('결제 오류');await k.press('Enter');await A.waitForURL(/b\/2\/1$/);
+const face=A.locator('.ai-button .mira-face');
+const look=()=>face.evaluate(f=>[f.dataset.x,f.querySelector('.mira-prop').hidden?'':f.dataset.prop]);
+const clear=async()=>{await A.keyboard.press('Escape').catch(()=>{});await t.focus();await k.press('ControlOrMeta+A');await k.press('Backspace');await A.waitForTimeout(60)};
+// Every look the face takes, in order.
+const record=()=>face.evaluate(f=>{window.looks=[];const note=()=>{const v=f.dataset.x+(f.querySelector('.mira-prop').hidden?'':' '+f.dataset.prop);if(window.looks.at(-1)!==v)window.looks.push(v)};note();new MutationObserver(note).observe(f,{attributes:true,subtree:true})});
+const looks=()=>A.evaluate(()=>window.looks);
+
+await step('평소에는 눈만 깜빡임',async()=>{await face.waitFor();assert.deepEqual(await look(),['idle',''])});
+await step('@@ 명령을 치면 그 소품을 들고 기다림, 줄을 벗어나면 대기',async()=>{await clear();await k.type('@@.차트');await until(look,['attentive','chart']);await A.waitForTimeout(150);await A.locator('.body-tools').screenshot({path:'f1-chart.png'});
+ await clear();await k.type('@@.다이어그램.마인드맵 ');await until(look,['attentive','diagram-mindmap']);await clear();await k.type('@@.체크리스트');await until(look,['attentive','check']);
+ await clear();await k.type('그냥 글');await until(look,['idle','']);await clear();await k.type('@@');await until(look,['attentive','text']);
+ await k.press('Escape');await d.getByLabel('카드 제목').click();await until(look,['idle',''])});
+await step('실행: 요청 받음 → 생각 → 쓰는 중 → 웃음 → 대기',async()=>{await clear();await k.type('@@.체크리스트 천천히 출시 준비');await record();await k.press('Enter');
+ await until(async()=>(await looks()).at(-1),'idle',120);const seen=await looks();console.log(seen.join(' > '));
+ assert.deepEqual(seen.filter((v,i)=>i===0||!/^attentive check$/.test(v)||seen[i-1]!==v),seen);assert.deepEqual(seen,['attentive check','open check','happy check','idle']);});
+await step('실패하면 고개를 흔들고 대기로',async()=>{await clear();await k.type('@@실패해줘');await record();await k.press('Enter');await until(async()=>(await looks()).includes('conflict'),true);await A.waitForTimeout(100);await A.locator('.body-tools').screenshot({path:'f2-fail.png'});
+ await until(async()=>(await looks()).at(-1),'idle',80)});
+await step('취소하면 바로 대기',async()=>{await clear();await k.type('@@끝없이');await record();await k.press('Enter');await until(look,['open','scribble']);await k.press('Escape');await until(look,['idle',''])});
+await step('깊게: 생각이 먼저 오면 생각하는 얼굴',async()=>{await clear();await k.type('@@.깊게 정리');await record();await k.press('Enter');await until(async()=>(await looks()).at(-1),'idle',120);const seen=await looks();console.log(seen.join(' > '));assert.ok(seen.includes('thinking deep'),seen.join())});
+console.log('console errors:',errs);await b.close();

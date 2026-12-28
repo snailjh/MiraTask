@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const base='http://localhost:4555';
+const b=await chromium.launch({channel:'chrome'});
+const errs=[];const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(5000);A.on('console',m=>m.type()==='error'&&errs.push(m.text()));A.on('pageerror',e=>errs.push('PAGE '+e));
+let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,'\n   ',String(e.message).split('\n').slice(0,8).join('\n    '));await A.screenshot({path:`sfail-${++n}.png`})}};
+const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
+const H={'x-mira':'1'};const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
+await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
+const {token}=await post('/invites');const c2=await b.newContext();await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
+const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
+await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'랜딩 페이지 문구 정리'});await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현',description:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'결제 요청이 간헐적으로 실패합니다.'}]}]}});await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'이미지 최적화'});
+await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'지난 일',dueDate:new Date(Date.now()-2*864e5).toISOString().slice(0,10),priority:'high'});
+await step('새는 답은 안 보이고 다시 물음',async()=>{await A.goto(base+'/b/'+bid);const seen=new Set();const p=A.locator('.ai-summary');await A.locator('.ai-summary[aria-busy=true]').waitFor();for(let i=0;i<150;i++){seen.add(await p.innerText());if(await p.getAttribute('aria-busy')==='false')break;await A.waitForTimeout(40)}await A.waitForTimeout(200);seen.add(await p.innerText());
+const all=[...seen].join('\n---\n');console.log(JSON.stringify([...seen].at(-1)));assert.ok(!/분석|수신자/.test(all),all);assert.ok(!/사용자 요청/.test([...seen].at(-1)),'the first line shows as it comes, but not in the end');const log=await (await fetch('http://localhost:4666/log')).json();console.log('asked',log.length,'closed',log.filter(x=>x.closed).length);assert.equal(await A.locator('.ai-summary p:not(.summary-foot)').count(),process.env.LEAK>2?1:2)});
+console.log('console errors:',[...new Set(errs)]);await b.close();

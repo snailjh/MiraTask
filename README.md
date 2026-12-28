@@ -1,0 +1,270 @@
+# Mira Task
+
+English · [한국어](README.ko.md)
+
+A self-hosted task board for small teams, **with a local AI built in**. The AI runs on your own machine, through
+LM Studio or Ollama, so cards, comments and files never go to an outside service, and nothing is charged per seat or
+per token. It writes in cards, tidies them, summarizes boards, answers questions about them, labels cards and keeps a
+guide for each board, in the language of your team.
+
+Boards, processes with Gantt charts, a calendar, weekly reports, an API and imports from Jira, Trello and CSV work with
+or without the AI.
+
+Mira Task runs as one Node.js process on one computer. Everything except attachments and profile pictures lives in a
+single SQLite file, so a backup is a copy of one folder.
+
+![A board with its task overview](docs/screenshots/board.png)
+
+## Features
+
+- **Boards and cards**: columns, labels, priorities, start and due dates, subtasks, comments, attachments, mentions,
+  version history of every card body, and PDF export.
+- **My work**: everyone has a personal board that also shows what was given to them on other boards.
+- **Processes**: reusable templates of steps that become a board or a card with subtasks, with a flow chart, a Gantt
+  chart and delay tracking.
+- **Calendar**: card dates next to your own events; Google, Naver and iCloud calendars can be synced in.
+- **Weekly reports**: a table of the week's work per person, with AI drafts if a model is connected.
+- **Search** by words, and by meaning when an embedding model is available.
+- **Team and permissions**: super administrator, administrators and members, linked by who invited whom; public and
+  private boards; groups that bring their people into private boards; view-only people and groups, who see and comment;
+  external guests limited to one board.
+- **API**: personal API tokens, read only or read and write, and signed webhooks for card changes; see
+  [docs/API.md](docs/API.md).
+- **Security**: single sign-on with OpenID Connect, two-step login with an authenticator app, optional email verification, login rate limits, sessions
+  per device and an audit log.
+- **Six languages**: Korean, English, Japanese, German, French and Spanish, per account.
+- **Import** from Jira (by a bookmarklet, for Jira servers that only your browser can reach), Trello and CSV, and
+  CSV export of any board.
+
+### Local AI
+
+Made for a small model on an ordinary computer: Gemma 4 E4B (`google/gemma-4-e4b` in LM Studio, `gemma4:e4b` in
+Ollama) answers in seconds on a laptop, and a larger model on another computer of the network is one setting away.
+Point Mira Task at [LM Studio](https://lmstudio.ai), [Ollama](https://ollama.com) or any OpenAI-compatible server,
+and it adds:
+
+- `@@` in a card body: write, make checklists, Mermaid diagrams or charts in place.
+- One click to tidy a card body into headings, tables and charts without changing its facts.
+- A summary of each board and of your own work, and a chat that answers questions about the board.
+- AI agents you can mention in comments, automatic labels, a guide for each board written from its cards, search by
+  meaning, and translation of cards and comments.
+
+Each person gets answers in the language they chose; what the whole team reads, such as labels and guides, is written
+in the language of the team, which the super administrator chooses. Without a model every other feature works as
+usual. A new server checks for an AI server when its first account is made and leaves the AI off if none answers;
+turn it on later under **Administration → AI**.
+
+### Made in Korea, optional elsewhere
+
+Korean public holidays, Naver calendar sync and the 주간업무 form of Korean public offices are features under
+**Administration → Features**. A server set up in Korean starts with the holidays and Naver on; a server set up in
+another language starts with all three off.
+
+| Card | Team and groups |
+|---|---|
+| ![A card with its body, subtasks and comments](docs/screenshots/card.png) | ![The team, by who invited whom, and groups](docs/screenshots/groups.png) |
+
+## Quick start
+
+Two ways, with a script for each that asks the few things it needs, writes `.env` the first time and waits until the
+server answers. Run either again to update: `git pull` first, and it makes a backup before the new version starts.
+
+```sh
+git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
+./install-docker.sh     # with Docker
+./install.sh            # or with Node.js 24 or later, as a service
+```
+
+### Docker
+
+`./install-docker.sh` checks Docker and Docker Compose 2.24 or later, builds the image from this folder and starts it.
+`--image` takes the released image from the GitHub Container Registry instead, as does the script in a folder with
+only [compose.yaml](compose.yaml). The same by hand:
+
+```sh
+docker compose up -d --build    # build this folder
+docker compose up -d            # or the released image
+```
+
+To run the AI in Docker too, with Ollama, use `./install-docker.sh --ollama`, or put this in the `.env` next to
+`compose.yaml`. The first start downloads Gemma 4 E4B and bge-m3, about 10 GB:
+
+```sh
+COMPOSE_PROFILES=ollama
+LLM_URL=http://ollama:11434/v1
+EMBED_MODEL=bge-m3
+```
+
+On Linux with an NVIDIA GPU, uncomment `deploy` under `ollama` in `compose.yaml`. On a Mac, Docker has no GPU: install
+LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is the Mac as seen from the container
+(`localhost` there would be the container itself).
+
+Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
+`compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.1.0` pins
+the released version.
+
+### Node.js
+
+`./install.sh` checks for Node.js 24 or later, installs the packages, builds the page and registers a service that
+starts the server with the computer and again if it stops: launchd on macOS, systemd on Linux (a user service, or a
+system one run as the folder's owner when run as root). It asks for the port and whether other computers may connect
+directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
+Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`). On Windows,
+use Docker or WSL. By hand:
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open `http://localhost:4000`. The data goes to `./data`. The server takes connections only from this computer unless
+`HOST=0.0.0.0`.
+
+### First steps
+
+1. Create the first account right after starting the server: **the first account becomes the super administrator**.
+2. Invite people from **Team** (top right). Each invite link works once, for one person, for three days. Make links
+   from an address your team can reach, not `localhost`.
+
+## Setting up the AI
+
+1. Start LM Studio or Ollama (or another OpenAI-compatible server) on a computer the server can reach, with a chat
+   model such as Gemma 4 E4B. In LM Studio, load it and start its server; Ollama serves at
+   `http://localhost:11434/v1` (`ollama pull gemma4:e4b`).
+2. For search by meaning and similar labels, also get the embedding model **bge-m3** (GGUF in LM Studio,
+   `ollama pull bge-m3`). If its name is not `text-embedding-bge-m3`, set `EMBED_MODEL` (`bge-m3` for Ollama), or
+   choose it under **Administration → AI**.
+3. The super administrator picks the server, the chat model, the embedding model and the language of the team under
+   **Administration → AI**.
+   Everyone uses the same model.
+
+The AI comes on only where it can answer: at first setup, and when it is turned on under **Administration → AI**, the
+server checks that the AI server answers and has a chat model; an embedding model alone is not enough. Without the
+embedding model, search by meaning starts off.
+
+Prompts are sized for a 131,072-token context; raise the model's context length in LM Studio to match. The admin
+screen shows the context actually loaded.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `4000` | Port of the server |
+| `HOST` | `127.0.0.1` (Docker: `0.0.0.0`) | Address to listen on. Use `0.0.0.0` to accept connections from other computers |
+| `DATA_DIR` | `./data` (Docker: `/data`) | Where the database, attachments and pictures are kept |
+| `BACKUP_DIR` | none | A folder on another disk for a second daily backup |
+| `LLM_URL` | `http://localhost:1234/v1` (Docker: `http://host.docker.internal:1234/v1`) | The OpenAI-compatible AI server: LM Studio, or Ollama at `http://localhost:11434/v1` |
+| `LLM_TOKEN` | none | Sent as a bearer token to an AI server that asks for one, such as LM Studio with an API token |
+| `LLM_MODEL` | automatic | The model to prefer when the admin setting is automatic |
+| `EMBED_MODEL` | `text-embedding-bge-m3` | The embedding model, unless the super administrator chooses another under Administration → AI |
+| `LABEL_DELAY` | `60000` | How long a card is left alone before the AI gives it labels, in milliseconds |
+| `LLM_TIMING_LOG` | off | `1` logs how long the model took to start answering and to finish; never the prompts or answers |
+| `SMTP_USER`, `SMTP_PASS` | none | Mail account for verification codes, password recovery and notice mail; both turn email verification on. The super administrator can also give one under Administration → Security, which is used instead; its password is kept encrypted with `secrets.key` in the data folder, which backups and moves leave out, so it is given again on another server |
+| `SMTP_HOST`, `SMTP_PORT` | `smtp.zoho.com`, `465` | Mail server. Port 465 uses TLS from the start; others only with `SMTP_SECURE=1` |
+| `MAIL_FROM` | `SMTP_USER` | Sender address |
+| `PUBLIC_URL` | where the team last logged in from | The page's address for the links in notice mails and from `reset-password`, such as `https://task.example.com` |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | none | Log in with an OpenID Connect provider (see below); all three turn it on |
+| `OIDC_NAME` | `SSO` | What the login button calls the provider, as in "Log in with Google" |
+| `OIDC_REDIRECT_URL` | from the request | The redirect URI registered with the provider, if the server cannot tell its own address |
+| `OIDC_TRUST_EMAIL` | off | `on` for a provider that vouches for addresses without sending `email_verified`, such as Microsoft Entra |
+| `AI_SETUP_CHECK` | on | `off` turns the AI on without checking for an AI server with a model to talk with, at first setup and later |
+
+**Single sign-on.** With an OpenID Connect provider set up (Google Workspace, Microsoft Entra, Keycloak, Authentik and
+others), the login page offers a button for it. Register Mira Task there as a confidential web app whose redirect URI is
+`https://<your server>/api/oidc/callback`, and set `OIDC_ISSUER` to the provider's issuer URL. Someone who logs in that
+way is matched to the account with the email the provider has verified, and stays linked to it by the provider's
+user ID. Nobody joins without an invite link: someone new uses the invite link and picks the SSO button there. Two-step
+login set up in Mira Task is still asked for. People can unlink the account under **Account → Security**.
+
+To reach it from outside your network, put it behind an HTTPS proxy that sends `X-Forwarded-Proto`; cookies then
+become Secure and the browser is told to use HTTPS only.
+
+## Backups
+
+While it runs, the server backs up the database, attachments and pictures once a day into `DATA_DIR/backups`, checks
+each backup by opening it, and keeps one a day for 14 days and one a week for 12 weeks before that. With `BACKUP_DIR`
+it writes them to another disk as well. The super administrator can also back up at once under **Administration → Backup**.
+`npm run restore` brings back a backup.
+
+## Moving to another server
+
+The super administrator makes one file of the whole server under **Administration → Backup → Move to another
+server**: the database with all its history, every attachment and picture, and the accounts with their passwords and
+two-step login. The file is locked with a passphrase of at least 8 characters (scrypt and AES-256-GCM), and can be
+downloaded for an hour. The server keeps running meanwhile.
+
+On the new server, before anyone sets it up, choose **Bring in from an existing server** on the first page and upload
+the file. The server checks all of it, restarts to put it in place, and everyone logs in with the account they had.
+It restarts by itself under launchd, Docker (`restart: unless-stopped`) or any service manager that restarts it; started by hand, start it again.
+A file made by a newer version is refused: update the new server first.
+
+The same from the command line, for large files or a server already in use:
+
+```sh
+npm run move-out -- mira-move.mira            # on the old server, while it runs
+npm run move-in -- mira-move.mira             # on the new one, stopped; --replace over data, which is backed up first
+docker compose run --rm -it app node server/move.ts in /data/mira-move.mira   # the same in Docker
+```
+
+The passphrase is asked for on the terminal, or taken from `MIRA_MOVE_PASSPHRASE`. What `.env` holds is not in the
+file: copy the mail (`SMTP_*`), single sign-on (`OIDC_*`) and AI server (`LLM_*`) settings over yourself, and set the
+backup folder on another disk again.
+
+## Upgrading
+
+Before a new version changes the database, the server backs it up into `DATA_DIR/backups` by itself; these backups
+are kept until you delete them. See [CHANGELOG.md](CHANGELOG.md) for what each version changes.
+
+Installed with a script, `git pull` and run it again: `./install-docker.sh` or `./install.sh`. It makes a backup
+before the new version starts.
+
+With Docker and the released image:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+With Node.js by hand:
+
+```sh
+git pull && npm ci && npm run build   # then restart the server
+```
+
+To go back, stop the server, start the older version, and restore the backup made before the upgrade:
+
+```sh
+npm run restore                                   # the list of backups
+npm run restore -- data/backups/<name>.db         # with the server stopped
+docker compose run --rm app node server/restore.ts /data/backups/<name>.db   # the same in Docker
+```
+
+`curl http://<server>:4000/api/health` says whether the server answers and which version it runs; Docker uses it to
+mark the container healthy.
+
+## Development
+
+```sh
+npm run dev         # http://localhost:5173, reloads on save
+npm test            # API and unit tests
+npm run typecheck
+npm run e2e         # browser tests; needs Google Chrome
+npm run screenshots # the pictures of this README; run npm run build first
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is laid out and what a change needs.
+
+## Scope
+
+Mira Task is made for one team on one server: tens of people, not thousands. It has no phone layout.
+
+## License
+
+Copyright (C) 2026 Mira Soft.
+
+Mira Task is free software under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only). You may
+use, change and share it; if you let others use a changed version over a network, you must offer them its source code.
+
+The name Mira and its logo are not covered by the license; see [TRADEMARKS.md](TRADEMARKS.md). For use under other
+terms, such as in a product whose source you do not want to publish, contact the maintainer about a commercial license.

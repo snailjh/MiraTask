@@ -1,0 +1,64 @@
+# docker compose up -d   (or ./install-docker.sh, which writes .env and waits until the server answers)
+# Then open http://<this computer>:4000 and create the first account, which becomes the super administrator.
+services:
+  app:
+    # The released image; `docker compose up -d --build` builds this folder instead.
+    image: ghcr.io/snailjh/mira-task:${MIRA_VERSION:-latest}
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - '${MIRA_PORT:-4000}:4000'
+    # Every setting in the .env next to this file reaches the server (see Configuration in the README): the mail
+    # server, PUBLIC_URL, LLM_TOKEN, OpenID Connect... The file may be missing.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Kept as the container needs them, whatever .env says: a .env written for `npm start` in this folder has
+      # paths and a port of this computer. MIRA_PORT changes the port outside.
+      DATA_DIR: /data
+      HOST: 0.0.0.0
+      PORT: '4000'
+      # An OpenAI-compatible AI server, such as LM Studio on this computer. Optional: without one the AI stays off.
+      LLM_URL: ${LLM_URL:-http://host.docker.internal:1234/v1}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - mira-data:/data
+
+  # A local AI in a container, with Ollama: `docker compose --profile ollama up -d` with, in .env,
+  #   LLM_URL=http://ollama:11434/v1
+  #   EMBED_MODEL=bge-m3
+  # The first start downloads the models, about 10 GB. On Linux with an NVIDIA GPU, uncomment `deploy` to use it;
+  # on a Mac, Docker has no GPU, and LM Studio or Ollama installed on the Mac itself is much quicker.
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+  # Downloads the models once, and stops.
+  ollama-models:
+    profiles: [ollama]
+    image: ollama/ollama
+    depends_on: [ollama]
+    restart: 'no'
+    environment:
+      OLLAMA_HOST: ollama:11434
+      CHAT_MODEL: ${LLM_MODEL:-gemma4:e4b}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+    entrypoint: ['sh', '-c', 'sleep 3 && ollama pull "$$CHAT_MODEL" && ollama pull "$$EMBED_MODEL"']
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  mira-data:
+  ollama-models:

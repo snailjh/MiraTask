@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const base='http://localhost:4555',H={'x-mira':'1'};
+const b=await chromium.launch({channel:'chrome'});const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(5000);const errs=[];A.on('pageerror',e=>errs.push('PAGE '+e));
+const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,400));await A.screenshot({path:'hefail.png'})}};
+const req=async(m,u,d)=>(await A.request.fetch(base+'/api'+u,{method:m,headers:H,data:d})).json().catch(()=>null);
+await req('POST','/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
+const {id}=await req('POST','/boards',{name:'웹사이트 개편'});const bd=await req('GET','/boards/'+id);await req('POST',`/boards/${id}/cards`,{columnId:bd.columns[0].id,title:'랜딩 문구'});
+const tip=loc=>loc.evaluate(e=>{const s=getComputedStyle(e,'::after');return s.content==='none'?null:[s.content,Math.round(e.getBoundingClientRect().x),Math.round(parseFloat(s.left)||0)]});
+await step('띠: 이름이 바로 뜸',async()=>{await A.goto(base+'/b/'+id);const t=A.locator('.strip').getByLabel('AI 요약');await t.hover();assert.equal((await tip(t))[0],'"AI 요약"');await A.screenshot({path:'he1.png'});const m=A.getByLabel('보드 메뉴');await m.hover();assert.equal((await tip(m))[0],'"보드 메뉴"');await m.click();assert.equal(await tip(m),null,'열린 메뉴 위에는 없음');await A.keyboard.press('Escape')});
+await step('카드 쪽 버튼은 왼쪽으로',async()=>{await A.locator('li.card').first().click();await A.locator('.card-panel').waitFor();const r=A.locator('.rail button').first();await r.hover();await A.waitForTimeout(100);const box=await r.boundingBox();const s=await r.evaluate(e=>{const s=getComputedStyle(e,'::after');return [s.content,s.right,s.left]});console.log(s);assert.notEqual(s[0],'none');await A.screenshot({path:'he2.png'})});
+await step('도움말',async()=>{await A.getByRole('button',{name:'도움말'}).click();const d=A.locator('.help-dialog');await d.getByText('크리티컬 패스',{exact:true}).waitFor();await A.waitForTimeout(150);await A.screenshot({path:'he3.png'});await d.evaluate(e=>e.scrollTop=9999);await A.screenshot({path:'he4.png'});await A.keyboard.press('Escape');await d.waitFor({state:'detached'});assert.equal(await d.count(),0)});
+await step('다크',async()=>{await A.emulateMedia({colorScheme:'dark'});await A.getByRole('button',{name:'도움말'}).click();await A.waitForTimeout(150);await A.screenshot({path:'he5.png'})});
+console.log('errors',errs);await b.close();

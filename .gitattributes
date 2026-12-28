@@ -1,0 +1,10 @@
+# Files keep LF on every system, as the build compares them byte for byte: Windows with core.autocrlf would
+# otherwise check them out with CRLF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.zip binary
+*.pdf binary
+*.hwpx binary

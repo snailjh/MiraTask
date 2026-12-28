@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+.env
+.DS_Store
+*.log
+models
+e2e/.out
+
+.claude/settings.local.json
+logs
