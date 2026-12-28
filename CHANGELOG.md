@@ -7,6 +7,8 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [0.1.1] - 2026-12-28
 
+- The source is at https://github.com/snailjh/MiraTask, and the image is `ghcr.io/snailjh/miratask` instead of
+  `ghcr.io/snailjh/mira-task`.
 - The SMTP password given under 관리 › 보안 is kept encrypted, with a key in `secrets.key` of the data folder, so that
   it cannot be read from the database or a backup; one kept before is encrypted as the server starts. The key goes
   with neither backups nor moves: on another server, the password is given again.

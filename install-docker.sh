@@ -5,7 +5,7 @@
 #   ./install-docker.sh --image    이 폴더에서 빌드하지 않고 배포된 이미지를 받습니다
 #   ./install-docker.sh -y         묻지 않고 기본값으로. 처음 설정의 기본값은 MIRA_PORT, PUBLIC_URL로 줍니다
 # 이 폴더(저장소)에서 실행하면 이 폴더의 코드로 이미지를 빌드합니다. compose.yaml만 있는 폴더에서는
-# 배포된 이미지(ghcr.io/snailjh/mira-task)를 받습니다. 설정은 이 폴더의 .env, 데이터는 mira-data 볼륨에 둡니다.
+# 배포된 이미지(ghcr.io/snailjh/miratask)를 받습니다. 설정은 이 폴더의 .env, 데이터는 mira-data 볼륨에 둡니다.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

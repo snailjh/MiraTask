@@ -3,7 +3,7 @@
 services:
   app:
     # The released image; `docker compose up -d --build` builds this folder instead.
-    image: ghcr.io/snailjh/mira-task:${MIRA_VERSION:-latest}
+    image: ghcr.io/snailjh/miratask:${MIRA_VERSION:-latest}
     build: .
     init: true
     restart: unless-stopped
