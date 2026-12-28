@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-29
+
+- **Administration → Notice** no longer grows wider with a long notice, which cut off the calendar button of the end time.
+
 ## [0.2.12] - 2026-12-29
 
 - **Administration → Update** shows the notes of the version running from the page as it was built, at once: the

@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-29
+
+- **Verwaltung → Hinweis** wird bei einem langen Hinweis nicht mehr breiter, wodurch die Kalenderschaltfläche der Endzeit abgeschnitten wurde.
+
 ## [0.2.12] - 2026-12-29
 
 - **Verwaltung → Aktualisierung** zeigt die Versionshinweise der laufenden Version sofort aus dem Build: auch wenn der Server eine Version hat, bevor GitHub ihre Veröffentlichung hat, und auf einem Server, der GitHub nicht fragt.

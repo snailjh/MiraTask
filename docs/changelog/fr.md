@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-29
+
+- **Administration → Annonce** ne s'élargit plus avec une longue annonce, ce qui coupait le bouton calendrier de l'heure de fin.
+
 ## [0.2.12] - 2026-12-29
 
 - **Administration → Mise à jour** affiche tout de suite les notes de la version en cours, tirées de la build : même quand le serveur a une version avant que GitHub ne la publie, et sur un serveur qui n'interroge pas GitHub.

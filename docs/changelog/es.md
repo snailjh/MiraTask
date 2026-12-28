@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-29
+
+- **Administración → Aviso** ya no se ensancha con un aviso largo, lo que cortaba el botón de calendario de la hora de fin.
+
 ## [0.2.12] - 2026-12-29
 
 - **Administración → Actualización** muestra al instante las notas de la versión en marcha, tomadas de la compilación: también cuando el servidor tiene una versión antes de que GitHub la publique, y en un servidor que no consulta GitHub.

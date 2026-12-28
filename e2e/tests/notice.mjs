@@ -135,5 +135,25 @@ await step('공지 내리기: 모두의 화면에서 바로 사라짐, 감사 �
   assert.deepEqual(kinds.sort(), ['edit', 'edit', 'post', 'remove']);
 });
 
+await step('긴 공지를 적어도 관리 화면은 늘어나지 않고, 끝나는 시각의 달력 단추까지 보임', async () => {
+  await openNotice();
+  await editor.getByLabel('공지 내용').fill('아주 긴 공지입니다. '.repeat(40) + 'https://example.com/' + 'x'.repeat(200));
+  await editor.getByLabel('전광판처럼 흐르게').check();
+  await editor.locator('.announcement-preview .announcement').waitFor();
+  const fits = () => editor.evaluate((dialog) => {
+    const pane = dialog.querySelector('.announcement-form').parentElement.getBoundingClientRect();
+    const input = dialog.querySelector('.announcement-form input[type=datetime-local]').getBoundingClientRect();
+    const form = dialog.querySelector('.announcement-form').getBoundingClientRect();
+    return { form: Math.round(form.right), pane: Math.round(pane.right), input: Math.round(input.right), scroll: dialog.querySelector('.announcement-form').parentElement.scrollWidth - dialog.querySelector('.announcement-form').parentElement.clientWidth };
+  });
+  for (const marquee of [true, false]) {
+    await editor.getByLabel('전광판처럼 흐르게').setChecked(marquee);
+    const at = await fits();
+    assert.ok(at.form <= at.pane && at.input <= at.pane && at.scroll <= 0, `전광판 ${marquee}: ${JSON.stringify(at)}`);
+  }
+  await A.screenshot({ path: 'notice-long.png' });
+  await A.keyboard.press('Escape');
+});
+
 await b.close();
 console.log('console errors:', JSON.stringify(errs));

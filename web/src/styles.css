@@ -169,14 +169,15 @@ input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px;
 .announcement.folded .announcement-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .announcement .icon-button { color: inherit; }
 .announcement .icon-button:hover { background: rgb(127 127 127 / 0.18); color: inherit; }
-.announcement-form { display: grid; gap: 10px; max-width: 640px; margin: 12px 0 24px; }
+/* One column no wider than the room, which a long line in the preview does not widen. */
+.announcement-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 640px; margin: 12px 0 24px; }
 .announcement-form > label { display: grid; gap: 4px; font-weight: 600; }
 .announcement-form textarea, .announcement-form input { font-weight: 400; }
 .announcement-form small, .announcement-note { color: var(--muted); font-weight: 400; }
 .announcement-form .segments { width: fit-content; }
 .announcement-form .announcement-check { display: flex; align-items: center; gap: 6px; }
 .announcement-note { margin-top: -6px; }
-.announcement-preview { display: grid; gap: 4px; }
+.announcement-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .announcement-preview .announcement { border: 1px solid var(--line); border-radius: 6px; }
 .announcement-actions { display: flex; gap: 8px; }
 .announcement-state { font-size: 13.5px; }

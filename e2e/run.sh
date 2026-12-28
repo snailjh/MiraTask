@@ -15,7 +15,7 @@ mkdir -p "$OUT"
 # What a test was written for: no model, the fake one (with what it is to answer), or a real one.
 mode_of() {
   case $1 in
-    boardimport|run|sub|color|files|drop|fix|trash|vers|proc|mine|edit|talk|prio|follow|sym|given|dates|pages|nobody|pdf|slack|parts|comphol|bplace|diag|own|reord|tog|members|find|brand|otp|loginkey|settings|security|mailcode|jiraexport|invitation-tree|external-invite|retired-documents|sso|apitoken|move|docs|confluence|pastetable|stars|align|pagestars|closeboard|myai|assignlive|pastesvg|pastdone|guard|desknotice|restore|skiplink|smtpadmin|sound|updprog) echo none ;;
+    boardimport|run|sub|color|files|drop|fix|trash|vers|proc|mine|edit|talk|prio|follow|sym|given|dates|pages|nobody|pdf|slack|parts|comphol|bplace|diag|own|reord|tog|members|find|brand|otp|loginkey|settings|security|mailcode|jiraexport|invitation-tree|external-invite|retired-documents|sso|apitoken|move|docs|confluence|pastetable|stars|align|pagestars|closeboard|myai|assignlive|pastesvg|pastdone|guard|desknotice|restore|skiplink|smtpadmin|sound|updprog|adminfit) echo none ;;
     search|guide|autolabel|delay|tidyreal|translation-real) echo real ;;
     *) echo fake ;;
   esac
