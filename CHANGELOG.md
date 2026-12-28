@@ -1,9 +1,11 @@
 # Changelog
 
 What changed in each version of Mira Task. A release is made by tagging the version of `package.json`, such as
-`v0.1.0`; the part of this file under that version becomes its release notes.
+`v0.1.1`; the part of this file under that version becomes its release notes.
 
 ## [Unreleased]
+
+## [0.1.1] - 2026-12-28
 
 - The SMTP password given under 관리 › 보안 is kept encrypted, with a key in `secrets.key` of the data folder, so that
   it cannot be read from the database or a backup; one kept before is encrypted as the server starts. The key goes
