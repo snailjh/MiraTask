@@ -15,6 +15,26 @@ const BY_HAND = messages({
   service: '서비스로 돌고 있지 않아 새 버전으로 다시 시작할 수 없습니다. 설치한 폴더에서 아래 명령을 실행하면 서비스로 등록되고, 다음부터는 버튼으로 업데이트합니다.',
 });
 
+/** The notes of a release as CHANGELOG.md writes them: items of a list, wrapped by hand, headings, and `code`. */
+function Notes({ text }: { text: string }) {
+  const blocks: { kind: 'item' | 'heading' | 'text'; text: string }[] = [];
+  for (const line of text.replace(/\r/g, '').split('\n')) {
+    const item = /^\s*[-*] (.*)$/.exec(line), heading = /^#+ (.*)$/.exec(line);
+    if (item) blocks.push({ kind: 'item', text: item[1] });
+    else if (heading) blocks.push({ kind: 'heading', text: heading[1] });
+    else if (!line.trim()) blocks.push({ kind: 'text', text: '' });
+    else if (blocks.length && blocks[blocks.length - 1].text) blocks[blocks.length - 1].text += ' ' + line.trim();
+    else blocks.push({ kind: 'text', text: line.trim() });
+  }
+  const words = (s: string) => s.split(/(`[^`]+`)/).map((part, i) => (part.startsWith('`') && part.endsWith('`') && part.length > 1 ? <code key={i}>{part.slice(1, -1)}</code> : part));
+  const shown = blocks.filter((b) => b.text);
+  const items = shown.every((b) => b.kind === 'item');
+  return <div className="update-notes">
+    {items ? <ul>{shown.map((b, i) => <li key={i}>{words(b.text)}</li>)}</ul>
+      : shown.map((b, i) => (b.kind === 'heading' ? <h4 key={i}>{words(b.text)}</h4> : b.kind === 'item' ? <p key={i} className="note-item">{words(b.text)}</p> : <p key={i}>{words(b.text)}</p>))}
+  </div>;
+}
+
 /** For 슈퍼관리자s: whether a new release of Mira Task is out, and putting it in place. */
 export function UpdatePanel() {
   const { data, error } = useUpdate();
@@ -45,7 +65,7 @@ export function UpdatePanel() {
     {latest && !isDone && (data.isNewer ? <>
       <h3 className="feature-group">{tr("새 버전 {0}", { 0: latest.version })}</h3>
       {latest.publishedAt && <p className="muted">{tr("{0}에 나왔습니다.", { 0: formatTime(latest.publishedAt) })}{latest.url && <> <a href={latest.url} target="_blank" rel="noopener noreferrer">{tr("GitHub에서 보기")}</a></>}</p>}
-      {latest.notes && <pre className="update-notes">{latest.notes}</pre>}
+      {latest.notes && <Notes text={latest.notes} />}
       {applying && <ol className="update-steps" aria-label={tr("업데이트 단계")}>
         {ORDER.map((s) => {
           const at = ORDER.indexOf(applying.step), i = ORDER.indexOf(s);
@@ -58,7 +78,7 @@ export function UpdatePanel() {
         : tr("업데이트하고 있습니다. 몇 분 걸릴 수 있고, 그동안 서버는 지금 버전으로 계속 돕니다.")}</p>}
       {applying?.error && <>
         <p className="form-error" role="alert">{tr("업데이트하지 못했습니다. 서버는 지금 버전으로 그대로 돕니다. 아래 내용을 확인한 뒤 다시 시도하세요.")}</p>
-        <pre className="update-notes">{applying.error}</pre>
+        <pre className="update-notes update-log">{applying.error}</pre>
       </>}
       {data.how === 'button' && !running && <>
         <p className="muted">{tr("먼저 백업하고, 새 버전의 코드를 받아 설치하고 빌드한 뒤 서버를 다시 시작합니다. 몇 분 걸리며, 다시 시작하는 동안 잠깐 접속이 끊깁니다.")}</p>

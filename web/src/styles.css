@@ -1187,7 +1187,14 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .admin-nav [role='tab'][aria-selected='true'] > svg { color: inherit; }
 .admin-nav .tab-alert { top: 50%; right: 8px; translate: 0 -50%; }
 .tab-alert.is-news, .bell .count.is-news { background: var(--accent); }
-.update-notes { max-height: 260px; overflow: auto; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--hover); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.update-notes { max-height: 300px; overflow: auto; margin: 8px 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--hover); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.update-notes ul { margin: 0; padding-left: 18px; list-style: disc; }
+.update-notes li + li { margin-top: 6px; }
+.update-notes h4 { margin: 8px 0 4px; font-size: 13.5px; }
+.update-notes p { margin: 4px 0; }
+.update-notes .note-item::before { content: '• '; }
+.update-notes code { padding: 0 3px; border-radius: 3px; background: var(--raised); font-size: 12px; }
+.update-notes.update-log { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
 .update-command { margin: 6px 0 12px; padding: 8px 12px; border-radius: 6px; background: var(--hover); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
 .update-steps { display: flex; gap: 6px; margin: 10px 0; padding: 0; list-style: none; font-size: 13px; }
 .update-steps li { padding: 3px 10px; border-radius: 12px; background: var(--hover); color: var(--muted); }

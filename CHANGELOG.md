@@ -1,9 +1,14 @@
 # Changelog
 
 What changed in each version of Mira Task. A release is made by tagging the version of `package.json`, such as
-`v0.2.0`; the part of this file under that version becomes its release notes.
+`v0.2.1`; the part of this file under that version becomes its release notes.
 
 ## [Unreleased]
+
+## [0.2.1] - 2026-12-28
+
+- The release notes under Administration → Update read as a list, one line to an item, with commands as code, instead
+  of the line breaks of CHANGELOG.md.
 
 ## [0.2.0] - 2026-12-28
 
