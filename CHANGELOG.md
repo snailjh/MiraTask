@@ -5,6 +5,15 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-28
+
+- On Linux, `./install.sh` run as an account entered with `sudo -u` or `su` reaches that account's systemd, where linger
+  is on, and else says to turn linger on, at the start instead of failing with "Failed to connect to bus". When linger
+  is off it warns at the end that the server stops with the last login, as it did seconds after `sudo -iu`.
+- **Administration → Update** shows the release notes of the version in use when it is the newest, and the notes show
+  **bold** words as bold.
+- The on and off switches of **Administration** are as wide as their buttons, not the whole row.
+
 ## [0.2.8] - 2026-12-28
 
 - On Linux, `sudo ./install.sh` installs the packages and builds the page as the owner of the folder, who runs the

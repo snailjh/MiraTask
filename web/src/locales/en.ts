@@ -2184,6 +2184,7 @@ export default {
  "업데이트 확인이 꺼져 있습니다(UPDATE_CHECK=off).": "Update checks are off (UPDATE_CHECK=off).",
  "{0}(으)로 업데이트했습니다. 새로고침하면 새 버전의 화면을 씁니다.": "Updated to {0}. Reload to use the page of the new version.",
  "새 버전 {0}": "New version {0}",
+ "{0} 릴리스 내역": "Release notes of {0}",
  "{0}에 나왔습니다.": "Released {0}.",
  "GitHub에서 보기": "View on GitHub",
  "업데이트 단계": "Update steps",

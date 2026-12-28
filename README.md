@@ -104,6 +104,11 @@ system one run as the folder's owner when run as root). It asks for the port and
 directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
 Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`).
 
+On a Linux server, run it as an account of its own without sudo rights, such as `mira`. A user service runs while
+that account is logged in, unless linger is on: an administrator runs `sudo loginctl enable-linger mira` once, and the
+server then starts at boot and stays on after logout. Do it before the script when the account is entered with
+`sudo -u` or `su`, which reach its systemd only with linger on; the script says so if it is not.
+
 On Windows, `.\install.ps1` does the same with Task Scheduler. Without Node.js 24 or later, it offers to install
 Node.js LTS with winget (`winget install -e --id OpenJS.NodeJS.LTS`, or `winget upgrade` for one that winget put in
 before), and goes on with it; with nvm-windows, `nvm install 24` and `nvm use 24` instead. A task that starts at logon runs
@@ -150,7 +155,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.8` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.9` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it

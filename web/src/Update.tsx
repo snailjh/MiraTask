@@ -21,7 +21,7 @@ const COMMANDS = {
   manual: { sh: 'git pull && ./install.sh', powershell: 'git pull\npowershell -ExecutionPolicy Bypass -File .\\install.ps1' },
 };
 
-/** The notes of a release as CHANGELOG.md writes them: items of a list, wrapped by hand, headings, and `code`. */
+/** The notes of a release as CHANGELOG.md writes them: items of a list, wrapped by hand, headings, `code` and **bold**. */
 function Notes({ text }: { text: string }) {
   const blocks: { kind: 'item' | 'heading' | 'text'; text: string }[] = [];
   for (const line of text.replace(/\r/g, '').split('\n')) {
@@ -32,13 +32,24 @@ function Notes({ text }: { text: string }) {
     else if (blocks.length && blocks[blocks.length - 1].text) blocks[blocks.length - 1].text += ' ' + line.trim();
     else blocks.push({ kind: 'text', text: line.trim() });
   }
-  const words = (s: string) => s.split(/(`[^`]+`)/).map((part, i) => (part.startsWith('`') && part.endsWith('`') && part.length > 1 ? <code key={i}>{part.slice(1, -1)}</code> : part));
+  const words = (s: string) => s.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) => (
+    part.length > 1 && part.startsWith('`') && part.endsWith('`') ? <code key={i}>{part.slice(1, -1)}</code>
+      : part.length > 4 && part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : part));
   const shown = blocks.filter((b) => b.text);
   const items = shown.every((b) => b.kind === 'item');
   return <div className="update-notes">
     {items ? <ul>{shown.map((b, i) => <li key={i}>{words(b.text)}</li>)}</ul>
       : shown.map((b, i) => (b.kind === 'heading' ? <h4 key={i}>{words(b.text)}</h4> : b.kind === 'item' ? <p key={i} className="note-item">{words(b.text)}</p> : <p key={i}>{words(b.text)}</p>))}
   </div>;
+}
+
+/** A release: when it came out, where it is on GitHub, and what it changed. */
+function ReleaseOf({ latest, heading }: { latest: NonNullable<UpdateStatus['latest']>; heading: string }) {
+  return <>
+    <h3 className="feature-group">{heading}</h3>
+    {latest.publishedAt && <p className="muted">{tr("{0}에 나왔습니다.", { 0: formatTime(latest.publishedAt) })}{latest.url && <> <a href={latest.url} target="_blank" rel="noopener noreferrer">{tr("GitHub에서 보기")}</a></>}</p>}
+    {latest.notes && <Notes text={latest.notes} />}
+  </>;
 }
 
 /** For 슈퍼관리자s: whether a new release of Mira Task is out, and putting it in place. */
@@ -72,9 +83,7 @@ export function UpdatePanel() {
     </div>}
 
     {latest && !isDone && (data.isNewer ? <>
-      <h3 className="feature-group">{tr("새 버전 {0}", { 0: latest.version })}</h3>
-      {latest.publishedAt && <p className="muted">{tr("{0}에 나왔습니다.", { 0: formatTime(latest.publishedAt) })}{latest.url && <> <a href={latest.url} target="_blank" rel="noopener noreferrer">{tr("GitHub에서 보기")}</a></>}</p>}
-      {latest.notes && <Notes text={latest.notes} />}
+      <ReleaseOf latest={latest} heading={tr("새 버전 {0}", { 0: latest.version })} />
       {applying && <ol className="update-steps" aria-label={tr("업데이트 단계")}>
         {ORDER.map((s) => {
           const at = ORDER.indexOf(applying.step), i = ORDER.indexOf(s);
@@ -104,6 +113,9 @@ export function UpdatePanel() {
         <p>{data.reason ? BY_HAND[data.reason] : ''}</p>
         {data.reason !== 'remote' && <pre className="update-command">{COMMANDS.manual[data.shell ?? 'sh']}</pre>}
       </>}
-    </> : <p role="status" className="update-latest">{tr("최신 버전입니다.")}</p>)}
+    </> : <>
+      <p role="status" className="update-latest">{tr("최신 버전입니다.")}</p>
+      <ReleaseOf latest={latest} heading={tr("{0} 릴리스 내역", { 0: latest.version })} />
+    </>)}
   </>;
 }

@@ -67,10 +67,28 @@ case "$OS" in
       RUN_AS="$(stat -c %U "$APP")"
     else
       UNIT="$HOME/.config/systemd/user/$NAME.service"; SCTL=(systemctl --user)
+      # Come in with sudo -u or su, the user's systemd is not named: it is in /run/user/<id>, where it runs.
+      [ -n "${XDG_RUNTIME_DIR:-}" ] || export XDG_RUNTIME_DIR="/run/user/$(id -u)"
     fi ;;
   *) die "$(t "이 스크립트는 macOS와 Linux용입니다. Windows에서는 PowerShell에서 install.ps1(Node.js)이나 install-docker.ps1(Docker)을 쓰세요: powershell -ExecutionPolicy Bypass -File .\\install.ps1" \
     "This script is for macOS and Linux. On Windows use install.ps1 (Node.js) or install-docker.ps1 (Docker) in PowerShell: powershell -ExecutionPolicy Bypass -File .\\install.ps1")" ;;
 esac
+
+# Without a login of its own the user's systemd runs only where linger is on, and the service goes with the last login.
+LINGER=yes
+if [ "$KIND" = systemd ] && [ "$(id -u)" != 0 ] && { [ "$SERVICE" = 1 ] || [ "$UNINSTALL" = 1 ]; }; then
+  systemctl --user show-environment >/dev/null 2>&1 || die "$(t \
+    "이 계정의 systemd에 연결하지 못했습니다. sudo -u나 su로 들어왔는데 linger가 꺼져 있으면 이렇습니다. 관리자가 'sudo loginctl enable-linger $USER'를 한 번 실행한 뒤 다시 실행하세요." \
+    "Could not reach the systemd of this account, as when it was entered with sudo -u or su and linger is off. Have an administrator run 'sudo loginctl enable-linger $USER' once, then run this again.")"
+  LINGER="$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)"
+fi
+
+linger_note() {
+  [ "$LINGER" = yes ] && return 0
+  echo >&2
+  echo "(!) $(t "linger가 꺼져 있어, 이 계정의 마지막 로그인 세션이 끝나면 서버도 꺼집니다. 관리자가 한 번 실행하세요" \
+    "Linger is off: the server stops when the last login of this account ends. Have an administrator run once"): sudo loginctl enable-linger $USER" >&2
+}
 
 remove_service() {
   case "$KIND" in
@@ -228,11 +246,8 @@ PLIST
       LOGS="journalctl -u $NAME -f"
     else
       LOGS="journalctl --user -u $NAME -f"
-      # Start at boot without a login; without the right to, say how.
-      if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != yes ]; then
-        loginctl enable-linger "$USER" 2>/dev/null \
-          || echo "$(t "로그인하지 않아도 부팅할 때 켜지게 하려면" "To start at boot without a login"): sudo loginctl enable-linger $USER"
-      fi
+      # Start at boot and stay on without a login, where the account may turn it on itself; else linger_note says how.
+      [ "$LINGER" = yes ] || { loginctl enable-linger "$USER" 2>/dev/null && LINGER=yes; } || true
     fi ;;
 esac
 
@@ -252,10 +267,12 @@ for _ in $(seq 1 30); do
       && t "처음 만드는 계정이 슈퍼관리자가 됩니다. 바로 접속해서 만드세요." "The first account made is the super administrator. Open it now and make it." && echo
     echo "$(t "로그" "Logs"): $LOGS"
     echo "$(t "지우기: ./install.sh --uninstall (데이터는 남습니다)" "Remove: ./install.sh --uninstall (the data stays)")"
+    linger_note
     exit 0
   fi
   sleep 1
 done
 echo "$(t "30초 안에 응답하지 않습니다. 로그를 보세요" "No answer within 30 seconds. See the logs"): $LOGS" >&2
 [ "$KIND" = launchd ] && tail -20 "$APP/logs/server.log" >&2 || true
+linger_note
 exit 1

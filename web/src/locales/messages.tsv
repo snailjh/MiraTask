@@ -2183,6 +2183,7 @@ GitHub에 새 버전을 묻지 못했습니다. 서버의 인터넷 연결을 �
 업데이트 확인이 꺼져 있습니다(UPDATE_CHECK=off).	Update checks are off (UPDATE_CHECK=off).	アップデートの確認はオフです(UPDATE_CHECK=off)。	Die Suche nach Aktualisierungen ist aus (UPDATE_CHECK=off).	La vérification des mises à jour est désactivée (UPDATE_CHECK=off).	La comprobación de actualizaciones está desactivada (UPDATE_CHECK=off).
 {0}(으)로 업데이트했습니다. 새로고침하면 새 버전의 화면을 씁니다.	Updated to {0}. Reload to use the page of the new version.	{0}にアップデートしました。再読み込みすると新しいバージョンの画面になります。	Auf {0} aktualisiert. Neu laden, um die Seite der neuen Version zu verwenden.	Mis à jour vers {0}. Rechargez pour utiliser la page de la nouvelle version.	Actualizado a {0}. Recarga para usar la página de la nueva versión.
 새 버전 {0}	New version {0}	新しいバージョン {0}	Neue Version {0}	Nouvelle version {0}	Nueva versión {0}
+{0} 릴리스 내역	Release notes of {0}	{0}のリリースノート	Versionshinweise zu {0}	Notes de version de {0}	Notas de la versión {0}
 {0}에 나왔습니다.	Released {0}.	{0}に公開されました。	Veröffentlicht am {0}.	Publiée le {0}.	Publicada el {0}.
 GitHub에서 보기	View on GitHub	GitHubで見る	Auf GitHub ansehen	Voir sur GitHub	Ver en GitHub
 업데이트 단계	Update steps	アップデートの段階	Schritte der Aktualisierung	Étapes de la mise à jour	Pasos de la actualización
