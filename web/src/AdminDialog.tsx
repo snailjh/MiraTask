@@ -674,6 +674,7 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
     case 'password-mail': return tr("{0}이 메일로 받은 임시 비밀번호로 로그인해 비밀번호를 바꿨습니다.", { 0: user });
     case 'sso-link': return tr("{0}이 {1} 계정으로 처음 로그인해 연결했습니다.", { 0: user, 1: e.detail });
     case 'sso-unlink': return tr("{0}이 {1} 계정 연결을 끊었습니다.", { 0: user, 1: e.detail });
+    case 'sso-takeover': return tr("{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.", { 0: user, 1: e.detail });
     case 'board-import': return tr("{0} 보드를 가져왔습니다: {1}", { 0: actor, 1: e.detail });
     case 'token-add': return tr("{0}이 API 토큰 {1}을 만들었습니다.", { 0: user, 1: e.detail });
     case 'token-delete': return tr("{0}이 API 토큰 {1}을 지웠습니다.", { 0: user, 1: e.detail });

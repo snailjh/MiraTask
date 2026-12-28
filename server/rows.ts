@@ -25,6 +25,8 @@ export interface UserRow {
   guest: number;
   /** Where they are with the tutorial: on, later (put off) or done. Null for who never had one. */
   tutorial: string | null;
+  /** 1 when the address is known to be theirs, by a code mailed to it or a login server. */
+  email_verified: number;
 }
 
 /** A row of sessions. */

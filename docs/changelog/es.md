@@ -4,6 +4,17 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-29
+
+- Quien viene de fuera, invitado a un solo tablero, ya no ve la lista de procesos; los demás ven las plantillas, pero de lo que está en curso solo lo de los tableros que pueden ver.
+- Las actualizaciones en vivo de una sesión se cortan en cuanto la sesión termina: cerrada desde otro navegador, caducada, con su token de API eliminado o con la cuenta desactivada.
+- Una cuenta registrada con el correo desactivado y una dirección que ningún código confirmó nunca pasa a quien inicie sesión primero por SSO con esa dirección: su contraseña, la verificación en dos pasos, las sesiones, los tokens de API, los enlaces para restablecer la contraseña y los inicios de sesión que esperan un código desaparecen, quien la creó ya no puede entrar, y **Administración → Seguridad y auditoría** lo registra. La cuenta conserva su rol, sus tableros y lo escrito en ella. Las cuentas anteriores a esta versión cuentan como confirmadas.
+- Un token de API, que no puede tocar los webhooks, ya no puede llegar a ellos escribiendo de otra forma el número del tablero, como `+1` o `0x1`: un número en una dirección solo se acepta escrito en cifras.
+- Una actualización automática solo se aplaza por lo que cambió alguien con sesión iniciada: las solicitudes que fallan, las de quien no ha iniciado sesión y las que no cambian nada, como iniciar o cerrar sesión o leer avisos, ya no la aplazan.
+- Las contraseñas incorrectas se cuentan antes de comprobarlas, así que muchas enviadas a la vez ya no pasan el límite; se calculan como mucho dos contraseñas a la vez y esperan cien, y por encima el servidor pide volver a intentarlo un poco más tarde. Configurar un servidor ya configurado se rechaza al momento.
+- Las subidas en curso reservan el espacio que necesitan en el disco, para que varias a la vez ya no lo llenen más allá del espacio que se deja libre; una subida que no indica su tamaño reserva el tamaño máximo de un archivo, y una que pasa del tamaño indicado se detiene. Lo que reservaba una subida fallida se devuelve.
+- `WEBHOOK_LOCAL=on` en `.env` deja que los webhooks vuelvan a ir al propio equipo del servidor, como a un n8n que corra allí, algo que 0.2.18 había cerrado; la dirección de metadatos de una máquina en la nube sigue cerrada.
+
 ## [0.2.18] - 2026-12-29
 
 - En **Administración → Seguridad y auditoría**, la hora de una entrada antigua, escrita como fecha completa, ya no se monta sobre el texto de al lado.

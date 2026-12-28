@@ -2259,5 +2259,8 @@ export default {
  "업데이트 버튼으로 업데이트하는 서버에서만 쓸 수 있습니다.": "Only for a server updated by the Update button.",
  "시작과 끝 시각이 같습니다.": "The start and end times are the same.",
  "공지를 찾을 수 없습니다.": "The notice was not found.",
- "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "A webhook cannot go to the server's own address nor to the metadata address of a cloud machine."
+ "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "A webhook cannot go to the server's own address nor to the metadata address of a cloud machine.",
+ "찾을 수 없습니다.": "Not found.",
+ "로그인 요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.": "Too many logins at once. Please try again in a moment.",
+ "{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.": "{0}'s email had not been confirmed: a {1} login took the account over and removed its password, two-step login, logins and API tokens."
 } as Record<string, string>;

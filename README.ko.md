@@ -99,7 +99,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.18`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.19`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -617,7 +617,8 @@ docker compose exec app node server/backup.ts   # Docker에서 백업
 | `SMTP_USER`, `SMTP_PASS` | 없음 | 인증번호 메일을 보낼 계정과 비밀번호(Zoho는 앱 비밀번호). 둘 다 있어야 이메일 인증이 켜집니다 |
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.zoho.com`, `465` | 메일 서버. 465번은 처음부터 암호화하고, 다른 번호는 `SMTP_SECURE=1`일 때만 그렇게 합니다 |
 | `MAIL_FROM` | `SMTP_USER` | 보내는 사람 주소 |
-| `PUBLIC_URL` | 팀이 마지막으로 로그인한 주소 | 알림 메일의 링크와 `reset-password`가 알려 주는 링크에 쓸 이 서버의 주소. 예: `https://task.example.com` |
+| `PUBLIC_URL` | 슈퍼관리자가 마지막으로 로그인한 주소 | 알림 메일의 링크와 `reset-password`가 알려 주는 링크에 쓸 이 서버의 주소. 예: `https://task.example.com` |
+| `WEBHOOK_LOCAL` | 꺼짐 | `on`이면 이 컴퓨터에서 도는 n8n 같은 곳으로도 웹훅을 보냅니다. 클라우드 메타데이터 주소는 그래도 막습니다 |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | 없음 | OpenID Connect 로그인 서버(아래 SSO 로그인). 셋 다 있어야 켜집니다 |
 | `OIDC_NAME` | `SSO` | 로그인 버튼에 쓰는 이름. 예: `Google`이면 "Google 계정으로 로그인" |
 | `OIDC_REDIRECT_URL` | 요청에서 알아냄 | 로그인 서버에 등록한 리디렉션 URI. 서버가 자기 주소를 알 수 없을 때만 씁니다 |

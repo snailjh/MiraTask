@@ -24,6 +24,14 @@ const events = z.array(z.enum(WEBHOOK_EVENTS)).min(1, '알릴 일을 하나 이�
  */
 export function webhookRoutes(app: App, x: Ctx) {
   const { get, all, run, insert, now, body, audit, rowOf, openBoardRow, owns, requireAdmin, webhooks } = x;
+  // Not with an API token, whatever the path looks like: one that got out would tell someone else of every change.
+  const noToken = async (c: Context<Env>, next: () => Promise<void>) => {
+    if (c.get('token')) throw fail(403, 'API 토큰으로는 할 수 없는 일입니다. 화면에서 해 주세요.');
+    await next();
+  };
+  app.use('/api/boards/:id/webhooks', noToken);
+  app.use('/api/boards/:id/webhooks/*', noToken);
+  app.use('/api/webhooks/*', noToken);
   const toHook = (h: WebhookRow): Webhook => ({
     id: h.id, boardId: h.board_id, url: h.url, events: JSON.parse(h.events), createdBy: h.created_by, createdAt: h.created_at,
     sentAt: h.sent_at === null ? null : new Date(h.sent_at).toISOString(), status: h.status, error: h.error,

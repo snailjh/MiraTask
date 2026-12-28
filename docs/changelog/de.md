@@ -4,6 +4,17 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-29
+
+- Wer von außen nur in ein Board geholt wurde, sieht die Liste der Prozesse nicht mehr; alle anderen sehen die Vorlagen, von den laufenden aber nur die auf Boards, die sie sehen.
+- Die Live-Aktualisierungen einer Anmeldung enden, sobald die Anmeldung endet: in einem anderen Browser abgemeldet, abgelaufen, ihr API-Token gelöscht oder das Konto abgeschaltet.
+- Ein Konto, das sich bei ausgeschalteter Mail mit einer Adresse angemeldet hat, die nie durch einen Code bestätigt wurde, übernimmt die erste SSO-Anmeldung mit dieser Adresse: Passwort, Zwei-Faktor-Anmeldung, Anmeldungen, API-Token, Links zum Zurücksetzen des Passworts und auf einen Code wartende Anmeldungen fallen weg, wer es angelegt hat, kommt nicht mehr hinein, und **Verwaltung → Sicherheit und Prüfprotokoll** hält es fest. Rolle, Boards und Geschriebenes des Kontos bleiben. Konten aus der Zeit vor dieser Version gelten als bestätigt.
+- Ein API-Token, das keine Webhooks bearbeiten darf, erreicht sie nicht mehr, indem die Nummer des Boards anders geschrieben wird, etwa `+1` oder `0x1`: eine Nummer in einer Adresse wird nur in Ziffern angenommen.
+- Ein selbsttätiges Update wird nur noch durch das aufgeschoben, was jemand Angemeldetes geändert hat: fehlgeschlagene Anfragen, Anfragen ohne Anmeldung und solche, die nichts ändern, wie An- und Abmelden oder gelesene Benachrichtigungen, schieben es nicht mehr auf.
+- Falsche Passwörter werden gezählt, bevor das Passwort geprüft wird, damit viele gleichzeitig nicht mehr über die Grenze kommen; höchstens zwei Passwörter werden zugleich berechnet und hundert warten, darüber hinaus bittet der Server, es etwas später noch einmal zu versuchen. Die Einrichtung eines schon eingerichteten Servers wird sofort abgelehnt.
+- Laufende Uploads halten den Platz frei, den sie auf der Festplatte brauchen, damit mehrere gleichzeitig sie nicht über den frei gehaltenen Platz hinaus füllen; einer ohne Größenangabe hält die größte erlaubte Dateigröße, und einer, der über die angegebene Größe hinausgeht, wird gestoppt. Was ein fehlgeschlagener Upload hielt, wird zurückgegeben.
+- `WEBHOOK_LOCAL=on` in `.env` lässt Webhooks wieder an den eigenen Rechner des Servers gehen, etwa an ein dort laufendes n8n, was 0.2.18 geschlossen hatte; die Metadaten-Adresse einer Cloud-Maschine bleibt geschlossen.
+
 ## [0.2.18] - 2026-12-29
 
 - Unter **Verwaltung → Sicherheit und Prüfprotokoll** läuft die Zeit eines älteren Eintrags, als ganzes Datum geschrieben, nicht mehr in den Text daneben.

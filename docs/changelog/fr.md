@@ -4,6 +4,17 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-29
+
+- Une personne de l’extérieur, invitée dans un seul tableau, ne voit plus la liste des processus ; les autres voient les modèles, mais des processus en cours seulement ceux des tableaux qu’ils voient.
+- Les mises à jour en direct d’une connexion s’arrêtent dès que la connexion prend fin : déconnectée depuis un autre navigateur, expirée, son jeton d’API supprimé ou le compte désactivé.
+- Un compte inscrit, mail désactivé, avec une adresse qu’aucun code n’a jamais confirmée est repris par la première connexion SSO avec cette adresse : son mot de passe, sa double authentification, ses connexions, ses jetons d’API, ses liens de réinitialisation du mot de passe et les connexions en attente d’un code disparaissent, la personne qui l’a créé ne peut plus entrer, et **Administration → Sécurité et journal d’audit** le note. Le compte garde son rôle, ses tableaux et ce qui y a été écrit. Les comptes antérieurs à cette version comptent comme confirmés.
+- Un jeton d’API, qui ne peut pas toucher aux webhooks, ne peut plus les atteindre en écrivant autrement le numéro du tableau, comme `+1` ou `0x1` : un numéro dans une adresse n’est accepté qu’écrit en chiffres.
+- Une mise à jour automatique n’est plus repoussée que par ce qu’une personne connectée a modifié : les requêtes qui échouent, celles d’une personne non connectée et celles qui ne modifient rien, comme une connexion, une déconnexion ou des notifications lues, ne la repoussent plus.
+- Les mauvais mots de passe sont comptés avant la vérification, si bien que beaucoup envoyés à la fois ne dépassent plus la limite ; deux mots de passe au plus sont calculés à la fois et cent attendent, au-delà le serveur demande de réessayer un peu plus tard. Configurer un serveur déjà configuré est refusé aussitôt.
+- Les envois en cours réservent la place dont ils ont besoin sur le disque, pour que plusieurs à la fois ne le remplissent plus au-delà de l’espace gardé libre ; un envoi qui ne donne pas sa taille réserve la taille maximale d’un fichier, et un envoi qui dépasse la taille annoncée est arrêté. Ce qu’un envoi échoué réservait est rendu.
+- `WEBHOOK_LOCAL=on` dans `.env` permet à nouveau aux webhooks d’aller vers l’ordinateur même du serveur, comme vers un n8n qui y tourne, ce que 0.2.18 avait fermé ; l’adresse des métadonnées d’une machine cloud reste fermée.
+
 ## [0.2.18] - 2026-12-29
 
 - Dans **Administration → Sécurité et journal d’audit**, l’heure d’une entrée plus ancienne, écrite en date complète, ne déborde plus sur le texte voisin.

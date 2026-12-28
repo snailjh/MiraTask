@@ -2259,5 +2259,8 @@ export default {
  "업데이트 버튼으로 업데이트하는 서버에서만 쓸 수 있습니다.": "Solo para un servidor que se actualiza con el botón Actualizar.",
  "시작과 끝 시각이 같습니다.": "La hora de inicio y la de fin son iguales.",
  "공지를 찾을 수 없습니다.": "No se encontró el aviso.",
- "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "No se puede enviar a la dirección del propio servidor ni a la de metadatos de una máquina en la nube."
+ "서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.": "No se puede enviar a la dirección del propio servidor ni a la de metadatos de una máquina en la nube.",
+ "찾을 수 없습니다.": "No encontrado.",
+ "로그인 요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.": "Hay demasiados inicios de sesión a la vez. Inténtelo de nuevo en un momento.",
+ "{0}의 이메일이 확인되지 않아, {1} 로그인으로 계정을 넘겨받으며 기존 비밀번호·2단계 인증·로그인·API 토큰을 없앴습니다.": "El correo de {0} no estaba confirmado: un inicio de sesión con {1} tomó la cuenta y eliminó su contraseña, la verificación en dos pasos, las sesiones y los tokens de API."
 } as Record<string, string>;

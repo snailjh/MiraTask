@@ -878,6 +878,9 @@ const migrations: (string | ((db: Db) => void))[] = [
    INSERT INTO announcement_closed SELECT s.user_id, a.id, s.version FROM announcement_seen s JOIN announcements a ON a.version = s.version;
    DROP TABLE announcement_seen;
    DELETE FROM settings WHERE key = 'announcement';`,
+  // Whether an account's address is known to be its own: by a code mailed to it, or a login server that vouched for it.
+  // An SSO login of that address takes over one that is not (accounts.ts). The accounts there were are trusted.
+  `ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1;`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

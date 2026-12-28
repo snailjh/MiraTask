@@ -34,6 +34,8 @@ fake_env() {
 mail_env() { [ "$1" = mailcode ] && echo "SMTP_HOST=127.0.0.1 SMTP_PORT=4668 SMTP_SECURE=0 SMTP_USER=team@example.com SMTP_PASS=test"; }
 # Tests whose server logs in with the fake OpenID Connect provider.
 oidc_env() { [ "$1" = sso ] && echo "OIDC_ISSUER=http://localhost:4670 OIDC_CLIENT_ID=mira OIDC_CLIENT_SECRET=secret OIDC_NAME=Company"; }
+# Tests whose webhooks go to a receiver on this computer.
+hook_env() { [ "$1" = apitoken ] && echo "WEBHOOK_LOCAL=on"; }
 
 # Who joins gets a tutorial, which only its own test is about.
 tutorial_env() { [ "$1" = tutorial ] && echo on || echo off; }
@@ -70,7 +72,7 @@ for t in "${tests[@]}"; do
   smtp=; mail=($(mail_env "$t"))
   # smtpadmin gives the server the fake mail server in the page, not in .env.
   if [ ${#mail[@]} -gt 0 ] || [ "$t" = smtpadmin ]; then node e2e/fake-smtp.mjs & smtp=$!; fi
-  mail+=($(oidc_env "$t"))
+  mail+=($(oidc_env "$t") $(hook_env "$t"))
   if [ "$t" = sso ]; then node e2e/fake-oidc.mjs & smtp="$smtp $!"; fi
   # The Jira that the bookmarklet reads.
   if [ "$t" = jiraexport ]; then node e2e/fake-jira.mjs & smtp="$smtp $!"; fi

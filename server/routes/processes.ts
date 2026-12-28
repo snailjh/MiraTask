@@ -5,6 +5,7 @@ import { inOrder, tidy } from '../../shared/process.ts';
 import { dayAfter, type Every, isRepeat, nextRun, REPEATS } from '../../shared/repeat.ts';
 import type { Process } from '../../shared/types.ts';
 import { type App, type Env, fail } from '../core.ts';
+import { seenBoard } from '../access.ts';
 import type { Ctx } from '../ctx.ts';
 import { tx } from '../db.ts';
 import type { ProcessRow, RunRow } from '../rows.ts';
@@ -25,18 +26,24 @@ export function processRoutes(app: App, x: Ctx) {
   };
   const repeat = z.object({ every: z.enum(REPEATS), on: z.number().int() }).refine(isRepeat, '반복할 날을 다시 골라 주세요.');
 
+  // The templates are the team's, to start from; who runs them where is told only of boards the user sees. A guest
+  // brought into one board from outside sees none of it.
   app.get('/api/processes', (c) => {
+    const me = c.get('user');
+    if (me.isGuest) return c.json<Process[]>([]);
     const runs = [
       ...all(
         `SELECT r.*, NULL AS card_number, COUNT(c.id) AS cards, COALESCE(SUM(k.is_done), 0) AS done
-         FROM process_runs r LEFT JOIN cards c ON c.run_id = r.id LEFT JOIN columns k ON k.id = c.column_id
-         WHERE r.card_id IS NULL GROUP BY r.id HAVING COUNT(c.id) > 0`,
+         FROM process_runs r JOIN boards b ON b.id = r.board_id LEFT JOIN cards c ON c.run_id = r.id LEFT JOIN columns k ON k.id = c.column_id
+         WHERE r.card_id IS NULL AND ${seenBoard('b')} GROUP BY r.id HAVING COUNT(c.id) > 0`,
+        me.id,
       ),
       // In a board there is: the subtasks of its card.
       ...all(
         `SELECT r.*, p.number AS card_number, COUNT(s.id) AS cards, COALESCE(SUM(k.is_done), 0) AS done
-         FROM process_runs r JOIN cards p ON p.id = r.card_id LEFT JOIN cards s ON s.parent_id = p.id LEFT JOIN columns k ON k.id = s.column_id
-         GROUP BY r.id`,
+         FROM process_runs r JOIN cards p ON p.id = r.card_id JOIN boards b ON b.id = p.board_id LEFT JOIN cards s ON s.parent_id = p.id LEFT JOIN columns k ON k.id = s.column_id
+         WHERE ${seenBoard('b')} GROUP BY r.id`,
+        me.id,
       ),
     ].toSorted((a, b) => b.id - a.id);
     return c.json<Process[]>(

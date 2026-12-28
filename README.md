@@ -182,7 +182,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.18` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.19` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -238,7 +238,8 @@ screen shows the context actually loaded.
 | `SMTP_USER`, `SMTP_PASS` | none | Mail account for verification codes, password recovery and notice mail; both turn email verification on. The super administrator can also give one under Administration → Security, which is used instead; its password is kept encrypted with `secrets.key` in the data folder, which backups and moves leave out, so it is given again on another server |
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.zoho.com`, `465` | Mail server. Port 465 uses TLS from the start; others only with `SMTP_SECURE=1` |
 | `MAIL_FROM` | `SMTP_USER` | Sender address |
-| `PUBLIC_URL` | where the team last logged in from | The page's address for the links in notice mails and from `reset-password`, such as `https://task.example.com` |
+| `PUBLIC_URL` | where a super admin last logged in from | The page's address for the links in notice mails and from `reset-password`, such as `https://task.example.com` |
+| `WEBHOOK_LOCAL` | off | `on` lets webhooks go to this computer too, such as to n8n run here; the metadata address of a cloud machine stays closed |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | none | Log in with an OpenID Connect provider (see below); all three turn it on |
 | `OIDC_NAME` | `SSO` | What the login button calls the provider, as in "Log in with Google" |
 | `OIDC_REDIRECT_URL` | from the request | The redirect URI registered with the provider, if the server cannot tell its own address |

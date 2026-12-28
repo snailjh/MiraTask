@@ -124,7 +124,8 @@ test('the notice there was before there could be three moves in, and who closed 
     CREATE TABLE announcement_seen (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, version INTEGER NOT NULL);
     INSERT INTO settings VALUES ('announcement', '{"version":5,"text":"점검","level":"warning","until":null,"onLogin":true,"marquee":true,"at":"2026-12-01T00:00:00.000Z"}');
     INSERT INTO announcement_seen VALUES (1, 5), (2, 4);
-    PRAGMA user_version = ${SCHEMA - 1};`);
+    ALTER TABLE users DROP COLUMN email_verified;
+    PRAGMA user_version = ${SCHEMA - 2};`);
   db.close();
   const again = openDb(file);
   const x = ctxOf(again) as any;

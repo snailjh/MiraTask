@@ -632,6 +632,7 @@ export type AuditAction =
   | 'password-mail' // set a new password after logging in with one mailed to them
   | 'sso-link' // logged in for the first time with an account elsewhere, by OpenID Connect: detail is its name
   | 'sso-unlink' // took such an account away from theirs
+  | 'sso-takeover' // logged in by such an account to one whose address no one had shown was theirs: what let others in went
   | 'token-add' // made an API token: detail is its name
   | 'board-import' // took in a board of Trello or a CSV file: detail is where from, the board and how many cards
   | 'token-delete'

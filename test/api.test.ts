@@ -5223,6 +5223,14 @@ test('a webhook may not go to the computer of the server itself, nor to the meta
   for (const ip of ['192.168.1.20', '10.0.0.5', '172.16.3.4', '8.8.8.8', '2606:4700::1111', '::ffff:c0a8:114']) assert.equal(isClosedAddress(ip), false, ip);
   for (const url of ['http://localhost:1234/v1', 'http://LOCALHOST/', 'http://app.localhost/', 'http://127.0.0.1:4000/api', 'http://2130706433/', 'http://0x7f.1/', 'http://[::1]:4000/', 'http://[::ffff:127.0.0.1]/', 'http://169.254.169.254/latest/meta-data/']) assert.equal(isClosedHost(url), true, url);
   for (const url of ['https://hooks.example.com/a', 'http://192.168.0.10:5678/webhook', 'http://n8n.lan/hook']) assert.equal(isClosedHost(url), false, url);
+  // Opened for a receiver on the server's own computer, the metadata stays closed.
+  process.env.WEBHOOK_LOCAL = 'on';
+  try {
+    for (const url of ['http://localhost:5678/webhook', 'http://127.0.0.1:5678/', 'http://[::1]:5678/']) assert.equal(isClosedHost(url), false, url);
+    for (const url of ['http://169.254.169.254/latest/meta-data/', 'http://[fe80::1]/']) assert.equal(isClosedHost(url), true, url);
+  } finally {
+    delete process.env.WEBHOOK_LOCAL;
+  }
 
   const { app, client } = setup();
   const call = client();
@@ -5254,4 +5262,179 @@ test('a webhook may not go to the computer of the server itself, nor to the meta
     syncBuiltinESMExports();
     globalThis.fetch = origFetch;
   }
+});
+
+// ---- What the outside review of 0.2.17 found, kept from coming back. ----
+
+test('the list of processes tells a guest from outside nothing, and of runs only those on boards the user sees', async () => {
+  const { client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const hidden = (await call('POST', '/boards', { name: '비밀 보드' })).data.id;
+  const open = (await call('POST', '/boards', { name: '공개 보드', isPublic: true })).data.id;
+  const template = (await call('POST', '/processes', { name: '인수합병 절차' })).data.id;
+  for (const [boardId, name] of [[hidden, '비밀 인수 건'], [open, '공개 건']] as const) {
+    const run = db.prepare("INSERT INTO process_runs (board_id, process_id, name, steps, start_date, started_by, created_at) VALUES (?, ?, ?, 1, '2026-12-29', 1, 'now')").run(boardId, template, name).lastInsertRowid;
+    const columnId = (await call('GET', `/boards/${boardId}`)).data.columns[0].id;
+    const card = (await call('POST', `/boards/${boardId}/cards`, { columnId, title: '단계' })).data.id;
+    db.prepare('UPDATE cards SET run_id = ? WHERE id = ?').run(run, card);
+  }
+  const runsOf = (list: Process[]) => list.flatMap((p) => p.runs.map((r) => r.name));
+  assert.deepEqual(runsOf((await call('GET', '/processes')).data).sort(), ['공개 건', '비밀 인수 건']);
+  const mate = await joiner(client, call)(member);
+  const theirs = (await mate.call('GET', '/processes')).data as Process[];
+  assert.deepEqual(theirs.map((p) => p.name), ['인수합병 절차'], 'the team sees the templates');
+  assert.deepEqual(runsOf(theirs), ['공개 건'], 'not what is run on a board they do not see');
+  const guest = await joiner(client, call)({ name: '외부', email: 'guest@partner.com', password: 'password-3' }, { boardId: open });
+  assert.deepEqual((await guest.call('GET', '/processes')).data, [], 'a guest from outside, nothing');
+});
+
+/** Logs in without the helper, for the cookie itself, as a stream of events needs it. */
+async function cookieOf(app: ReturnType<typeof setup>['app'], who: { email: string; password: string }) {
+  const res = await app.request('/api/login', { method: 'POST', headers: { 'x-mira': '1', 'content-type': 'application/json' }, body: JSON.stringify({ email: who.email, password: who.password }) });
+  assert.equal(res.status, 200);
+  return res.headers.getSetCookie().map((v) => v.split(';')[0]).join('; ');
+}
+/** Whether a stream of events ends within a while. */
+async function ends(reader: ReadableStreamDefaultReader<Uint8Array>, ms = 2000) {
+  const timeout = new Promise<'open'>((r) => setTimeout(() => r('open'), ms));
+  const done = (async () => { for (;;) { const { done } = await reader.read(); if (done) return 'ended' as const; } })();
+  return Promise.race([done, timeout]);
+}
+
+test('the events of a login that has ended stop at once: an account turned off, a login taken away elsewhere', async () => {
+  const { app, client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const mate = await joiner(client, call)(member);
+  const first = await cookieOf(app, member);
+  const second = await cookieOf(app, member);
+  const one = (await app.request('/api/events', { headers: { cookie: first } })).body!.getReader();
+  const two = (await app.request('/api/events', { headers: { cookie: second } })).body!.getReader();
+  await one.read();
+  await two.read();
+  // The other browser logs the first one out.
+  assert.equal((await app.request('/api/me/sessions/others', { method: 'DELETE', headers: { 'x-mira': '1', cookie: second } })).status, 200);
+  assert.equal(await ends(one), 'ended');
+  // Turned off, the account is told nothing more.
+  assert.equal((await call('PATCH', `/users/${mate.id}`, { active: false })).status, 200);
+  assert.equal(await ends(two), 'ended');
+});
+
+test('an SSO login of an address takes over an account whose address nobody showed was theirs, and shuts out whoever made it', async () => {
+  const { oidc, as } = provider();
+  const { client, db } = setup(undefined, undefined, null, oidc);
+  const call = client();
+  await call('POST', '/setup', admin);
+  // Without mail to check it, someone joins by a link as the address of someone else, who has not joined yet.
+  const taker = await joiner(client, call)({ name: '가로채기', email: 'ceo@example.com', password: 'password-7' });
+  assert.equal(db.prepare('SELECT email_verified FROM users WHERE id = ?').get(taker.id)!.email_verified, 0);
+  await taker.call('POST', '/me/tokens', { name: '몰래', canWrite: true, days: null });
+  // and puts the app's codes on it, so that whoever logs in later is asked for them, and has a login waiting for its code.
+  const { secret } = (await taker.call('POST', '/me/otp/setup')).data;
+  assert.equal((await taker.call('POST', '/me/otp', { code: codeAt(fromBase32(secret), stepAt(Date.now())) })).status, 200);
+  db.prepare('UPDATE users SET otp_step = -1').run();
+  const waiting = await client()('POST', '/login', { email: 'ceo@example.com', password: 'password-7' });
+  assert.equal(waiting.data.otp, true);
+  // The one whose address it is logs in by SSO, as the login server vouches.
+  const owner = client();
+  assert.equal(await as(owner, { sub: 'ceo-1', email: 'ceo@example.com', email_verified: true }), '/', 'straight in, not asked for the codes of someone else');
+  assert.equal((await client()('POST', '/login/otp', { ticket: waiting.data.ticket, code: codeAt(fromBase32(secret), stepAt(Date.now())) })).status, 401, 'nor is the login waiting for them let in');
+  assert.ok(db.prepare("SELECT 1 FROM audit_log WHERE action = 'sso-takeover' AND user_id = ?").get(taker.id), 'the admins can see it was taken over');
+  assert.equal((await owner('GET', '/me')).data.user.id, taker.id);
+  assert.equal((await taker.call('GET', '/me')).data.user, null, 'the one who made it is logged out');
+  assert.equal((await client()('POST', '/login', { email: 'ceo@example.com', password: 'password-7' })).status, 401, 'and their password works no more');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM api_tokens WHERE user_id = ?').get(taker.id)!.n, 0);
+  assert.equal(db.prepare('SELECT email_verified FROM users WHERE id = ?').get(taker.id)!.email_verified, 1);
+  // An account whose address is its own is linked as before, with its password.
+  const mate = await joiner(client, call)(member);
+  db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?').run(mate.id);
+  assert.equal(await as(client(), { sub: 'm-1', email: member.email, email_verified: true }), '/');
+  assert.equal((await client()('POST', '/login', { email: member.email, password: member.password })).status, 200);
+});
+
+test('an API token cannot reach the webhooks by writing the number of the board another way, nor anything by such a number', async () => {
+  const { app, client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const boardId = (await call('POST', '/boards', { name: '보드', isPublic: true })).data.id;
+  const { token } = (await call('POST', '/me/tokens', { name: '쓰기', canWrite: true, days: null })).data;
+  for (const id of [`${boardId}`, `+${boardId}`, `0x${boardId}`, `${boardId}e0`, `%20${boardId}`, `${boardId}.0`]) {
+    const res = await app.request(`/api/boards/${id}/webhooks`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://hooks.example.com/a', events: ['card.created'] }) });
+    assert.ok([403, 404].includes(res.status), `${id}: ${res.status}`);
+  }
+  assert.equal((await call('GET', `/boards/0x${boardId}`)).status, 404, 'a number is written in digits');
+  assert.equal((await call('GET', `/boards/${boardId}`)).status, 200);
+  assert.equal((await call('GET', '/imports/jira')).status === 404, false, 'a name there is still a name');
+});
+
+test('only what someone logged in did puts off an update by itself, not requests of anyone else', async () => {
+  const { app, client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const before = app.lastChange();
+  await new Promise((r) => setTimeout(r, 5));
+  await client()('POST', '/login', { email: 'nobody@example.com', password: 'wrong-password' });
+  await app.request('/api/boards', { method: 'POST', body: '{}' });
+  await client()('POST', '/boards', { name: '로그인 없이' });
+  const other = client();
+  await other('POST', '/login', admin);
+  await other('POST', '/notices/read', {});
+  await other('POST', '/logout');
+  assert.equal(app.lastChange(), before, 'nor a login, the notices read, a logout');
+  await call('POST', '/boards', { name: '로그인해서' });
+  assert.ok(app.lastChange() > before);
+});
+
+test('logins sent at once are not all worked out before the first is known wrong, and the server says when it is too busy', async () => {
+  const { client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const tries = await Promise.all(Array.from({ length: 20 }, () => client()('POST', '/login', { email: admin.email, password: 'wrong-password' })));
+  const wrong = tries.filter((t) => t.status === 401).length;
+  assert.ok(wrong <= 10, `at most the limit was checked: ${wrong}`);
+  assert.equal(tries.filter((t) => t.status === 429).length, 20 - wrong);
+  // A server set up already answers so before working out any password.
+  assert.equal((await client()('POST', '/setup', { ...admin, email: 'other@example.com' })).status, 409);
+  const { hashPassword, Busy } = await import('../server/auth.ts');
+  const many = await Promise.allSettled(Array.from({ length: 110 }, () => hashPassword('password-1')));
+  assert.ok(many.some((m) => m.status === 'rejected' && m.reason instanceof Busy), 'past the queue, busy');
+  assert.ok(many.filter((m) => m.status === 'fulfilled').length >= 100);
+});
+
+test('uploads at once hold the room they need, and one that goes on past the room it said is stopped', async () => {
+  const { FileStore, DiskFull, SPACE_FLOOR } = await import('../server/files.ts');
+  const MB = 1024 ** 2;
+  let free = SPACE_FLOOR + 10 * MB;
+  class Small extends FileStore { room() { return { free, total: free * 2 }; } }
+  const dir = mkdtempSync(join(temp, 'room-'));
+  const store = new Small(dir);
+  const slow = (size: number) => {
+    let sent = 0;
+    return new ReadableStream<Uint8Array>({
+      async pull(ctl) {
+        if (sent >= size) return ctl.close();
+        await new Promise((r) => setTimeout(r, 5));
+        const n = Math.min(MB, size - sent);
+        sent += n;
+        free -= n;
+        ctl.enqueue(new Uint8Array(n));
+      },
+    }) as any;
+  };
+  const kept: string[] = [];
+  const first = store.add(slow(6 * MB), 50 * MB, (id) => kept.push(id), 6 * MB);
+  await assert.rejects(store.add(slow(6 * MB), 50 * MB, () => {}, 6 * MB), DiskFull, 'the first holds its room');
+  await first;
+  assert.equal(kept.length, 1);
+  // One that says nothing of its size holds the most a file may be.
+  free = SPACE_FLOOR + 10 * MB;
+  await assert.rejects(store.add(slow(MB), 20 * MB, () => {}), DiskFull);
+  // One that says less than it is, stopped on the way.
+  await assert.rejects(store.add(slow(30 * MB), 50 * MB, () => {}, MB), DiskFull);
+  assert.deepEqual(readdirSync(dir).filter((n) => n.endsWith('.part')), [], 'nothing left behind');
+  // What those that failed held is given back.
+  free = SPACE_FLOOR + 10 * MB;
+  await store.add(slow(6 * MB), 50 * MB, (id) => kept.push(id), 6 * MB);
+  assert.equal(kept.length, 2);
 });

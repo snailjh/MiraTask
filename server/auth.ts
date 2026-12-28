@@ -2,7 +2,31 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Db } from './db.ts';
 
-const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+const scryptRaw = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+
+/**
+ * How many passwords are worked out at once, and how many more may wait. Each takes the CPU for a while, in the threads
+ * that reading files also needs, so a flood of logins neither stops the rest of the server nor piles up without end:
+ * past that, the server says it is busy.
+ */
+const HASHING = 2;
+const WAITING = 100;
+export class Busy extends Error {}
+export const BUSY = '로그인 요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.';
+let hashing = 0;
+const waiting: (() => void)[] = [];
+async function scryptAsync(pw: string, salt: Buffer, len: number): Promise<Buffer> {
+  if (hashing < HASHING) hashing++;
+  else if (waiting.length >= WAITING) throw new Busy(BUSY);
+  else await new Promise<void>((go) => waiting.push(go)); // the place of one that is done is handed on
+  try {
+    return await scryptRaw(pw, salt, len);
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else hashing--;
+  }
+}
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
@@ -59,6 +83,12 @@ export class Throttle {
     const f = this.fails.get(key) ?? { count: 0, resetAt: Date.now() + this.windowMs };
     f.count++;
     this.fails.set(key, f);
+  }
+
+  /** One counted before it was known, which turned out right: as if it had not been. */
+  undo(key: string) {
+    const f = this.fails.get(key);
+    if (f && --f.count <= 0) this.fails.delete(key);
   }
 
   clear(key: string) {

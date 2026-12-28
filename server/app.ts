@@ -1,3 +1,4 @@
+import { BUSY, Busy } from './auth.ts';
 import { trashRoutes } from './routes/trash.ts';
 import { translationRoutes } from './routes/translations.ts';
 import { Hono } from 'hono';
@@ -103,6 +104,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
 
   app.onError((e, c) => {
     if (e instanceof HTTPException) return c.json({ error: e.message, ...wordingOf(e) }, e.status);
+    if (e instanceof Busy) return c.json({ error: BUSY }, 503);
     console.error(e);
     return c.json({ error: '서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' }, 500);
   });
@@ -111,11 +113,14 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   // of thousands of cards. Not the stream of events nor the AI's answers, which go out word by word, nor files.
   app.use('*', compress());
 
-  // When someone last changed anything: an update by itself waits for a while after, and not for a tab left open.
+  // When someone last changed anything: an update by itself waits for a while after, and not for a tab left open. Only
+  // what someone logged in did and the server took: anyone else's requests, which fail, would put updates off for good.
   let lastChange = 0;
+  // Requests that leave nothing changed: they do not put off an update by themselves.
+  const NO_CHANGE = /^\/api\/(?:logout|login(?:\/.*)?|notices\/read|direct-chats\/\d+\/read|cards\/\d+\/collab\/presence|ai|ai\/translate|update|update\/check|admin\/mail\/test|email-codes\/resend)$/;
   app.use('/api/*', async (c, next) => {
-    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') lastChange = Date.now();
     await next();
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.res.status < 400 && c.get('user') && !NO_CHANGE.test(c.req.path)) lastChange = Date.now();
   });
 
   // What browsers are to refuse: showing our pages inside another site, and running scripts that are not our own files.
@@ -138,6 +143,16 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   // an API token, which browsers never send by themselves.
   app.use('/api/*', async (c, next) => {
     if (c.req.method !== 'GET' && !c.req.header('x-mira') && !c.req.header('authorization')?.startsWith('Bearer ')) throw fail(403, '허용되지 않은 요청입니다.');
+    await next();
+  });
+
+  // The paths there that go on with a name, not a number.
+  const NAMED = new Set(['imports/jira', 'sessions/others']);
+  // The number of a board, a card and the like is written in digits only. Read with Number(), +1, 0x1, 1e0 and ' 1'
+  // would be the same one under another name, past a rule that goes by how the path is written, as that of API tokens.
+  app.use('/api/*', async (c, next) => {
+    const m = c.req.path.match(/^\/api\/(?:me\/)?(boards|cards|columns|labels|comments|users|groups|webhooks|processes|versions|agents|links|announcements|imports|trash|tokens|sessions|logins)\/([^/]+)/);
+    if (m && !/^\d+$/.test(m[2]) && !NAMED.has(`${m[1]}/${m[2]}`)) throw fail(404, '찾을 수 없습니다.');
     await next();
   });
 
@@ -272,7 +287,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   });
 
   return Object.assign(app, {
-    repeats: makeRepeats(x), noticeMail: makeNoticeMail(x, mails), syncCalendars, webhooks: x.webhooks, stopAutoUpdate,
+    repeats: makeRepeats(x), noticeMail: makeNoticeMail(x, mails), syncCalendars, webhooks: x.webhooks, stopAutoUpdate, lastChange: () => lastChange,
     announceRelease: (o: Parameters<typeof announceRelease>[1]) => announceRelease(x, o),
   });
 }

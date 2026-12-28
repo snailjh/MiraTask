@@ -188,6 +188,21 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     return toUser(r);
   }
 
+  /**
+   * The streams of events, each with the login it came by. One whose login has ended, by logging out, by the account
+   * being turned off, a password set anew or the login taken away elsewhere, is closed at once: it would go on telling
+   * of what changes, as of pages being written, to someone who may no longer see them.
+   */
+  type Login = { userId: number; session: string | null; tokenId: number | null };
+  const connections = new Map<(e: ServerEvent) => void, Login & { end: () => void }>();
+  const holds = (l: Login) => {
+    const at = Date.now();
+    if (l.tokenId !== null) return !!get('SELECT 1 FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.id = ? AND (t.expires_at IS NULL OR t.expires_at > ?) AND u.active = 1', l.tokenId, at);
+    if (l.session !== null) return !!get('SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1', l.session, at);
+    return false;
+  };
+  const endGone = () => { for (const k of connections.values()) if (!holds(k)) k.end(); };
+
   /** Who an API token is for, while it works, and what it may do, which the request keeps. */
   function tokenUser(c: Context<Env>, token: string): User | null {
     const at = Date.now();
@@ -210,12 +225,12 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
    * `by`: who brought them in, and looks after them. `boardId`: the one board a guest from outside goes into; who joins
    * the team instead works on its public boards.
    */
-  function createUser(a: z.infer<typeof account>, hash: string, role: User['role'], into: { by?: number | null; boardId?: number | null } = {}): number {
+  function createUser(a: z.infer<typeof account>, hash: string, role: User['role'], into: { by?: number | null; boardId?: number | null; verified?: boolean } = {}): number {
     if (get('SELECT 1 FROM users WHERE email = ?', a.email)) throw fail(409, '이미 가입된 이메일입니다.');
     if (isAgentName(a.name)) throw fail(409, AGENT_NAME);
     const id = insert(
-      'INSERT INTO users (name, email, password_hash, role, created_at, invited_by, guest, tutorial) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      a.name, a.email, hash, role, now(), into.by ?? null, Number(!!into.boardId), givesTutorial() ? 'on' : null,
+      'INSERT INTO users (name, email, password_hash, role, created_at, invited_by, guest, tutorial, email_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      a.name, a.email, hash, role, now(), into.by ?? null, Number(!!into.boardId), givesTutorial() ? 'on' : null, Number(!!into.verified),
     );
     if (into.boardId) run('INSERT INTO board_members (board_id, user_id) VALUES (?, ?)', into.boardId, id);
     return id;
@@ -277,6 +292,8 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
 
   app.post('/api/setup', async (c) => {
     const a = await body(c, account.extend({ language: z.string().max(10).optional() }));
+    // Not worked out for a server that is set up already: anyone can ask this, as often as they like.
+    if (hasUsers()) throw fail(409, '이미 설정이 끝났습니다. 로그인해 주세요.');
     const hash = await hashPassword(a.password);
     const id = tx(db, () => {
       if (hasUsers()) throw fail(409, '이미 설정이 끝났습니다. 로그인해 주세요.');
@@ -287,7 +304,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       // And the AI writes what the whole team reads in that language.
       if (isLanguage(a.language)) run("INSERT INTO settings VALUES ('aiLanguage', ?) ON CONFLICT DO UPDATE SET value = excluded.value", a.language);
       // Who sets up the server runs it: the first 슈퍼관리자.
-      return createUser(a, hash, 'super');
+      return createUser(a, hash, 'super', { verified: true });
     });
     setKoreanHolidays(featuresNow().koreanHolidays);
     startSession(c, id);
@@ -300,18 +317,19 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (loginThrottle.blocked(a.email) || (place && placeThrottle.blocked(place))) {
       throw fail(429, '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해 주세요.');
     }
+    // Counted as wrong before the password is worked out, and given back if it is right: many sent at once are not
+    // all let through before the first of them is known to be wrong.
+    loginThrottle.fail(a.email);
+    if (place) placeThrottle.fail(place);
     // Not an account that an AI works with: it never logs in, and sees every board.
     const u = get('SELECT * FROM users WHERE email = ? AND active = 1 AND is_agent = 0', a.email);
     const isRight = await verifyPassword(a.password, u?.password_hash);
     // A password mailed for one login lets them in only to set one of their own.
     const isTemp = !isRight && !!u && temps.use(u.id, a.password);
-    if (!isRight && !isTemp) {
-      loginThrottle.fail(a.email);
-      if (place) placeThrottle.fail(place);
-      throw fail(401, '이메일 또는 비밀번호가 맞지 않습니다.');
-    }
-    // Not the place: logging in to one's own account must not make up for guessing at others.
+    if (!isRight && !isTemp) throw fail(401, '이메일 또는 비밀번호가 맞지 않습니다.');
+    // Not the place: logging in to one's own account must not make up for guessing at others; this one only is undone.
     loginThrottle.clear(a.email);
+    if (place) placeThrottle.undo(place);
     // The code from the app comes next, and then the new password. Till then there is no session.
     if (u!.otp_secret) return c.json({ otp: true, ticket: newTicket({ userId: u!.id, stage: 'otp', isTemp }) });
     if (isTemp) return c.json({ newPassword: true, ticket: newTicket({ userId: u!.id, stage: 'password' }) });
@@ -355,6 +373,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       run('UPDATE users SET password_hash = ? WHERE id = ?', hash, t.userId);
       // Whoever was logged in with the password before is not any more, and reset links end.
       run('DELETE FROM sessions WHERE user_id = ?', t.userId);
+      endGone();
       run('DELETE FROM invites WHERE user_id = ?', t.userId);
       return t.userId;
     });
@@ -366,6 +385,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   app.post('/api/logout', (c) => {
     const token = getCookie(c, COOKIE);
     if (token) run('DELETE FROM sessions WHERE token_hash = ?', hashToken(token));
+    endGone();
     deleteCookie(c, COOKIE, { path: '/' });
     return c.json({ ok: true });
   });
@@ -415,11 +435,27 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       run('INSERT INTO user_logins (user_id, issuer, subject, created_at) VALUES (?, ?, ?, ?)', userId, person.issuer, person.subject, now());
       audit(userId, 'sso-link', userId, sso!.name);
     };
-    const known = get('SELECT id, active, is_agent FROM users WHERE email = ?', person.email);
+    const known = get('SELECT id, active, is_agent, email_verified FROM users WHERE email = ?', person.email);
     if (known) {
       if (!known.active || known.is_agent) return { error: 'inactive' };
-      link(known.id as number);
-      return { id: known.id as number };
+      const id = known.id as number;
+      // An address nobody showed was theirs could have been taken by someone else, to be let into the account of who
+      // logs in with it here later. The login server vouches for it now: the account is theirs, and whatever let anyone
+      // else in goes, the password, the logins, the API tokens and the app's codes. They set a password again if they like.
+      tx(db, () => {
+        if (!known.email_verified) {
+          run('UPDATE users SET password_hash = ?, otp_secret = NULL, otp_pending = NULL, email_verified = 1 WHERE id = ?', unusable, id);
+          run('DELETE FROM sessions WHERE user_id = ?', id);
+          run('DELETE FROM api_tokens WHERE user_id = ?', id);
+          run('DELETE FROM invites WHERE user_id = ?', id);
+          temps.forget(id);
+          for (const [k, t] of tickets) if (t.userId === id) tickets.delete(k);
+          audit(id, 'sso-takeover', id, sso!.name);
+        }
+        link(id);
+      });
+      if (!known.email_verified) endGone();
+      return { id };
     }
     if (!token) return { error: 'unknown' };
     const i = joinInvite(token);
@@ -431,7 +467,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       run('DELETE FROM invites WHERE token_hash = ?', i.token_hash);
       const by = get("SELECT id FROM users WHERE id = ? AND active = 1 AND role IN ('admin', 'super')", i.created_by)?.id
         ?? get("SELECT id FROM users WHERE role = 'super' AND active = 1 ORDER BY id LIMIT 1")?.id;
-      const id = createUser({ name, email: person.email!, password: '' }, unusable, i.board_id ? 'member' : (i.role as Role), { by: by as number | undefined, boardId: i.board_id });
+      const id = createUser({ name, email: person.email!, password: '' }, unusable, i.board_id ? 'member' : (i.role as Role), { by: by as number | undefined, boardId: i.board_id, verified: true });
       audit(i.created_by, 'join', id, placeName(i));
       link(id);
       return id;
@@ -491,6 +527,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       tx(db, () => {
         run('UPDATE users SET password_hash = ? WHERE id = ?', hash, i.user_id);
         run('DELETE FROM sessions WHERE user_id = ?', i.user_id);
+        endGone();
         run('DELETE FROM invites WHERE user_id = ?', i.user_id);
       });
       loginThrottle.clear(i.email);
@@ -516,7 +553,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   });
 
   /** Makes the account of who joins by a link, and logs them in. */
-  function join(c: Context, a: z.infer<typeof account>, hash: string) {
+  function join(c: Context, a: z.infer<typeof account>, hash: string, verified = false) {
     const id = tx(db, () => {
       // One person per link. Checked again: it may have been used while hashing. If joining fails, it still works.
       const i = invite(c);
@@ -524,7 +561,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       // Whose link it was looks after them, if they still can; else the 슈퍼관리자.
       const by = get("SELECT id FROM users WHERE id = ? AND active = 1 AND role IN ('admin', 'super')", i.created_by)?.id
         ?? get("SELECT id FROM users WHERE role = 'super' AND active = 1 ORDER BY id LIMIT 1")?.id;
-      const id = createUser(a, hash, i.board_id ? 'member' : (i.role as Role), { by: by as number | undefined, boardId: i.board_id });
+      const id = createUser(a, hash, i.board_id ? 'member' : (i.role as Role), { by: by as number | undefined, boardId: i.board_id, verified });
       audit(i.created_by, 'join', id, placeName(i));
       return id;
     });
@@ -539,7 +576,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     const inviteHash = hashToken(c.req.param('token'));
     const { email, data } = codes.check<Joining | NewEmail>(a.ticket, a.code, (d) => d.kind === 'join' && d.inviteHash === inviteHash);
     if (data.kind !== 'join') throw fail(400, '다른 요청의 인증번호입니다.');
-    join(c, { name: data.name, email, password: '' }, data.hash);
+    join(c, { name: data.name, email, password: '' }, data.hash, true);
     return c.json({ ok: true });
   });
 
@@ -583,17 +620,24 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     streamSSE(c, async (stream) => {
       const send = (e: ServerEvent) => void stream.writeSSE({ data: JSON.stringify(e) });
       const id = c.get('user').id;
+      const cookie = getCookie(c, COOKIE);
+      const login = { userId: id, session: cookie ? hashToken(cookie) : null, tokenId: c.get('token')?.id ?? null };
       const remove = () => {
+        connections.delete(send);
         if (!listeners.delete(send)) return;
         if (![...listeners.values()].includes(id)) disconnected.set(id, Date.now() + grace);
       };
+      const end = () => { stream.abort(); void stream.close(); };
       listeners.set(send, id);
+      connections.set(send, { ...login, end });
       disconnected.delete(id);
       stream.onAbort(remove);
       try {
         while (!stream.aborted) {
           await stream.writeSSE({ event: 'ping', data: '' }); // keeps proxies from closing the connection
           await stream.sleep(25_000);
+          // A login that ended some other way, as by running out, ends here too.
+          if (!stream.aborted && !holds(login)) end();
         }
       } finally {
         remove();
@@ -638,10 +682,11 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (isNewEmail && get('SELECT 1 FROM users WHERE email = ?', p.email)) throw fail(409, '다른 계정에서 쓰는 이메일입니다.');
     // A new address is taken once the code sent to it comes back. What else changes, changes now.
     const ticket = isNewEmail && mailOn() ? await codes.start(p.email!, '이메일 변경', { kind: 'email', userId: me.id } satisfies NewEmail, placeOf(c)) : null;
-    patch('users', me.id, { name: p.name, email: ticket ? undefined : p.email, password_hash: hash });
+    patch('users', me.id, { name: p.name, email: ticket ? undefined : p.email, password_hash: hash, email_verified: isNewEmail && !ticket ? 0 : undefined });
     if (hash) {
       // Signs out every other browser, and ends reset links that are still around.
       run('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?', me.id, hashToken(getCookie(c, COOKIE)!));
+      endGone();
       run('DELETE FROM invites WHERE user_id = ?', me.id);
       temps.forget(me.id);
     }
@@ -656,7 +701,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     const a = await body(c, ticketCode);
     const { email } = codes.check<Joining | NewEmail>(a.ticket, a.code, (d) => d.kind === 'email' && d.userId === me.id);
     if (get('SELECT 1 FROM users WHERE email = ? AND id != ?', email, me.id)) throw fail(409, '다른 계정에서 쓰는 이메일입니다.');
-    patch('users', me.id, { email });
+    patch('users', me.id, { email, email_verified: 1 });
     emit({ type: 'users' });
     return c.json({ ok: true });
   });
@@ -743,6 +788,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   /** Logs out every other browser. */
   app.delete('/api/me/sessions/others', (c) => {
     run('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?', c.get('user').id, hashToken(getCookie(c, COOKIE) ?? ''));
+    endGone();
     return c.json({ ok: true });
   });
 
@@ -754,6 +800,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (!r) throw fail(404, '이미 로그아웃된 기기입니다.');
     if (r.token_hash === mine) throw fail(400, '이 브라우저는 로그아웃 버튼으로 나가 주세요.');
     run('DELETE FROM sessions WHERE token_hash = ?', r.token_hash);
+    endGone();
     return c.json({ ok: true });
   });
 
@@ -787,6 +834,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     const r = get<ApiTokenRow>('SELECT * FROM api_tokens WHERE id = ? AND user_id = ?', Number(c.req.param('id')) || 0, me);
     if (!r) throw fail(404, '이미 지운 토큰입니다.');
     run('DELETE FROM api_tokens WHERE id = ?', r.id);
+    endGone();
     audit(me, 'token-delete', me, r.name);
     return c.json({ ok: true });
   });
@@ -1048,6 +1096,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (isGuest === false && u.guest) audit(by, 'guest-in', u.id);
     if (active === false) {
       run('DELETE FROM sessions WHERE user_id = ?', u.id);
+      endGone();
       // Links to set a password for them, and those they made for others to join, which they could pass on still.
       run('DELETE FROM invites WHERE user_id = ? OR created_by = ?', u.id, u.id);
     }
@@ -1108,6 +1157,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
         run('DELETE FROM notices WHERE actor_id = ?', u.id);
         run('DELETE FROM comments WHERE user_id = ?', u.id);
         run('DELETE FROM users WHERE id = ?', u.id);
+        endGone();
       });
     } catch (e) {
       if (!String((e as Error).message).includes('FOREIGN KEY')) throw e;

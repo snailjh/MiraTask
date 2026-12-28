@@ -13,9 +13,14 @@ export class DiskFull extends Error {}
 /** Room that uploads always leave on the disk, for the database and its backups. */
 export const SPACE_FLOOR = 2 * 1024 ** 3;
 
+/** How often the room left is looked at again while a file comes in. */
+const CHECK_EVERY = 16 * 1024 ** 2;
+
 /** Uploaded files, each kept under a random name that never changes or returns. */
 export class FileStore {
   #dir: string;
+  /** What uploads under way may still write: each holds its size, or the most a file may be where it does not say. */
+  #pending = 0;
   constructor(dir: string) {
     this.#dir = dir;
     mkdirSync(dir, { recursive: true });
@@ -31,17 +36,32 @@ export class FileStore {
 
   /**
    * Writes a stream to disk. `keep` runs once all of it has arrived, in the same step that makes the file final. Throws
-   * DiskFull, before anything is written, where the file would leave the disk with less than SPACE_FLOOR.
+   * DiskFull where the file would leave the disk with less than SPACE_FLOOR: before anything is written, counting what
+   * the other uploads under way may still write, and again on the way, as a file that says less than it is or other
+   * writing on the disk could take the room.
    */
   async add(body: ReadableStream | null, max: number, keep: (id: string, size: number) => void, expected = 0): Promise<void> {
-    if (this.room().free - expected < SPACE_FLOOR) throw new DiskFull();
+    let left = expected > 0 ? Math.min(expected, max) : max;
+    if (this.room().free - this.#pending - left < SPACE_FLOOR) throw new DiskFull();
+    this.#pending += left;
     const id = randomBytes(16).toString('hex');
     const path = join(this.#dir, id);
     let size = 0;
+    let unchecked = 0;
+    const store = this;
     const count = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         size += chunk.length;
-        done(size > max ? new FileTooLarge() : null, chunk);
+        if (size > max) return done(new FileTooLarge());
+        const held = Math.min(chunk.length, left);
+        left -= held;
+        store.#pending -= held;
+        unchecked += chunk.length;
+        if (held < chunk.length || unchecked >= CHECK_EVERY) {
+          unchecked = 0;
+          if (store.room().free - store.#pending - chunk.length < SPACE_FLOOR) return done(new DiskFull());
+        }
+        done(null, chunk);
       },
     });
     try {
@@ -52,6 +72,9 @@ export class FileStore {
       rmSync(path + PART, { force: true });
       rmSync(path, { force: true });
       throw e;
+    } finally {
+      this.#pending -= left;
+      left = 0;
     }
   }
 

@@ -7,6 +7,17 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-29
+
+- Someone in from outside, brought into one board, no longer sees the list of processes; anyone else sees the templates, but of what is run only what is on boards they can see.
+- The live updates of a login stop as soon as the login ends: logged out from another browser, run out, its API token deleted, or the account turned off.
+- An account that joined with an address no code ever showed was theirs, when mail was off, is taken over by the first login by SSO with that address: its password, two-step login, logins, API tokens, password reset links and logins waiting for a code all go, so whoever made it can get in no more, and **Administration → Security and audit log** records it. The account keeps its role, boards and what was written in it. Accounts there were before this version count as confirmed.
+- An API token, which may not touch webhooks, can no longer reach them by writing the number of the board another way, such as `+1` or `0x1`: a number in an address is taken only written in digits.
+- An update by itself is put off only by what someone logged in changed: requests that fail, of someone not logged in, or that change nothing, such as a login, a logout or reading notices, no longer put it off.
+- Wrong passwords are counted before the password is checked, so that many sent at once no longer get past the limit; at most two passwords are worked out at once and a hundred wait, and past that the server asks to try again a little later. Setting up a server already set up is refused at once.
+- Uploads under way hold the room they need on the disk, so that several at once can no longer fill it past what is kept free; one that does not say its size holds the most a file may be, and one that goes past the size it said is stopped. What a failed upload held is given back.
+- `WEBHOOK_LOCAL=on` in `.env` lets webhooks go to the server's own computer again, such as to n8n run there, which 0.2.18 closed; the metadata address of a cloud machine stays closed.
+
 ## [0.2.18] - 2026-12-29
 
 - In **Administration → Security and audit log**, the time of an older entry, written as a full date, no longer runs into the text beside it.

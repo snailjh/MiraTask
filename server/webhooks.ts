@@ -15,24 +15,26 @@ const VERSION = 'Mira-Task-Webhook/1';
 /**
  * Addresses a webhook may not go to: the computer of the server itself, where the AI server and the server's own pages
  * answer to anyone there, and the metadata of a cloud machine, which hands out its keys. The company's own network
- * stays open, for webhooks of its own systems.
+ * stays open, for webhooks of its own systems. WEBHOOK_LOCAL=on opens the server's own computer, for a receiver run
+ * on it, such as n8n; never the metadata.
  */
-export function isClosedAddress(ip: string): boolean {
+export function isClosedAddress(ip: string, local = localOpen()): boolean {
   let v = ip.toLowerCase().replace(/^\[|\]$/g, '');
   // IPv4 written in IPv6, as ::ffff:127.0.0.1 or ::ffff:7f00:1.
   const mapped = v.match(/^::ffff:(?:([\d.]+)|([\da-f]{1,4}):([\da-f]{1,4}))$/);
   if (mapped) v = mapped[1] ?? [parseInt(mapped[2], 16) >> 8, parseInt(mapped[2], 16) & 255, parseInt(mapped[3], 16) >> 8, parseInt(mapped[3], 16) & 255].join('.');
   if (isIP(v) === 4) {
     const [a, b] = v.split('.').map(Number);
-    return a === 127 || a === 0 || (a === 169 && b === 254);
+    return (!local && (a === 127 || a === 0)) || (a === 169 && b === 254);
   }
-  return v === '::1' || v === '::' || /^fe[89ab]/.test(v);
+  return (!local && (v === '::1' || v === '::')) || /^fe[89ab]/.test(v);
 }
+const localOpen = () => process.env.WEBHOOK_LOCAL === 'on';
 
 /** Whether an address names such a place by itself, as localhost or 127.0.0.1 do, without a look-up. */
 export function isClosedHost(address: string): boolean {
   const host = new URL(address).hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  return host === 'localhost' || host.endsWith('.localhost') || (isIP(host) > 0 && isClosedAddress(host));
+  return (!localOpen() && (host === 'localhost' || host.endsWith('.localhost'))) || (isIP(host) > 0 && isClosedAddress(host));
 }
 
 export const CLOSED_HOST = '서버 자신의 주소나 클라우드 메타데이터 주소로는 보낼 수 없습니다.';
