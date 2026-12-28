@@ -75,19 +75,21 @@ case "$OS" in
 esac
 
 # Without a login of its own the user's systemd runs only where linger is on, and the service goes with the last login.
+# The account by its name: USER is not set where it is entered otherwise than by a login, sudo or su.
+ME="$(id -un)"
 LINGER=yes
 if [ "$KIND" = systemd ] && [ "$(id -u)" != 0 ] && { [ "$SERVICE" = 1 ] || [ "$UNINSTALL" = 1 ]; }; then
   systemctl --user show-environment >/dev/null 2>&1 || die "$(t \
-    "이 계정의 systemd에 연결하지 못했습니다. sudo -u나 su로 들어왔는데 linger가 꺼져 있으면 이렇습니다. 관리자가 'sudo loginctl enable-linger $USER'를 한 번 실행한 뒤 다시 실행하세요." \
-    "Could not reach the systemd of this account, as when it was entered with sudo -u or su and linger is off. Have an administrator run 'sudo loginctl enable-linger $USER' once, then run this again.")"
-  LINGER="$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)"
+    "이 계정의 systemd에 연결하지 못했습니다. sudo -u나 su로 들어왔는데 linger가 꺼져 있으면 이렇습니다. 관리자가 'sudo loginctl enable-linger $ME'를 한 번 실행한 뒤 다시 실행하세요." \
+    "Could not reach the systemd of this account, as when it was entered with sudo -u or su and linger is off. Have an administrator run 'sudo loginctl enable-linger $ME' once, then run this again.")"
+  LINGER="$(loginctl show-user "$ME" -p Linger --value 2>/dev/null || true)"
 fi
 
 linger_note() {
   [ "$LINGER" = yes ] && return 0
   echo >&2
   echo "(!) $(t "linger가 꺼져 있어, 이 계정의 마지막 로그인 세션이 끝나면 서버도 꺼집니다. 관리자가 한 번 실행하세요" \
-    "Linger is off: the server stops when the last login of this account ends. Have an administrator run once"): sudo loginctl enable-linger $USER" >&2
+    "Linger is off: the server stops when the last login of this account ends. Have an administrator run once"): sudo loginctl enable-linger $ME" >&2
 }
 
 remove_service() {
@@ -247,7 +249,7 @@ PLIST
     else
       LOGS="journalctl --user -u $NAME -f"
       # Start at boot and stay on without a login, where the account may turn it on itself; else linger_note says how.
-      [ "$LINGER" = yes ] || { loginctl enable-linger "$USER" 2>/dev/null && LINGER=yes; } || true
+      [ "$LINGER" = yes ] || { loginctl enable-linger "$ME" 2>/dev/null && LINGER=yes; } || true
     fi ;;
 esac
 

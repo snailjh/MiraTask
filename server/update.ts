@@ -1,14 +1,15 @@
-import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isLanguage, type Language } from '../shared/locales.ts';
 import type { UpdateStatus, UpdateStep } from '../shared/types.ts';
 import { makeBackup } from './backup.ts';
 import { type App, fail } from './core.ts';
 import type { Ctx } from './ctx.ts';
+import { SCHEMA } from './db.ts';
+import { lastResult, type Pending, pendingFile, PREVIOUS_DIST, resultFile, type Runner, runIn } from './launcher.ts';
 
-/** Runs a program in the folder of Mira Task and gives what it said, or throws with it. */
-export type Runner = (command: string, args: string[]) => Promise<string>;
+export type { Runner };
 
 export interface UpdaterOptions {
   /** The version running, as package.json says. */
@@ -45,23 +46,22 @@ export function isNewer(version: string, than: string) {
   for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
   return false;
 }
+/**
+ * The notes of a release, and those in other languages: the release workflow puts each part of docs/changelog in the
+ * body as a comment, `<!-- notes:ko` on a line, the notes, and `-->`, which GitHub does not show.
+ */
+export function notesOf(body: string): { notes: string; notesIn: Partial<Record<Language, string>> } {
+  const notesIn: Partial<Record<Language, string>> = {};
+  const notes = body.replace(/\r/g, '').replace(/<!--[ \t]*notes:([a-z]{2})[ \t]*\n([\s\S]*?)-->\n?/g, (_, language: string, text: string) => {
+    if (isLanguage(language)) notesIn[language] = text.trim().slice(0, 20_000);
+    return '';
+  });
+  return { notes: notes.replace(/\n{3,}/g, '\n\n').trim().slice(0, 20_000), notesIn };
+}
+
 /** owner/name of a remote's address, in lower case, so that an https and an ssh address of one repository are alike. */
 const repoOf = (address: string) =>
   address.trim().replace(/\.git$/, '').replace(/^(?:https?:\/\/|ssh:\/\/)?(?:[^@/]+@)?github\.com[:/]/i, '').toLowerCase();
-
-function runIn(appDir: string): Runner {
-  // A service starts with little on PATH: npm is beside the node that runs this.
-  const env: NodeJS.ProcessEnv = { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH ?? '/usr/bin:/bin'}` };
-  // What builds the page is among the devDependencies, which npm leaves out where NODE_ENV is production.
-  delete env.NODE_ENV;
-  return (command, args) => new Promise((resolve, reject) => {
-    execFile(command, args, { cwd: appDir, env, timeout: 20 * 60_000, maxBuffer: 32 * 1024 * 1024 }, (error, stdout, stderr) => {
-      const said = `${stdout}${stderr}`.trim();
-      if (error) reject(new Error(`${command} ${args.join(' ')}\n${said || error.message}`));
-      else resolve(said);
-    });
-  });
-}
 
 /**
  * Looks for a new release of Mira Task on GitHub twice a day, for the 슈퍼관리자 to see, and puts it in place where the
@@ -132,7 +132,15 @@ export class Updater {
       ...way,
       shell: this.o.shell ?? (this.o.windows ? 'powershell' : 'sh'),
       applying: this.applying,
+      // The first minutes of a new version, which go back by themselves where it does not hold up.
+      verifying: !this.applying && existsSync(pendingFile(this.o.dataDir)),
+      lastUpdate: lastResult(this.o.dataDir),
     };
+  }
+
+  /** Puts away how the last update ended, once the 슈퍼관리자 has read it. */
+  forget() {
+    rmSync(resultFile(this.o.dataDir), { force: true });
   }
 
   /** Asks GitHub for the newest release. */
@@ -148,7 +156,7 @@ export class Updater {
       const r = await res.json() as { tag_name?: string; html_url?: string; body?: string; published_at?: string };
       const version = String(r.tag_name ?? '').replace(/^v/, '');
       if (!/^\d+\.\d+\.\d+/.test(version)) throw new Error('no version');
-      this.latest = { version, url: String(r.html_url ?? ''), notes: String(r.body ?? '').slice(0, 20_000), publishedAt: r.published_at ?? null };
+      this.latest = { version, url: String(r.html_url ?? ''), ...notesOf(String(r.body ?? '')), publishedAt: r.published_at ?? null };
       this.failed = false;
     } catch {
       this.failed = true;
@@ -171,15 +179,22 @@ export class Updater {
       try {
         const dir = join(this.o.dataDir, 'backups');
         mkdirSync(dir, { recursive: true });
-        makeBackup(this.o.dataDir, dir);
+        const backup = join(dir, `${makeBackup(this.o.dataDir, dir).backup.name}.db`);
         step('download');
         before = await this.run('git', ['rev-parse', 'HEAD']);
         await this.run('git', ['fetch', '--force', '--tags', 'origin']);
         await this.run('git', ['merge', '--ff-only', `refs/tags/v${version}`]);
         step('build');
+        // The page of this version, to put back without building where the new one fails.
+        const [dist, previous] = [join(this.appDir, 'dist'), join(this.appDir, PREVIOUS_DIST)];
+        rmSync(previous, { recursive: true, force: true });
+        if (existsSync(dist)) cpSync(dist, previous, { recursive: true });
         await this.run('npm', ['ci', '--no-audit', '--no-fund']);
         await this.run('npm', ['run', 'build']);
         step('restart');
+        // How to go back, for the first start of the new version, which is watched: see launcher.ts.
+        const pending: Pending = { from: before, fromVersion: this.version, to: version, schema: SCHEMA, backup, at: new Date().toISOString() };
+        writeFileSync(pendingFile(this.o.dataDir), JSON.stringify(pending));
         setTimeout(() => (this.o.restart ?? (() => process.exit(0)))(), 500).unref();
       } catch (e) {
         const failedAt = this.applying!.step;
@@ -187,8 +202,13 @@ export class Updater {
         if (before) await this.run('git', ['reset', '--keep', before]).catch(() => {});
         if (failedAt === 'build') {
           await this.run('npm', ['ci', '--no-audit', '--no-fund']).catch(() => {});
-          await this.run('npm', ['run', 'build']).catch(() => {});
+          const previous = join(this.appDir, PREVIOUS_DIST);
+          if (existsSync(previous)) {
+            rmSync(join(this.appDir, 'dist'), { recursive: true, force: true });
+            renameSync(previous, join(this.appDir, 'dist'));
+          } else await this.run('npm', ['run', 'build']).catch(() => {});
         }
+        rmSync(pendingFile(this.o.dataDir), { force: true });
         this.applying = { ...this.applying!, error: String((e as Error).message).slice(-4000) };
       }
     })();
@@ -214,7 +234,7 @@ export function updaterFromEnv(dataDir: string, version: string, restart: () => 
 }
 
 export function updateRoutes(app: App, x: Ctx, updater: Updater | undefined) {
-  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null });
+  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null, verifying: false, lastUpdate: null });
   app.get('/api/update', async (c) => {
     x.requireSuper(c);
     return c.json(updater ? await updater.status() : off());
@@ -230,5 +250,10 @@ export function updateRoutes(app: App, x: Ctx, updater: Updater | undefined) {
     const status = await updater.apply();
     x.audit(c.get('user').id, 'update', null, `${updater.version} → ${status.latest?.version}`);
     return c.json(status, 202);
+  });
+  app.delete('/api/update/result', async (c) => {
+    x.requireSuper(c);
+    updater?.forget();
+    return c.json(updater ? await updater.status() : off());
   });
 }

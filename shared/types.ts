@@ -667,7 +667,8 @@ export interface UpdateStatus {
   current: string;
   /** Off where UPDATE_CHECK=off. */
   checks: boolean;
-  latest: { version: string; url: string; notes: string; publishedAt: string | null } | null;
+  /** `notes` in English, and in `notesIn` the languages the release has them in too. */
+  latest: { version: string; url: string; notes: string; notesIn: Partial<Record<Language, string>>; publishedAt: string | null } | null;
   /** That `latest` is after `current`. */
   isNewer: boolean;
   checkedAt: string | null;
@@ -681,6 +682,10 @@ export interface UpdateStatus {
   shell: 'sh' | 'powershell';
   /** Under way, or stopped by `error`, which is what the program said. */
   applying: { version: string; step: UpdateStep; startedAt: string; error: string | null } | null;
+  /** A version just put in place by the button, which goes back by itself where it does not answer or stops. */
+  verifying: boolean;
+  /** How the last update by the button ended: put back where `ok` is false, with why. */
+  lastUpdate: { version: string; from: string; ok: boolean; restoredData: boolean; error: string | null; at: string } | null;
 }
 
 /** That this server was moved in from another, for the 슈퍼관리자 to look over what a new server sets by itself. */

@@ -66,6 +66,21 @@ turned on. A calendar service turned off takes no new connections; calendars alr
 |---|---|
 | ![A card with its body, subtasks and comments](docs/screenshots/card.png) | ![The team, by who invited whom, and groups](docs/screenshots/groups.png) |
 
+## A simple architecture
+
+- **One server process.** Node.js runs the API and serves the page.
+- **One SQLite database.** There is no database server to install, run or upgrade.
+- **The frontend and the backend ship together.** One version, one folder, one build.
+- **Only the AI runs apart**, in LM Studio or Ollama, on this computer or another one with a GPU.
+- **Everything is in the data folder**, so backups, restores and moves start from it.
+
+This is why installing, updating, recovering and moving a server stay simple. Installing is one script. Updating is
+one button: it backs up, puts the release in place, starts it and checks that it answers, and goes back by itself when
+it does not, close to what a hosted service does for you. Recovering is putting a backup back. Moving is one locked
+file taken in by the new server.
+
+The aim is simple features for the people who use it, and a simple structure for the people who run it.
+
 ## Quick start
 
 Two ways, with a script for each that asks the few things it needs, writes `.env` the first time and waits until the
@@ -104,10 +119,22 @@ system one run as the folder's owner when run as root). It asks for the port and
 directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
 Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`).
 
-On a Linux server, run it as an account of its own without sudo rights, such as `mira`. A user service runs while
-that account is logged in, unless linger is on: an administrator runs `sudo loginctl enable-linger mira` once, and the
-server then starts at boot and stays on after logout. Do it before the script when the account is entered with
-`sudo -u` or `su`, which reach its systemd only with linger on; the script says so if it is not.
+On a Linux server, run it as an account of its own without sudo rights, such as `mira`:
+
+1. An administrator makes the account. Node.js 24 or later has to be there for every account, as from the
+   distribution's packages or NodeSource: one put in with nvm is only its owner's.
+2. An administrator turns on linger for it, once. A user service otherwise runs only while the account is logged in;
+   with linger it starts at boot and stays on after logout. Entered with `sudo -u` or `su`, the account reaches its
+   systemd only with linger on, and the script says so if it is not.
+3. As that account, `git clone` and `./install.sh`. The **Update** button then updates it.
+
+```sh
+sudo useradd -m -s /bin/bash mira     # 1. no sudo rights
+sudo loginctl enable-linger mira      # 2.
+sudo -iu mira                         # 3. as mira
+git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
+./install.sh
+```
 
 On Windows, `.\install.ps1` does the same with Task Scheduler. Without Node.js 24 or later, it offers to install
 Node.js LTS with winget (`winget install -e --id OpenJS.NodeJS.LTS`, or `winget upgrade` for one that winget put in
@@ -155,7 +182,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.9` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.10` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -275,6 +302,13 @@ gear of the top bar and under **Administration → Update**, with its release no
 lets the service start the new version; if a step fails, the code that runs is put back and the server goes on. With
 Docker, or a folder that is not such a clone, the same screen gives the command to run instead.
 `UPDATE_CHECK=off` asks nothing of GitHub.
+
+The first start of the new version is watched. It has to answer as that version with the page just built within three
+minutes, and then keep running for a minute. If it does not, the version before is put back by itself: its code, its
+page, which was kept, and its packages where they differ. If the new version had changed the database, the database
+goes back to the backup made just before the update too, and the database as it was is kept as a backup. The service
+then starts the version before, and **Administration → Update** says why it went back, with what the new version said.
+The file `DATA_DIR/update-pending.json` is there while a new version is watched.
 
 Installed with a script, `git pull` and run it again: `./install-docker.sh` or `./install.sh`, and on Windows
 `.\install-docker.ps1` or `.\install.ps1`. It makes a backup before the new version starts. On Windows the Update

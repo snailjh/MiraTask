@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
-import { isNewer, type Runner, Updater, type UpdaterOptions } from '../server/update.ts';
+import { SCHEMA } from '../server/db.ts';
+import { pendingFile, pendingUpdate, PREVIOUS_DIST } from '../server/launcher.ts';
+import { isNewer, notesOf, type Runner, Updater, type UpdaterOptions } from '../server/update.ts';
 import type { AuditEntry, UpdateStatus } from '../shared/types.ts';
 import { removeTemp } from './temp.ts';
 
@@ -17,6 +19,8 @@ const admin = { name: '관리자', email: 'admin@example.com', password: 'passwo
 async function setup(o: Partial<UpdaterOptions> & { release?: object | number; answers?: Record<string, string | Error> } = {}) {
   const appDir = mkdtempSync(join(temp, 'app-'));
   mkdirSync(join(appDir, '.git'));
+  mkdirSync(join(appDir, 'dist'));
+  writeFileSync(join(appDir, 'dist', 'index.html'), 'the page of 0.1.1');
   const dataDir = mkdtempSync(join(temp, 'data-'));
   const db = openDb(join(dataDir, 'mira.db'));
   const ran: string[] = [];
@@ -50,7 +54,7 @@ async function setup(o: Partial<UpdaterOptions> & { release?: object | number; a
   };
   const call = client();
   await call('POST', '/setup', admin);
-  return { call, client, ran, asked, updater, dataDir, restarts: () => restarted };
+  return { call, client, ran, asked, updater, appDir, dataDir, restarts: () => restarted };
 }
 /** Until the update stops, by restarting or failing. */
 async function settled(call: Awaited<ReturnType<typeof setup>>['call']) {
@@ -68,6 +72,14 @@ test('versions are told apart by their numbers', () => {
   assert.equal(isNewer('0.1.1', '0.1.1'), false);
   assert.equal(isNewer('0.1.0', '0.1.1'), false);
   assert.equal(isNewer('nightly', '0.1.1'), false);
+});
+
+test('the notes of a release are split by language, and the English stays without the comments', () => {
+  const body = '\n- New things\n\n<!-- notes:ko\n\n- 새로운 것\n-->\n\n<!-- notes:ja\n- 新しいもの\n-->\n<!-- notes:xx\n- other\n-->\n<!-- a comment of its own -->';
+  const { notes, notesIn } = notesOf(body);
+  assert.equal(notes, '- New things\n\n<!-- a comment of its own -->');
+  assert.deepEqual(notesIn, { ko: '- 새로운 것', ja: '- 新しいもの' });
+  assert.deepEqual(notesOf('- Only English\r\n'), { notes: '- Only English', notesIn: {} });
 });
 
 test('the 슈퍼관리자 is told of a new release on GitHub, and nobody else asks', async () => {
@@ -102,7 +114,7 @@ test('a release no newer, or GitHub not answering, is said so', async () => {
 });
 
 test('the button backs up, takes the code of the release, installs and builds it, and has the service start it', async () => {
-  const { call, ran, dataDir, restarts } = await setup();
+  const { call, ran, appDir, dataDir, restarts } = await setup();
   await call('POST', '/update/check');
   assert.equal((await call('POST', '/update')).status, 202);
   const s = await settled(call);
@@ -116,13 +128,18 @@ test('the button backs up, takes the code of the release, installs and builds it
     'npm run build',
   ]);
   assert.equal(readdirSync(join(dataDir, 'backups')).length, 1, 'a backup first');
+  // How to go back, for the first start of the new version to be watched by: the code, the data, and the page.
+  const pending = pendingUpdate(dataDir)!;
+  assert.deepEqual([pending.from, pending.fromVersion, pending.to, pending.schema], ['abc123', '0.1.1', '0.2.0', SCHEMA]);
+  assert.ok(pending.backup && existsSync(pending.backup));
+  assert.equal(readFileSync(join(appDir, PREVIOUS_DIST, 'index.html'), 'utf8'), 'the page of 0.1.1');
   await new Promise((r) => setTimeout(r, 600));
   assert.equal(restarts(), 1);
   assert.ok(((await call('GET', '/audit')).data as AuditEntry[]).some((e) => e.action === 'update' && e.detail === '0.1.1 → 0.2.0'));
 });
 
 test('a build that fails puts the code that runs back, and the server goes on', async () => {
-  const { call, ran, restarts } = await setup({ answers: { 'npm run build': new Error('npm run build\nvite: error') } });
+  const { call, ran, appDir, dataDir, restarts } = await setup({ answers: { 'npm run build': new Error('npm run build\nvite: error') } });
   await call('POST', '/update/check');
   await call('POST', '/update');
   const s = await settled(call);
@@ -130,6 +147,10 @@ test('a build that fails puts the code that runs back, and the server goes on', 
   assert.match(s.applying?.error ?? '', /vite: error/);
   assert.ok(ran.includes('git reset --keep abc123'));
   assert.equal(ran.filter((l) => l === 'npm ci --no-audit --no-fund').length, 2, 'the packages of the version that runs again');
+  // Its page is the one kept, not built again, and nothing is left for a start to watch.
+  assert.equal(ran.filter((l) => l === 'npm run build').length, 1);
+  assert.equal(readFileSync(join(appDir, 'dist', 'index.html'), 'utf8'), 'the page of 0.1.1');
+  assert.equal(existsSync(pendingFile(dataDir)), false);
   await new Promise((r) => setTimeout(r, 600));
   assert.equal(restarts(), 0);
   // It may be tried again.

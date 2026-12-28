@@ -1,9 +1,25 @@
 # Changelog
 
 What changed in each version of Mira Task. A release is made by tagging the version of `package.json`, such as
-`v0.2.3`; the part of this file under that version becomes its release notes.
+`v0.2.3`; the part of this file under that version becomes its release notes. [docs/changelog](docs/changelog) has
+the same in the other languages of the app, which **Administration → Update** shows; each version written here is
+written there too, from 0.2.10 on.
 
 ## [Unreleased]
+
+## [0.2.10] - 2026-12-28
+
+- After the **Update** button, the first start of the new version is watched: it has to answer as that version within
+  three minutes and keep running for one. Otherwise the version before is put back by itself, its code, page and
+  packages, and its database where the new version had changed it, and **Administration → Update** says why.
+- `./install.sh` names the account with `id -un`, as `USER` is not set where the account is entered otherwise than by
+  a login, `sudo` or `su`.
+- The READMEs say why Mira Task is simple to run: one process, one SQLite file, one build, the AI apart, and one data
+  folder.
+- **Administration → Update** shows the release notes in the language of the page. Each release takes them from
+  `docs/changelog` in Korean, Japanese, German, French and Spanish; a release without them is shown in English.
+- The READMEs give the steps for a Linux server: an account of its own, linger turned on for it, then `./install.sh`
+  as that account.
 
 ## [0.2.9] - 2026-12-28
 

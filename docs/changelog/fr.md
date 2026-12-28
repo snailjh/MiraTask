@@ -1,0 +1,13 @@
+# Journal des modifications
+
+Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHANGELOG.md](../../CHANGELOG.md) ; **Administration → Mise à jour** affiche ce fichier quand la page est en français. À partir de 0.2.10.
+
+## [Unreleased]
+
+## [0.2.10] - 2026-12-28
+
+- Après le bouton **Mise à jour**, le premier démarrage de la nouvelle version est surveillé : elle doit répondre comme cette version en moins de trois minutes, puis tourner une minute. Sinon, la version précédente revient d'elle-même, avec son code, sa page et ses paquets, et la base de données si la nouvelle version l'avait modifiée ; **Administration → Mise à jour** en donne la raison.
+- `./install.sh` trouve le nom du compte avec `id -un`, car `USER` est vide quand on entre dans le compte autrement que par une connexion, `sudo` ou `su`.
+- Les README expliquent pourquoi Mira Task est simple à exploiter : un processus, un fichier SQLite, une seule build, l'IA à part et un dossier de données.
+- **Administration → Mise à jour** affiche les notes de version dans la langue de la page. Chaque version les reprend de `docs/changelog` en coréen, japonais, allemand, français et espagnol ; une version sans elles s'affiche en anglais.
+- Les README donnent les étapes pour un serveur Linux : un compte dédié, le linger activé pour ce compte, puis `./install.sh` lancé avec ce compte.

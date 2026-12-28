@@ -6,6 +6,23 @@
 
 한국 공휴일과 공공기관 주간업무 양식은 **관리 → 기능**에서, 네이버·구글·iCloud 캘린더 동기화는 **관리 → 캘린더 동기화**에서 하나씩 켜고 끕니다. 서버를 한국어로 처음 설정하면 공휴일과 네이버 캘린더가 켜진 채로 시작하고, 구글과 iCloud는 처음부터 켜져 있으며, 주간업무 양식은 필요할 때 켭니다. 캘린더 서비스를 꺼도 이미 연결한 동기화는 그대로 이어집니다.
 
+## 단순한 구조
+
+- **서버 프로세스 하나**: Node.js 하나가 API와 화면을 함께 내줍니다.
+- **데이터베이스는 SQLite**: 따로 설치하고 관리할 DB 서버가 없습니다.
+- **프론트엔드와 백엔드를 함께 배포**: 버전 하나, 폴더 하나, 빌드 하나입니다.
+- **AI 추론 서버만 밖에 둡니다**: LM Studio나 Ollama를 이 컴퓨터나 GPU가 있는 다른 컴퓨터에서 돌립니다.
+- **데이터 폴더 중심의 백업과 복구**: 백업, 복구, 서버 이전이 모두 데이터 폴더에서 시작합니다.
+
+이 구조 덕분에 설치, 업데이트, 장애 복구, 서버 이전이 간단합니다.
+
+- **설치**는 스크립트 하나입니다.
+- **업데이트**는 버튼 하나입니다. 백업하고, 새 버전을 받아 켠 뒤 제대로 응답하는지 확인하며, 문제가 있으면 스스로 이전 버전으로 되돌립니다. SaaS를 쓰듯 편하게 업데이트할 수 있는 이유입니다.
+- **장애 복구**는 백업을 되돌리는 것입니다.
+- **서버 이전**은 잠근 파일 하나를 새 서버에서 가져오는 것입니다.
+
+쓰는 사람에게는 기능의 단순함을, 운영하는 사람에게는 구조의 단순함을 드리는 것이 목표입니다.
+
 ## 실행
 
 두 가지 방법이 있고, 방법마다 설치 스크립트가 있습니다. 필요한 것 몇 가지만 묻고, 처음 한 번 `.env`를 만든 뒤, 서버가 응답할 때까지 기다립니다. 다시 실행하면 업데이트입니다. 먼저 `git pull`을 하고 실행하면, 새 버전을 켜기 전에 백업합니다.
@@ -38,15 +55,30 @@ powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # 또는 Docker 
 - 포트와, 다른 컴퓨터에서 바로 접속하게 할지를 묻습니다.
 - `-y`는 기본값으로 진행하고, `--no-service`는 빌드만 하며, `--uninstall`은 서비스만 지우고 데이터는 남깁니다.
 - 설정은 이 폴더의 `.env`, 데이터는 `./data`, 로그는 `./logs`에 있습니다(Linux는 `journalctl`).
-- Linux 서버에서는 sudo 권한이 없는 전용 계정(예: `mira`)으로 실행하세요.
-  - 사용자 서비스는 그 계정이 로그인해 있는 동안만 돕니다. 관리자가 `sudo loginctl enable-linger mira`를 한 번 실행해 linger를 켜면, 부팅할 때 켜지고 로그아웃해도 계속 돕니다.
-  - `sudo -u`나 `su`로 그 계정에 들어가 설치할 때는 linger를 먼저 켜야 합니다. 꺼져 있으면 그 계정의 systemd에 연결할 수 없고, 스크립트가 이를 알려 줍니다.
+- Linux 서버에서는 sudo 권한이 없는 전용 계정(예: `mira`)으로 실행하세요. 아래 Linux 서버 설치 순서를 보세요.
 - Windows에서는 `.\install.ps1`이 같은 일을 작업 스케줄러로 합니다. 로그인하면 켜지는 작업이 `scripts\run-windows.ps1`을 실행하고, 이것이 서버가 멈출 때마다 다시 켜며 `logs\server.log`에 로그를 남깁니다.
   - Node.js가 없거나 24보다 낮으면 winget으로 Node.js LTS를 설치할지 묻고, 설치한 뒤 이어서 진행합니다. winget으로 설치한 적이 있으면 `winget upgrade`로 올립니다. nvm-windows를 쓰면 `nvm install 24`와 `nvm use 24`를 대신 실행하세요.
   - 실행 중인 프로그램의 파일은 Windows가 잠가 두므로, 패키지를 설치하는 동안 서버를 잠시 끕니다.
   - `-NoService`는 빌드만 하고, `-Uninstall`은 작업을 지우고 서버를 끄며 데이터는 남깁니다.
   - Windows에서는 **업데이트** 버튼을 쓰지 않습니다. `git pull` 뒤 `.\install.ps1`을 다시 실행합니다.
   - 다른 컴퓨터에서 접속이 안 되면 Windows 방화벽에서 그 포트를 허용하세요.
+
+Linux 서버 설치 순서:
+
+1. 관리자가 sudo 권한 없는 전용 계정 `mira`를 만듭니다.
+   - Node.js 24 이상은 모든 계정이 쓰도록 설치해야 합니다(배포판 패키지나 NodeSource). nvm으로 설치한 Node는 설치한 계정만 씁니다.
+2. 관리자가 `sudo loginctl enable-linger mira`를 한 번 실행합니다.
+   - linger가 꺼져 있으면 사용자 서비스는 그 계정이 로그인해 있는 동안만 돕니다. 켜면 부팅할 때 켜지고 로그아웃해도 계속 돕니다.
+   - `sudo -u`나 `su`로 그 계정에 들어가면 linger가 켜져 있어야 그 계정의 systemd에 연결됩니다. 꺼져 있으면 스크립트가 알려 줍니다.
+3. `mira` 계정으로 `git clone`과 `./install.sh`를 실행합니다. 그 뒤로는 **업데이트** 버튼으로 업데이트합니다.
+
+```sh
+sudo useradd -m -s /bin/bash mira     # 1. sudo 권한 없이
+sudo loginctl enable-linger mira      # 2.
+sudo -iu mira                         # 3. mira 계정으로
+git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
+./install.sh
+```
 
 직접 하려면:
 
@@ -67,7 +99,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.9`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.10`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -528,6 +560,14 @@ BACKUP_DIR=/Volumes/백업디스크/mira
 새 버전이 DB 구조를 바꾸면 서버가 바꾸기 전에 `backups/`에 알아서 백업합니다. 이 백업은 직접 지울 때까지 남습니다. 버전마다 바뀐 점은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
 서버는 GitHub에 새 릴리스가 있는지 하루 두 번 확인합니다. 새 버전이 나오면 슈퍼관리자에게 위쪽 톱니바퀴와 **관리 → 업데이트**에 릴리스 노트와 함께 보입니다. `git clone`으로 받아 `./install.sh`로 설치한 서버는 그 화면의 **업데이트** 버튼으로 먼저 백업하고, 릴리스의 코드를 받아 설치하고 빌드한 뒤, 서비스가 새 버전으로 다시 시작합니다. 중간에 실패하면 돌고 있던 코드로 되돌리고 서버는 그대로 돕니다. Docker로 설치했거나 그렇게 받은 폴더가 아니면, 같은 화면이 실행할 명령을 알려 줍니다. `UPDATE_CHECK=off`이면 GitHub에 묻지 않습니다.
+
+새 버전이 처음 켜질 때는 제대로 동작하는지 지켜봅니다.
+
+- 3분 안에 새 버전 번호로 응답하고 방금 빌드한 화면을 내줘야 하며, 그 뒤 1분 동안 멈추지 않아야 합니다.
+- 그러지 못하면 스스로 이전 버전으로 되돌립니다. 코드, 보관해 둔 이전 화면, 달라진 경우 패키지까지 되돌립니다.
+- 새 버전이 데이터베이스를 바꿨다면 데이터베이스도 업데이트 직전 백업으로 되돌립니다. 되돌리기 전의 데이터베이스는 백업으로 남겨 둡니다.
+- 그다음 서비스가 이전 버전을 켜고, **관리 → 업데이트**에 되돌린 이유와 새 버전이 남긴 기록을 보여 줍니다.
+- 지켜보는 동안에는 `DATA_DIR/update-pending.json` 파일이 있습니다.
 
 ```sh
 git pull && ./install-docker.sh                 # 스크립트로 설치한 Docker

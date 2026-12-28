@@ -1,5 +1,6 @@
 # A tag such as v0.2.0 makes a release: the checks, then the image for amd64 and arm64 on the GitHub Container
-# Registry, and a GitHub release with that version's part of CHANGELOG.md. Runs on GitHub's machines, not the Mac mini.
+# Registry, and a GitHub release with that version's part of CHANGELOG.md and of docs/changelog. Runs on GitHub's
+# machines, not the Mac mini.
 name: Release
 
 on:
@@ -24,6 +25,20 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME, package.json $version"; exit 1; }
+      - name: The notes of the version, in English and in every language of docs/changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          part() { awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' "$1"; }
+          part CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md has nothing for $version"; exit 1; }
+          # The other languages go in as comments, which GitHub does not show and the update screen reads.
+          for f in docs/changelog/*.md; do
+            language="$(basename "$f" .md)"
+            part "$f" > part.md
+            grep -q '[^[:space:]]' part.md || { echo "::error::$f has nothing for $version"; exit 1; }
+            ! grep -q -- '-->' part.md || { echo "::error::$f has --> for $version"; exit 1; }
+            { echo; echo "<!-- notes:$language"; cat part.md; echo "-->"; } >> notes.md
+          done
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
@@ -59,6 +74,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
-          [ -s notes.md ] || { echo "::error::CHANGELOG.md has nothing for $version"; exit 1; }
           gh release create "$GITHUB_REF_NAME" --title "Mira Task $version" --notes-file notes.md

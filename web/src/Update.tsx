@@ -1,4 +1,4 @@
-import { t as tr, messages } from './i18n.ts';
+import { getLanguage, t as tr, messages } from './i18n.ts';
 import { useEffect, useState } from 'react';
 import type { UpdateStatus, UpdateStep } from '../../shared/types.ts';
 import { queryClient, useAction, useUpdate } from './api.ts';
@@ -43,12 +43,14 @@ function Notes({ text }: { text: string }) {
   </div>;
 }
 
-/** A release: when it came out, where it is on GitHub, and what it changed. */
+/** A release: when it came out, where it is on GitHub, and what it changed, in the language of the page if it can. */
 function ReleaseOf({ latest, heading }: { latest: NonNullable<UpdateStatus['latest']>; heading: string }) {
+  // In English where the release has them in no other language, as before docs/changelog.
+  const notes = latest.notesIn?.[getLanguage()] || latest.notes;
   return <>
     <h3 className="feature-group">{heading}</h3>
     {latest.publishedAt && <p className="muted">{tr("{0}에 나왔습니다.", { 0: formatTime(latest.publishedAt) })}{latest.url && <> <a href={latest.url} target="_blank" rel="noopener noreferrer">{tr("GitHub에서 보기")}</a></>}</p>}
-    {latest.notes && <Notes text={latest.notes} />}
+    {notes && <Notes text={notes} />}
   </>;
 }
 
@@ -58,6 +60,7 @@ export function UpdatePanel() {
   const refresh = (status: unknown) => queryClient.setQueryData(['update'], status as UpdateStatus);
   const check = useAction(refresh);
   const apply = useAction(refresh);
+  const forget = useAction(refresh);
   /** The version the button was pressed for, to tell when the server comes back with it. */
   const [asked, setAsked] = useState<string | null>(null);
   // A server just started, such as by an update, asks GitHub a minute later: who opens this meanwhile is not kept waiting.
@@ -66,7 +69,9 @@ export function UpdatePanel() {
   if (error && !asked) return <p className="form-error" role="alert">{error.message}</p>;
   if (!data) return <p className="muted">{tr("설정을 불러오는 중입니다.")}</p>;
   const { latest, applying } = data;
-  const isDone = !!asked && data.current === asked;
+  // Done once the new version has held up for its first minutes too.
+  const isDone = !!asked && data.current === asked && !data.verifying;
+  const last = data.lastUpdate;
   const running = !!applying && !applying.error;
   return <>
     <h3>{tr("지금 버전")}</h3>
@@ -76,6 +81,17 @@ export function UpdatePanel() {
       <button className="button small" disabled={check.isPending || running} onClick={() => check.mutate({ method: 'POST', path: '/update/check' })}>{check.isPending ? tr("확인 중…") : tr("지금 확인")}</button>
       {data.failed && <p className="form-error" role="alert">{tr("GitHub에 새 버전을 묻지 못했습니다. 서버의 인터넷 연결을 확인하고 다시 확인해 주세요.")}</p>}
     </> : <p className="muted">{tr("업데이트 확인이 꺼져 있습니다(UPDATE_CHECK=off).")}</p>}
+
+    {data.verifying && <p className="backup-note" role="status">{tr("새 버전이 제대로 동작하는지 확인하고 있습니다. 1분쯤 지켜보고, 응답하지 않거나 멈추면 이전 버전으로 스스로 되돌립니다.")}</p>}
+    {last && !last.ok && <div className="update-back" role="alert">
+      <p>{tr("{0}(으)로 업데이트했지만 새 버전이 제대로 동작하지 않아 {1}(으)로 되돌렸습니다. ({2})", { 0: last.version, 1: last.from, 2: formatTime(last.at) })}</p>
+      <p>{last.restoredData
+        ? tr("새 버전이 바꾼 데이터베이스도 업데이트 직전 백업으로 되돌렸습니다. 되돌리기 전의 데이터베이스는 관리 → 백업에 따로 남아 있습니다.")
+        : tr("데이터는 그대로입니다.")}</p>
+      {last.error && <pre className="update-notes update-log">{last.error}</pre>}
+      <button className="button small" disabled={forget.isPending} onClick={() => forget.mutate({ method: 'DELETE', path: '/update/result' })}>{tr("확인")}</button>
+    </div>}
+    {last?.ok && !asked && <p className="muted">{tr("마지막 업데이트: {0} → {1}, {2}. 새 버전의 확인을 마쳤습니다.", { 0: last.from, 1: last.version, 2: formatTime(last.at) })}</p>}
 
     {isDone && <div className="backup-note" role="status">
       <p>{tr("{0}(으)로 업데이트했습니다. 새로고침하면 새 버전의 화면을 씁니다.", { 0: data.current })}</p>

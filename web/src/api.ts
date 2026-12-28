@@ -126,7 +126,8 @@ export const useUpdate = (isSuper = true) =>
     queryKey: ['update'],
     queryFn: () => api<UpdateStatus>('GET', '/update'),
     enabled: isSuper,
-    refetchInterval: (q) => (q.state.data?.applying && !q.state.data.applying.error ? 2000 : 30 * 60_000),
+    // Often while an update is under way and while the new version is watched, which may go back meanwhile.
+    refetchInterval: (q) => ((q.state.data?.applying && !q.state.data.applying.error) || q.state.data?.verifying ? 2000 : 30 * 60_000),
   });
 /** Only for admins: what the attached files take, and the room left. Asked now and then, as a full disk stops uploads. */
 export const useStorage = (isAdmin = true) =>

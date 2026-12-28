@@ -1217,6 +1217,8 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .backup-places .label { flex: none; }
 .backup-places code, .backup-note code { font-size: 12.5px; overflow-wrap: anywhere; }
 .backup-note { padding: 8px 12px; border-left: 3px solid light-dark(#b77900, #fbbf24); border-radius: 4px; background: var(--side); font-size: 13.5px; }
+.update-back { margin: 12px 0; padding: 10px 12px; border-left: 3px solid var(--danger); border-radius: 4px; background: var(--side); font-size: 13.5px; }
+.update-back p { margin: 0 0 8px; }
 .holiday-list { margin: 10px 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }
 .holiday-list li { display: flex; align-items: center; gap: 12px; padding: 4px 6px 4px 12px; }
 .holiday-list li + li { border-top: 1px solid var(--line); }
