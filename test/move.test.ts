@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb, SCHEMA } from '../server/db.ts';
-import { moveOut, movingIn, noteMoveIn, receive, settleMoveIn } from '../server/move.ts';
+import { moveOut, MoveOuts, movingIn, noteMoveIn, receive, settleMoveIn } from '../server/move.ts';
 
 process.env.TUTORIAL = 'off';
 process.env.AI_SETUP_CHECK = 'off';
@@ -64,8 +64,19 @@ test('a whole server moves to a new one in one locked file, history, files and l
   assert.equal((await mate('POST', '/move/out', { password: member.password, passphrase: PASSPHRASE })).status, 403);
   assert.equal((await boss('POST', '/move/out', { password: 'wrong', passphrase: PASSPHRASE })).status, 400);
   assert.equal((await boss('POST', '/move/out', { password: admin.password, passphrase: 'short' })).status, 400);
-  const made = await boss('POST', '/move/out', { password: admin.password, passphrase: PASSPHRASE });
-  assert.equal(made.status, 200);
+  const started = await boss('POST', '/move/out', { password: admin.password, passphrase: PASSPHRASE });
+  // Made in the background: a proxy in front does not wait long for an answer.
+  assert.equal(started.status, 202);
+  assert.equal(started.data.making, true);
+  assert.equal((await boss('POST', '/move/out', { password: admin.password, passphrase: PASSPHRASE })).status, 409, 'one at a time');
+  assert.equal((await mate('GET', '/move/out')).status, 403);
+  let state = started;
+  while (state.data.making) {
+    await new Promise((r) => setTimeout(r, 50));
+    state = await boss('GET', '/move/out');
+  }
+  assert.equal(state.data.failed, null);
+  const made = { data: state.data.made };
   assert.deepEqual([made.data.users, made.data.boards >= 1, made.data.files, made.data.bytes], [2, true, 1, content.length]);
   assert.match(made.data.name, /^mira-move-\d{4}-\d\d-\d\d\.mira$/);
   assert.equal((await mate('GET', `/move/out/${made.data.token}`)).status, 403, 'nor does anyone else download it');
@@ -160,4 +171,66 @@ test('moving in over a server that has data keeps what was there in a backup', a
   const db = new DatabaseSync(join(other.dataDir, 'mira.db'), { readOnly: true });
   assert.deepEqual(db.prepare('SELECT email FROM users').all().map((u) => u.email), [admin.email]);
   db.close();
+});
+
+test('the 슈퍼관리자 of a server in use takes in another one from 관리, by their password, and it is backed up first', async () => {
+  const old = server();
+  await old.client()('POST', '/setup', admin);
+  old.db.close();
+  const path = join(temp, 'replace.mira');
+  await moveOut(old.dataDir, path, PASSPHRASE, '0.1.0', { N: 2 ** 10, r: 8, p: 1 });
+  const { readFileSync } = await import('node:fs');
+  const file = new Uint8Array(readFileSync(path));
+
+  const here = server();
+  const own = here.client();
+  await own('POST', '/setup', { ...admin, email: 'own@example.com' });
+  const replace = (call: typeof own, password: string) =>
+    call('POST', '/move/in/replace', file, { 'x-mira-passphrase': encodeURIComponent(PASSPHRASE), 'x-mira-password': encodeURIComponent(password), 'content-type': 'application/octet-stream' });
+  // Not on the first page any more, nor by anyone but the 슈퍼관리자, nor without their password.
+  assert.equal((await moveIn(here.client(), file)).status, 409);
+  assert.equal((await replace(here.client(), admin.password)).status, 401);
+  const { token } = (await own('POST', '/invites', {})).data;
+  const them = here.client();
+  assert.equal((await them('POST', `/invites/${token}`, member)).status, 200);
+  assert.equal((await replace(them, member.password)).status, 403);
+  assert.equal((await replace(own, 'wrong-password')).status, 400);
+  assert.equal(here.restarts(), 0);
+
+  const moved = await replace(own, admin.password);
+  assert.equal(moved.status, 200);
+  assert.equal(moved.data.restarts, true);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(here.restarts(), 1);
+  assert.ok(existsSync(movingIn(here.dataDir)));
+  assert.ok(here.db.prepare("SELECT 1 FROM audit_log WHERE action = 'move-in'").get());
+  here.db.close();
+
+  const { before } = settleMoveIn(here.dataDir)!;
+  assert.ok(before && existsSync(join(here.dataDir, 'backups', `${before}.db`)));
+  const db = new DatabaseSync(join(here.dataDir, 'mira.db'), { readOnly: true });
+  assert.deepEqual(db.prepare('SELECT email FROM users').all().map((u) => u.email), [admin.email]);
+  db.close();
+});
+
+test('a move-out file that cannot be made says so to the one who asked, and the next one can be made', async () => {
+  const dataDir = mkdtempSync(join(temp, 'broken-'));
+  const outs = new MoveOuts(dataDir);
+  let made = 0;
+  const error = console.error;
+  console.error = () => {};
+  try {
+    await outs.start(join(dataDir, 'nothing-here'), 1, PASSPHRASE, '0.1.0', () => made++, { N: 2 ** 10, r: 8, p: 1 });
+  } finally {
+    console.error = error;
+  }
+  assert.equal(made, 0);
+  assert.match(outs.state(1).failed ?? '', /만들지 못했습니다/);
+  assert.equal(outs.state(2).failed, null, 'nor is it told to anyone else');
+  const old = server();
+  await old.client()('POST', '/setup', admin);
+  old.db.close();
+  await outs.start(old.dataDir, 1, PASSPHRASE, '0.1.0', () => made++, { N: 2 ** 10, r: 8, p: 1 });
+  assert.equal(made, 1);
+  assert.deepEqual([outs.state(1).failed, !!outs.state(1).made], [null, true]);
 });

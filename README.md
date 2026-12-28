@@ -105,7 +105,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.3` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.4` pins
 the released version.
 
 ### Node.js
@@ -200,14 +200,19 @@ it writes them to another disk as well. The super administrator can also back up
 The super administrator makes one file of the whole server under **Administration → Backup → Move to another
 server**: the database with all its history, every attachment and picture, and the accounts with their passwords and
 two-step login. The file is locked with a passphrase of at least 8 characters (scrypt and AES-256-GCM), and can be
-downloaded for an hour. The server keeps running meanwhile.
+downloaded for an hour. The file is made in the background, so a proxy in front (such as Cloudflare, which waits
+100 seconds) does not cut it off, and the page can be closed while it is made. The server keeps running meanwhile.
 
 On the new server, before anyone sets it up, choose **Bring in from an existing server** on the first page and upload
 the file. The server checks all of it, restarts to put it in place, and everyone logs in with the account they had.
 It restarts by itself under launchd, Docker (`restart: unless-stopped`) or any service manager that restarts it; started by hand, start it again.
 A file made by a newer version is refused: update the new server first.
 
-The same from the command line, for large files or a server already in use:
+On a server already in use, the super administrator takes in such a file under **Administration → Backup and moving →
+Bring in from another server**, with the file's passphrase and their own password. It replaces all of this server's
+data, which is backed up first; after the restart everyone logs in with the accounts of the file.
+
+The same from the command line, for files too large to upload through a proxy:
 
 ```sh
 npm run move-out -- mira-move.mira            # on the old server, while it runs

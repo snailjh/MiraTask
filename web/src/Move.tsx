@@ -1,6 +1,6 @@
-import { t as tr } from './i18n.ts';
+import { serverText, t as tr } from './i18n.ts';
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { MoveNotice } from '../../shared/types.ts';
 import { api, queryClient } from './api.ts';
 import { formatSize, formatTime } from './format.ts';
@@ -24,12 +24,39 @@ export function MoveChecklist() {
 }
 
 type Made = Moved & { token: string; name: string; size: number; at: string };
+/** As the server keeps the one being made, for who asked. */
+type MoveOutState = { making: boolean; made: Made | null; failed: string | null };
 
 /** For the 슈퍼관리자: all of this server in one file, locked with a passphrase, for a new one to take in. */
 export function MoveOut() {
   const [made, setMade] = useState<Made | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  /** Taken from what the server says: made in the background, as a large one takes longer than a proxy waits. */
+  const take = (state: MoveOutState) => {
+    setBusy(state.making);
+    if (state.made) setMade(state.made);
+    if (state.failed) setError(serverText({ error: state.failed }, ''));
+  };
+  // One being made when the window was closed, or made since, is picked up again.
+  useEffect(() => {
+    api<MoveOutState>('GET', '/move/out').then(take, () => {});
+  }, []);
+  useEffect(() => {
+    if (!busy) return;
+    let isOver = false;
+    const look = () =>
+      api<MoveOutState>('GET', '/move/out').then(
+        (state) => !isOver && (state.making ? setTimeout(look, 1500) : take(state)),
+        // Down for a moment, or the proxy did not wait: asked again.
+        () => !isOver && setTimeout(look, 3000),
+      );
+    const first = setTimeout(look, 1000);
+    return () => {
+      isOver = true;
+      clearTimeout(first);
+    };
+  }, [busy]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return;
@@ -39,12 +66,11 @@ export function MoveOut() {
     setBusy(true);
     setError('');
     try {
-      setMade(await api<Made>('POST', '/move/out', { password, passphrase }));
+      take(await api<MoveOutState>('POST', '/move/out', { password, passphrase }));
       form.reset();
     } catch (err) {
-      setError((err as Error).message);
-    } finally {
       setBusy(false);
+      setError((err as Error).message);
     }
   };
   return (
@@ -71,10 +97,106 @@ export function MoveOut() {
           <label>{tr("파일 암호 확인 ")}<input name="again" type="password" required minLength={8} maxLength={200} autoComplete="new-password" />
           </label>
           {error && <p className="form-error" role="alert">{error}</p>}
+          {busy && <small role="status">{tr("만드는 중입니다. 자료가 많으면 몇 분 걸리고, 창을 닫았다 열어도 이어서 기다립니다.")}</small>}
           <button className="button small" disabled={busy}>{busy ? tr("만드는 중") : tr("이사용 파일 만들기")}</button>
         </form>
       )}
     </>
+  );
+}
+
+/**
+ * For the 슈퍼관리자 of a server in use: all of another one in place of this one's, which is backed up first. The server
+ * checks the file, then starts again to put it in place; everyone then logs in with the accounts of the file.
+ */
+export function MoveIn() {
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState<number | null>(null);
+  const [moved, setMoved] = useState<(Moved & { restarts: boolean }) | null>(null);
+  const [isSure, setSure] = useState(false);
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (sent !== null) return;
+    const form = new FormData(e.currentTarget);
+    const file = form.get('file') as File | null;
+    if (!file?.size) return setError(tr("이사용 파일을 골라 주세요."));
+    setError('');
+    setSent(0);
+    // Not fetch: only this tells how much of a large file has gone.
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/move/in/replace');
+    xhr.setRequestHeader('x-mira', '1');
+    xhr.setRequestHeader('x-mira-passphrase', encodeURIComponent(String(form.get('passphrase') ?? '')));
+    xhr.setRequestHeader('x-mira-password', encodeURIComponent(String(form.get('password') ?? '')));
+    xhr.setRequestHeader('content-type', 'application/octet-stream');
+    xhr.upload.onprogress = (p) => p.lengthComputable && setSent(p.loaded / p.total);
+    xhr.onload = () => {
+      const data = (() => {
+        try {
+          return JSON.parse(xhr.responseText);
+        } catch {
+          return {};
+        }
+      })();
+      setSent(null);
+      if (xhr.status >= 200 && xhr.status < 300) setMoved(data);
+      // A proxy in front, such as Cloudflare, takes no such large a request.
+      else if (xhr.status === 413) setError(tr("파일이 커서 서버 앞의 프록시가 받지 않았습니다. 서버 컴퓨터에서 npm run move-in 명령으로 가져와 주세요."));
+      else setError(serverText(data, '요청을 처리하지 못했습니다.'));
+    };
+    xhr.onerror = () => {
+      setSent(null);
+      setError(tr("서버에 연결할 수 없습니다. 네트워크를 확인해 주세요."));
+    };
+    xhr.send(file);
+  };
+  if (moved) return <MovedInHere moved={moved} />;
+  return (
+    <form className="move-form" onSubmit={submit}>
+      <p className="muted">{tr("다른 서버의 관리 → 백업과 이사에서 만든 이사용 파일로 이 서버의 자료를 모두 바꿉니다. 지금 자료는 먼저 백업해 두고, 서버가 다시 시작하면 모두 그 파일의 계정으로 로그인합니다.")}</p>
+      <label>{tr("이사용 파일 ")}<input name="file" type="file" accept=".mira" required disabled={sent !== null} />
+      </label>
+      <label>{tr("파일 암호 ")}<input name="passphrase" type="password" required autoComplete="off" disabled={sent !== null} />
+      </label>
+      <label>{tr("내 비밀번호 ")}<input name="password" type="password" required autoComplete="current-password" disabled={sent !== null} />
+      </label>
+      <label className="check"><input type="checkbox" checked={isSure} onChange={(e) => setSure(e.target.checked)} disabled={sent !== null} />{tr("이 서버의 보드, 카드, 계정과 모든 기록이 파일의 것으로 바뀝니다")}</label>
+      {sent !== null && (
+        <>
+          <progress className="move-progress" value={sent} max={1} aria-label={tr("올린 만큼")} />
+          <small role="status">{sent < 1 ? tr("올리는 중… {0}%", { 0: Math.floor(sent * 100) }) : tr("파일을 풀어 하나씩 확인하는 중…")}</small>
+        </>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="button small danger" disabled={sent !== null || !isSure}>{tr("가져와서 바꾸기")}</button>
+    </form>
+  );
+}
+
+/** What came over, while the server starts again; then to the login of the accounts that came. */
+function MovedInHere({ moved }: { moved: Moved & { restarts: boolean } }) {
+  const [isLate, setLate] = useState(!moved.restarts);
+  useEffect(() => {
+    const started = Date.now();
+    let isOver = false;
+    const look = async () => {
+      // Down while it starts again; then this login is not among those of the file.
+      const me = await fetch('/api/me').then((r) => (r.ok ? r.json() : null), () => null);
+      if (isOver) return;
+      if (me && Date.now() - started > 2000) return location.reload();
+      if (Date.now() - started > 60_000) setLate(true);
+      setTimeout(look, 2000);
+    };
+    setTimeout(look, 2500);
+    return () => {
+      isOver = true;
+    };
+  }, []);
+  return (
+    <div className="move-made" role="status">
+      <p><strong>{tr("이사용 파일을 확인했습니다.")}</strong> {movedText(moved)}</p>
+      <p>{isLate ? tr("서버가 다시 켜지지 않으면 서버를 직접 다시 시작해 주세요. 켜지면 가져온 자료로 바뀝니다.") : tr("서버를 다시 시작해 자료를 바꾸는 중입니다. 끝나면 로그인 화면으로 갑니다.")}</p>
+    </div>
   );
 }
 

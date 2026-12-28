@@ -2198,5 +2198,17 @@ export default {
  "최신 버전입니다.": "Es la versión más reciente.",
  "이미 업데이트하고 있습니다.": "Ya hay una actualización en curso.",
  "새 버전이 없습니다.": "No hay ninguna versión nueva.",
- "이 서버는 버튼으로 업데이트할 수 없습니다. 안내대로 직접 업데이트해 주세요.": "Este servidor no se puede actualizar con el botón. Actualízalo a mano como se indica."
+ "이 서버는 버튼으로 업데이트할 수 없습니다. 안내대로 직접 업데이트해 주세요.": "Este servidor no se puede actualizar con el botón. Actualízalo a mano como se indica.",
+ "다른 서버에서 가져오기": "Traer desde otro servidor",
+ "{0} 다른 서버의 이사용 파일을 가져와 이 서버의 자료를 바꿨습니다. 보드 {1}개, 카드 {2}개, 파일 {3}개.": "{0} trajo el archivo de mudanza de otro servidor en lugar de los datos de este: {1} tableros, {2} tarjetas, {3} archivos.",
+ "만드는 중입니다. 자료가 많으면 몇 분 걸리고, 창을 닫았다 열어도 이어서 기다립니다.": "Creándolo. Con muchos datos tarda unos minutos; puede cerrar esta ventana y abrirla de nuevo, y seguirá esperando.",
+ "파일이 커서 서버 앞의 프록시가 받지 않았습니다. 서버 컴퓨터에서 npm run move-in 명령으로 가져와 주세요.": "El archivo es demasiado grande para el proxy delante del servidor. Tráigalo en el equipo del servidor con npm run move-in.",
+ "다른 서버의 관리 → 백업과 이사에서 만든 이사용 파일로 이 서버의 자료를 모두 바꿉니다. 지금 자료는 먼저 백업해 두고, 서버가 다시 시작하면 모두 그 파일의 계정으로 로그인합니다.": "Reemplaza todos los datos de este servidor por un archivo de mudanza creado en Administración → Copias de seguridad y mudanza de otro servidor. Los datos actuales se respaldan primero; cuando el servidor se reinicia, todos inician sesión con las cuentas de ese archivo.",
+ "이 서버의 보드, 카드, 계정과 모든 기록이 파일의 것으로 바뀝니다": "Los tableros, tarjetas, cuentas y todo el historial de este servidor se reemplazan por los del archivo",
+ "가져와서 바꾸기": "Traer y reemplazar",
+ "이사용 파일을 확인했습니다.": "Se ha comprobado el archivo de mudanza.",
+ "서버가 다시 켜지지 않으면 서버를 직접 다시 시작해 주세요. 켜지면 가져온 자료로 바뀝니다.": "Si el servidor no vuelve a arrancar, reinícielo usted. Al arrancar, se usan los datos traídos.",
+ "서버를 다시 시작해 자료를 바꾸는 중입니다. 끝나면 로그인 화면으로 갑니다.": "Reiniciando el servidor para poner los datos en su lugar. Al terminar, se abre la pantalla de inicio de sesión.",
+ "이사용 파일을 만들지 못했습니다. 다시 시도하고, 그래도 안 되면 서버 기록을 확인해 주세요.": "No se pudo crear el archivo de mudanza. Inténtelo de nuevo y, si sigue fallando, revise el registro del servidor.",
+ "이미 쓰고 있는 서버에는 관리 → 백업과 이사의 다른 서버에서 가져오기로 가져와 주세요.": "En un servidor que ya está en uso, tráigalo en Administración → Copias de seguridad y mudanza → Traer desde otro servidor."
 } as Record<string, string>;

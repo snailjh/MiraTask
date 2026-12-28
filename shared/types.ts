@@ -644,6 +644,7 @@ export type AuditAction =
   | 'backup-place'
   | 'announcement' // the notice for everyone: detail is post, edit or remove, a space and what it said
   | 'move-out' // made the file that moves the whole server elsewhere: detail is how many boards, cards and files
+  | 'move-in' // took in all of another server in place of this one's: detail is how many boards, cards and files
   | 'ai-enabled'
   | 'ai-feature'
   | 'ai-server'

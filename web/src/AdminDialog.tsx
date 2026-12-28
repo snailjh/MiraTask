@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../shared/locales.ts';
 import { BoardImport } from './BoardImport.tsx';
 import { JiraImport } from './JiraImport.tsx';
 import { ConfluenceImport } from './ConfluenceImport.tsx';
-import { MovedIn, MoveOut } from './Move.tsx';
+import { MovedIn, MoveIn, MoveOut } from './Move.tsx';
 import { AnnouncementEditor } from './Announcement.tsx';
 import { UpdatePanel } from './Update.tsx';
 import { api, isLowOnSpace, queryClient, useAction, useAiEnabled, useAiServer, useAudit, useTeamAi, useBackups, useBatch, useFeatures, useHolidays, useInvites, useMe, useModels, useStorage, useUpdate, useUsers } from './api.ts';
@@ -208,6 +208,8 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
                 <StorageState />
                 <h3>{tr("다른 서버로 이사")}</h3>
                 <MoveOut />
+                <h3>{tr("다른 서버에서 가져오기")}</h3>
+                <MoveIn />
               </>
             )}
             {tab === 'security' && (
@@ -693,6 +695,10 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
     case 'move-out': {
       const [boards, cards, files] = e.detail.split(' ');
       return tr("{0} 다른 서버로 옮길 이사용 파일을 만들었습니다. 보드 {1}개, 카드 {2}개, 파일 {3}개.", { 0: actor, 1: boards, 2: cards, 3: files });
+    }
+    case 'move-in': {
+      const [boards, cards, files] = e.detail.split(' ');
+      return tr("{0} 다른 서버의 이사용 파일을 가져와 이 서버의 자료를 바꿨습니다. 보드 {1}개, 카드 {2}개, 파일 {3}개.", { 0: actor, 1: boards, 2: cards, 3: files });
     }
     case 'update': return tr("{0} 새 버전으로 업데이트를 시작했습니다: {1}", { 0: actor, 1: e.detail });
     case 'backup-place': return e.detail ? tr("{0} 다른 디스크 백업 폴더를 {1}로 정했습니다.", { 0: actor, 1: e.detail }) : tr("{0} 다른 디스크 백업을 그만 쓰게 했습니다.", { 0: actor });

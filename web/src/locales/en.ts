@@ -2198,5 +2198,17 @@ export default {
  "최신 버전입니다.": "This is the latest version.",
  "이미 업데이트하고 있습니다.": "An update is already under way.",
  "새 버전이 없습니다.": "There is no new version.",
- "이 서버는 버튼으로 업데이트할 수 없습니다. 안내대로 직접 업데이트해 주세요.": "This server cannot be updated by the button. Update it by hand as described."
+ "이 서버는 버튼으로 업데이트할 수 없습니다. 안내대로 직접 업데이트해 주세요.": "This server cannot be updated by the button. Update it by hand as described.",
+ "다른 서버에서 가져오기": "Bring in from another server",
+ "{0} 다른 서버의 이사용 파일을 가져와 이 서버의 자료를 바꿨습니다. 보드 {1}개, 카드 {2}개, 파일 {3}개.": "{0} brought in another server's move file in place of this server's data: {1} boards, {2} cards, {3} files.",
+ "만드는 중입니다. 자료가 많으면 몇 분 걸리고, 창을 닫았다 열어도 이어서 기다립니다.": "Making it. With a lot of data this takes a few minutes; you can close this window and open it again, and it keeps waiting.",
+ "파일이 커서 서버 앞의 프록시가 받지 않았습니다. 서버 컴퓨터에서 npm run move-in 명령으로 가져와 주세요.": "The file is too large for the proxy in front of the server. Bring it in on the server computer with npm run move-in.",
+ "다른 서버의 관리 → 백업과 이사에서 만든 이사용 파일로 이 서버의 자료를 모두 바꿉니다. 지금 자료는 먼저 백업해 두고, 서버가 다시 시작하면 모두 그 파일의 계정으로 로그인합니다.": "Replaces all of this server's data with a move file made under Administration → Backup and moving on another server. The current data is backed up first; once the server has restarted, everyone logs in with the accounts in that file.",
+ "이 서버의 보드, 카드, 계정과 모든 기록이 파일의 것으로 바뀝니다": "This server's boards, cards, accounts and all history are replaced by those in the file",
+ "가져와서 바꾸기": "Bring in and replace",
+ "이사용 파일을 확인했습니다.": "The move file has been checked.",
+ "서버가 다시 켜지지 않으면 서버를 직접 다시 시작해 주세요. 켜지면 가져온 자료로 바뀝니다.": "If the server does not come back up, restart it yourself. Once it starts, the data brought in takes over.",
+ "서버를 다시 시작해 자료를 바꾸는 중입니다. 끝나면 로그인 화면으로 갑니다.": "Restarting the server to put the data in place. When it is done, the login screen opens.",
+ "이사용 파일을 만들지 못했습니다. 다시 시도하고, 그래도 안 되면 서버 기록을 확인해 주세요.": "The move file could not be made. Try again, and if it still fails, check the server log.",
+ "이미 쓰고 있는 서버에는 관리 → 백업과 이사의 다른 서버에서 가져오기로 가져와 주세요.": "On a server already in use, bring it in under Administration → Backup and moving → Bring in from another server."
 } as Record<string, string>;

@@ -3,8 +3,9 @@ import type { ReadableStream } from 'node:stream/web';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import type { MoveNotice } from '../../shared/types.ts';
+import type { Context } from 'hono';
 import { Throttle, verifyPassword } from '../auth.ts';
-import { type App, fail } from '../core.ts';
+import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { MoveError, MoveOuts, movingIn, receive } from '../move.ts';
 
@@ -24,15 +25,10 @@ export function moveInRoute(app: App, x: Ctx, dataDir: string, version: string, 
     if (isWaiting()) throw fail(409, WAITING);
     await next();
   });
-  app.post('/api/move/in', async (c) => {
-    if (x.get('SELECT 1 FROM users LIMIT 1')) throw fail(409, '이미 쓰고 있는 서버에는 웹에서 가져올 수 없습니다. 서버를 멈추고 npm run move-in 명령을 쓰세요.');
+  /** Takes in the file of the request, checks all of it, and has the server start again to put it in place. */
+  const takeIn = async (c: Context<Env>) => {
     if (isWaiting()) throw fail(409, WAITING);
-    let passphrase: string;
-    try {
-      passphrase = decodeURIComponent(c.req.header('x-mira-passphrase') ?? '');
-    } catch {
-      passphrase = '';
-    }
+    const passphrase = said(c, 'x-mira-passphrase');
     if (!passphrase) throw fail(400, '파일 암호를 입력해 주세요.');
     isBusy = true;
     try {
@@ -40,44 +36,79 @@ export function moveInRoute(app: App, x: Ctx, dataDir: string, version: string, 
       const manifest = await receive(dataDir, body, passphrase);
       // After the answer has gone out.
       if (onMoveIn) setTimeout(onMoveIn, 300).unref?.();
-      const { kind: _, format: __, ...said } = manifest;
-      return c.json({ ...said, restarts: !!onMoveIn, now: version });
+      const { kind: _, format: __, ...shown } = manifest;
+      return { ...shown, restarts: !!onMoveIn, now: version };
     } catch (e) {
       if (e instanceof MoveError) throw fail(400, e.message);
       throw e;
     } finally {
       isBusy = false;
     }
+  };
+  app.post('/api/move/in', async (c) => {
+    if (x.get('SELECT 1 FROM users LIMIT 1')) throw fail(409, '이미 쓰고 있는 서버에는 관리 → 백업과 이사의 다른 서버에서 가져오기로 가져와 주세요.');
+    return c.json(await takeIn(c));
   });
+  return takeIn;
+}
+
+/** A header the page sends encoded, as a passphrase may not be plain ASCII. */
+function said(c: Context<Env>, header: string) {
+  try {
+    return decodeURIComponent(c.req.header(header) ?? '');
+  } catch {
+    return '';
+  }
 }
 
 /** The 슈퍼관리자 makes the file that the new server takes in, and sees what came over when this one was moved in. */
-export function moveOutRoutes(app: App, x: Ctx, dataDir: string, version: string) {
+export function moveOutRoutes(app: App, x: Ctx, dataDir: string, version: string, takeIn: ReturnType<typeof moveInRoute>) {
   const { requireSuper, body, audit, get, run } = x;
   const outs = new MoveOuts(dataDir);
   const throttle = new Throttle(5, 15 * 60_000);
+  /** That it is the 슈퍼관리자 who asks, by their password: what they do here takes all of the server. */
+  const isMe = async (c: Context<Env>, password: string) => {
+    const me = c.get('user');
+    const key = `move ${me.id}`;
+    if (throttle.blocked(key)) throw fail(429, '비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 시도해 주세요.');
+    const { password_hash } = get<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = ?', me.id)!;
+    if (!(await verifyPassword(password, password_hash))) {
+      throttle.fail(key);
+      throw fail(400, '내 비밀번호가 맞지 않습니다.');
+    }
+    throttle.clear(key);
+  };
+
+  /**
+   * All of another server in place of this one's, which is backed up first, as the next start puts it in place. Who
+   * is logged in here then logs in with the accounts of the file.
+   */
+  app.post('/api/move/in/replace', async (c) => {
+    requireSuper(c);
+    await isMe(c, said(c, 'x-mira-password'));
+    const me = c.get('user').id;
+    const moved = await takeIn(c);
+    audit(me, 'move-in', null, `${moved.boards} ${moved.cards} ${moved.files}`);
+    return c.json(moved);
+  });
 
   app.post('/api/move/out', async (c) => {
     requireSuper(c);
     const me = c.get('user');
     const p = await body(c, z.object({ password: z.string().max(200), passphrase: z.string().min(8).max(200) }));
-    const key = `move ${me.id}`;
-    if (throttle.blocked(key)) throw fail(429, '비밀번호를 너무 많이 틀렸습니다. 15분 뒤에 다시 시도해 주세요.');
-    const { password_hash } = get<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = ?', me.id)!;
-    if (!(await verifyPassword(p.password, password_hash))) {
-      throttle.fail(key);
-      throw fail(400, '내 비밀번호가 맞지 않습니다.');
-    }
-    throttle.clear(key);
+    await isMe(c, p.password);
     try {
-      const made = await outs.make(dataDir, me.id, p.passphrase, version);
-      audit(me.id, 'move-out', null, `${made.manifest.boards} ${made.manifest.cards} ${made.manifest.files}`);
-      const { kind: _, format: __, ...said } = made.manifest;
-      return c.json({ token: made.token, name: made.name, size: made.size, ...said });
+      outs.start(dataDir, me.id, p.passphrase, version, (m) => audit(me.id, 'move-out', null, `${m.boards} ${m.cards} ${m.files}`));
     } catch (e) {
       if (e instanceof MoveError) throw fail(409, e.message);
       throw e;
     }
+    return c.json(outs.state(me.id), 202);
+  });
+
+  app.get('/api/move/out', (c) => {
+    requireSuper(c);
+    return c.json(outs.state(c.get('user').id));
   });
 
   /** A plain link, so that the browser downloads it as it does any file, however large. */

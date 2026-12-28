@@ -36,6 +36,10 @@ const CUT = '파일이 끝까지 오지 않았습니다. 다시 내려받아 주
 const NOT_MOVE = 'Mira Task 이사용 파일이 아닙니다. 기존 서버의 관리 → 백업과 이사 → 다른 서버로 이사에서 만든 파일을 올려 주세요.';
 const NEWER = '더 새 버전의 Mira Task에서 만든 파일입니다. 이 서버를 먼저 최신 버전으로 올려 주세요.';
 const MAKING = '이사용 파일을 만드는 중입니다. 잠시 뒤에 다시 시도해 주세요.';
+const NOT_MADE = '이사용 파일을 만들지 못했습니다. 다시 시도하고, 그래도 안 되면 서버 기록을 확인해 주세요.';
+
+/** A file being made, or made, for the one who asked, as the page asks after it. */
+export type MoveOutState = { making: boolean; made: (Omit<MoveManifest, 'kind' | 'format'> & { token: string; name: string; size: number }) | null; failed: string | null };
 const WAITING = '가져온 자료가 이미 서버를 다시 시작하기를 기다리고 있습니다.';
 
 export interface MoveManifest {
@@ -417,6 +421,37 @@ export class MoveOuts {
     } finally {
       this.#busy = false;
     }
+  }
+
+  /**
+   * Makes one in the background, as a large server takes longer than a proxy in front of it waits for an answer: the
+   * page asks after it with `state`. `done` is told of one that was made.
+   */
+  #states = new Map<number, MoveOutState>();
+  start(dataDir: string, userId: number, passphrase: string, version: string, done: (m: MoveManifest) => void, cost?: Cost) {
+    if (this.#busy) throw new MoveError(MAKING);
+    const state: MoveOutState = { making: true, made: null, failed: null };
+    this.#states.set(userId, state);
+    const making = this.make(dataDir, userId, passphrase, version, cost).then(
+      ({ token, name, size, manifest }) => {
+        const { kind: _, format: __, ...shown } = manifest;
+        Object.assign(state, { making: false, made: { ...shown, token, name, size } });
+        done(manifest);
+      },
+      (e: unknown) => {
+        console.error('move-out failed:', e);
+        Object.assign(state, { making: false, failed: e instanceof MoveError ? e.message : NOT_MADE });
+      },
+    );
+    return making;
+  }
+
+  /** How the one of `userId` is coming along; a made one only while it can still be downloaded. */
+  state(userId: number): MoveOutState {
+    const state = this.#states.get(userId);
+    if (!state) return { making: false, made: null, failed: null };
+    if (state.made && !this.get(state.made.token, userId)) this.#states.delete(userId);
+    return this.#states.get(userId) ?? { making: false, made: null, failed: null };
   }
 
   /** The file behind `token`, for the one who made it. */

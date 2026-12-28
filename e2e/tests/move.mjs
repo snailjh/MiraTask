@@ -45,13 +45,14 @@ try {
     const dialog = A.getByRole('dialog', { name: '관리', exact: true });
     await dialog.getByRole('tab', { name: '백업과 이사', exact: true }).click();
     await dialog.getByRole('heading', { name: '다른 서버로 이사' }).scrollIntoViewIfNeeded();
-    await dialog.getByLabel('내 비밀번호').fill(root.password);
-    await dialog.locator('input[name=passphrase]').fill(PASS);
-    await dialog.locator('input[name=again]').fill('다른 암호 1234');
-    await dialog.getByRole('button', { name: '이사용 파일 만들기' }).click();
+    const out = dialog.locator('form.move-form').filter({ has: A.locator('input[name=again]') });
+    await out.getByLabel('내 비밀번호').fill(root.password);
+    await out.locator('input[name=passphrase]').fill(PASS);
+    await out.locator('input[name=again]').fill('다른 암호 1234');
+    await out.getByRole('button', { name: '이사용 파일 만들기' }).click();
     await dialog.getByText('두 파일 암호가 서로 다릅니다.').waitFor();
-    await dialog.locator('input[name=again]').fill(PASS);
-    await dialog.getByRole('button', { name: '이사용 파일 만들기' }).click();
+    await out.locator('input[name=again]').fill(PASS);
+    await out.getByRole('button', { name: '이사용 파일 만들기' }).click();
     await dialog.getByText('이사용 파일을 만들었습니다.').waitFor();
     await dialog.getByText(/계정 1개, 보드 \d+개, 카드 1개, 첨부파일과 사진 1개/).waitFor();
     await A.screenshot({ path: 'move-out.png' });
@@ -102,6 +103,27 @@ try {
     await B.screenshot({ path: 'move-notice.png' });
     await notice.getByRole('button', { name: '모두 확인했습니다' }).click();
     await notice.waitFor({ state: 'detached' });
+  });
+
+  await step('쓰고 있는 서버 관리 → 백업과 이사: 다른 서버에서 가져오기, 비밀번호와 확인을 거쳐 바꾸고 로그인 화면으로', async () => {
+    const dialog = B.getByRole('dialog', { name: '관리', exact: true });
+    await dialog.getByRole('heading', { name: '다른 서버에서 가져오기' }).scrollIntoViewIfNeeded();
+    const form = dialog.locator('form.move-form').filter({ has: B.locator('input[type=file]') });
+    await form.locator('input[type=file]').setInputFiles(file);
+    await form.locator('input[name=passphrase]').fill(PASS);
+    await form.locator('input[name=password]').fill('틀린 비밀번호');
+    const go = form.getByRole('button', { name: '가져와서 바꾸기' });
+    assert.ok(await go.isDisabled(), '확인 전에는 누를 수 없음');
+    await form.getByLabel('이 서버의 보드, 카드, 계정과 모든 기록이 파일의 것으로 바뀝니다').check();
+    await go.click();
+    await form.getByText('내 비밀번호가 맞지 않습니다.').waitFor();
+    await form.locator('input[name=password]').fill(root.password);
+    await go.click();
+    await dialog.getByText('이사용 파일을 확인했습니다.').waitFor();
+    await B.screenshot({ path: 'move-in-admin.png' });
+    // Started again with the file's accounts, in which this login is not: the login page.
+    await B.locator('input[name=email]').waitFor({ timeout: 30000 });
+    assert.equal((log.match(/다른 서버에서 가져왔습니다/g) ?? []).length, 2);
   });
 } finally {
   await b.close();

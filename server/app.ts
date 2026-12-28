@@ -124,7 +124,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
 
   const limit = bodyLimit({ maxSize: 1024 * 1024, onError: () => { throw fail(400, '내용이 너무 깁니다.'); } });
   // Uploads have a limit of their own.
-  app.use('/api/*', (c, next) => (/^\/api\/(cards|imports)\/\d+\/files$|^\/api\/move\/in$/.test(c.req.path) ? next() : limit(c, next)));
+  app.use('/api/*', (c, next) => (/^\/api\/(cards|imports)\/\d+\/files$|^\/api\/move\/in(?:\/replace)?$/.test(c.req.path) ? next() : limit(c, next)));
 
   // Browsers only let our own pages set a custom header, which blocks cross-site request forgery. Another program uses
   // an API token, which browsers never send by themselves.
@@ -166,7 +166,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
     if (problem) setAi(false, null);
     else if (!embeds) searchOff();
   });
-  moveInRoute(app, x, dirname(filesDir), VERSION, onMoveIn);
+  const takeIn = moveInRoute(app, x, dirname(filesDir), VERSION, onMoveIn);
   // In this order: what comes after accountRoutes needs a login.
   // The mail of .env, unless the 슈퍼관리자 gives an account of their own in the page.
   const mails = new MailSwitch(db, mail, new SecretBox(dirname(filesDir)), makeMailer);
@@ -234,7 +234,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   groupRoutes(app, x);
   tutorialRoutes(app, x);
   adminRoutes(app, x);
-  moveOutRoutes(app, x, dirname(filesDir), VERSION);
+  moveOutRoutes(app, x, dirname(filesDir), VERSION, takeIn);
   announcementRoutes(app, x);
   holidayRoutes(app, x);
   linkRoutes(app, x);

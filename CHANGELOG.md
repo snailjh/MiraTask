@@ -5,6 +5,14 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-28
+
+- A server already in use takes in a move file under Administration → Backup and moving → Bring in from another
+  server, for the super administrator with the file's passphrase and their own password. The data that was there is
+  backed up first. Before, only a new server took one in, on its first page.
+- The move file is made in the background and the page asks after it, so a proxy in front of the server no longer cuts
+  off a large one and shows an error, and the window can be closed meanwhile.
+
 ## [0.2.3] - 2026-12-28
 
 - `install-docker.sh` finds the login helper of a Docker Desktop installed since the terminal was opened, instead of
