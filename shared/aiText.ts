@@ -99,6 +99,9 @@ export const SELF_RULE = `- '${SELF}'로 적힌 말은 당신(AI)이 전에 쓴 
  * Said in every prompt that carries a conversation, or an answer given before: a small model reads what was said then
  * as if it were still so, and does not follow what changed in between. Where a card is, on the board, comes first.
  */
+/** Said with the question to a board when it names a period (see periodPart in server/chat.ts): the list above is the answer, and no days are to be counted again. */
+export const PERIOD_RULE = "질문이 기간 안의 카드를 묻는다면 '# 질문의 기간'에 미리 고른 카드와 개수를 그대로 답하세요. 날짜를 다시 계산하지 말고, 그 목록에 없는 카드는 더하지 마세요. 목록이 '없음'이면 그 기간에 그런 카드가 없다고 답하세요.";
+
 export const NOW_RULE = `- 카드가 할 일, 진행 중, 완료 중 어디에 있는지는 지금 주어진 카드의 상태가 사실입니다. '지금까지의 대화'에서 한 답과 다르면 그 사이에 바뀐 것이니, 카드의 상태를 따르세요. 완료된 카드는 남은 일로 세지 마세요.
 - 대화, 댓글, 카드에 적힌 시각은 그 일이 있었던 때입니다. 당신의 앞선 답보다 나중에 달린 댓글이나 바뀐 카드가 있으면 앞선 답을 되풀이하지 말고 그것을 근거로 답하세요. 앞선 답과 달라졌으면 그 사이에 무엇이 생겼는지 밝히세요.`;
 

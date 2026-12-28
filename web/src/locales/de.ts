@@ -2212,5 +2212,6 @@ export default {
  "이미 쓰고 있는 서버에는 관리 → 이사의 다른 서버에서 가져오기로 가져와 주세요.": "Auf einem Server, der schon genutzt wird, übernehmen Sie sie unter Verwaltung → Umzug → Von einem anderen Server übernehmen.",
  "이사": "Umzug",
  "다른 Mira Task 서버의 자료를 통째로 옮겨 오려면 이사 탭에서 이사용 파일을 가져오세요.": "Um alle Daten eines anderen Mira-Task-Servers zu übernehmen, laden Sie dessen Umzugsdatei im Tab Umzug.",
- "이사 탭 열기": "Tab Umzug öffnen"
+ "이사 탭 열기": "Tab Umzug öffnen",
+ "Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.": "Unter Windows wird nicht über die Schaltfläche aktualisiert. Führen Sie die Befehle unten in PowerShell im Installationsordner aus: Es wird zuerst gesichert und dann die neue Version gestartet."
 } as Record<string, string>;

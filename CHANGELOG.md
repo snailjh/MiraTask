@@ -5,6 +5,16 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-28
+
+- Windows has install scripts of its own for PowerShell 5.1 and later: `install-docker.ps1` with Docker Desktop and
+  `install.ps1` with Node.js, which a Scheduled Task keeps running. The bash scripts did not run in PowerShell, and the
+  README's `git clone … && cd` failed there. On Windows the Update screen shows the commands for PowerShell.
+- Asking a board about a period, such as last week, this week, yesterday, the last 7 days or this month, works out
+  the days and picks out the cards done, due, started or changed in them, of the person asked about. The model then
+  only words the answer: a small one counted days badly, and said there was nothing. Card lines also say how long ago
+  a card was started or done.
+
 ## [0.2.5] - 2026-12-28
 
 - `install-docker.sh` asks for a folder outside Docker that gets a copy of every daily backup (`mira-backups` next to

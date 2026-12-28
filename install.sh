@@ -68,8 +68,8 @@ case "$OS" in
     else
       UNIT="$HOME/.config/systemd/user/$NAME.service"; SCTL=(systemctl --user)
     fi ;;
-  *) die "$(t "이 스크립트는 macOS와 Linux용입니다. Windows에서는 Docker(install-docker.sh)나 WSL을 쓰거나, npm install, npm run build, npm start로 실행하세요." \
-    "This script is for macOS and Linux. On Windows use Docker (install-docker.sh) or WSL, or run npm install, npm run build and npm start.")" ;;
+  *) die "$(t "이 스크립트는 macOS와 Linux용입니다. Windows에서는 PowerShell에서 install.ps1(Node.js)이나 install-docker.ps1(Docker)을 쓰세요: powershell -ExecutionPolicy Bypass -File .\\install.ps1" \
+    "This script is for macOS and Linux. On Windows use install.ps1 (Node.js) or install-docker.ps1 (Docker) in PowerShell: powershell -ExecutionPolicy Bypass -File .\\install.ps1")" ;;
 esac
 
 remove_service() {

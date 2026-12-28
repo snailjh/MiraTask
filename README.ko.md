@@ -16,6 +16,17 @@ git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
 ./install.sh            # 또는 Node.js 24 이상으로, 서비스로 등록
 ```
 
+Windows에서는 PowerShell에서 명령을 한 줄씩 실행합니다. Windows에 들어 있는 PowerShell 5.1에는 `&&`가 없습니다. 스크립트 실행이 막혀 있어도 `-ExecutionPolicy Bypass`를 붙이면 그 한 번만 실행됩니다.
+
+```powershell
+git clone https://github.com/snailjh/MiraTask.git
+cd MiraTask
+powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # Docker Desktop으로
+powershell -ExecutionPolicy Bypass -File .\install.ps1          # 또는 Node.js 24 이상으로, 계속 켜 두기
+```
+
+`install-docker.ps1`과 `install.ps1`은 두 `.sh` 스크립트와 같은 일을 합니다. 옵션은 `-y`, `--help` 대신 `-Yes`, `-Help`처럼 씁니다.
+
 스크립트의 안내는 컴퓨터 언어가 한국어면 한글로, 그 밖에는 영어로 나옵니다. `MIRA_LANG=ko`나 `MIRA_LANG=en`으로 고를 수 있습니다.
 
 ### Docker
@@ -27,7 +38,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.5`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.6`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -42,7 +53,11 @@ AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거�
 - 포트와, 다른 컴퓨터에서 바로 접속하게 할지를 묻습니다.
 - `-y`는 기본값으로 진행하고, `--no-service`는 빌드만 하며, `--uninstall`은 서비스만 지우고 데이터는 남깁니다.
 - 설정은 이 폴더의 `.env`, 데이터는 `./data`, 로그는 `./logs`에 있습니다(Linux는 `journalctl`).
-- Windows에서는 Docker나 WSL을 쓰세요.
+- Windows에서는 `.\install.ps1`이 같은 일을 작업 스케줄러로 합니다. 로그인하면 켜지는 작업이 `scripts\run-windows.ps1`을 실행하고, 이것이 서버가 멈출 때마다 다시 켜며 `logs\server.log`에 로그를 남깁니다.
+  - 실행 중인 프로그램의 파일은 Windows가 잠가 두므로, 패키지를 설치하는 동안 서버를 잠시 끕니다.
+  - `-NoService`는 빌드만 하고, `-Uninstall`은 작업을 지우고 서버를 끄며 데이터는 남깁니다.
+  - Windows에서는 **업데이트** 버튼을 쓰지 않습니다. `git pull` 뒤 `.\install.ps1`을 다시 실행합니다.
+  - 다른 컴퓨터에서 접속이 안 되면 Windows 방화벽에서 그 포트를 허용하세요.
 
 직접 하려면:
 
@@ -514,6 +529,8 @@ git pull && ./install.sh                        # 스크립트로 설치한 Node
 docker compose pull && docker compose up -d     # 배포된 이미지로 직접 실행하는 Docker
 git pull && npm ci && npm run build             # 직접 실행하는 Node: 그 뒤 서버를 다시 시작
 ```
+
+Windows에서는 PowerShell에서 `git pull`을 한 뒤 `.\install-docker.ps1`이나 `.\install.ps1`을 다시 실행합니다. 관리 → 업데이트 화면도 PowerShell 명령으로 알려 줍니다.
 
 되돌리려면 서버를 멈추고 이전 버전으로 켠 뒤, 업그레이드 전 백업을 복원합니다. `http://<서버>:4000/api/health`는 서버가 응답하는지와 버전을 알려 주며, Docker가 컨테이너 상태를 볼 때 씁니다.
 

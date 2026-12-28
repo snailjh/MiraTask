@@ -2212,5 +2212,6 @@ export default {
  "이미 쓰고 있는 서버에는 관리 → 이사의 다른 서버에서 가져오기로 가져와 주세요.": "On a server already in use, bring it in under Administration → Moving → Bring in from another server.",
  "이사": "Moving",
  "다른 Mira Task 서버의 자료를 통째로 옮겨 오려면 이사 탭에서 이사용 파일을 가져오세요.": "To bring over all the data of another Mira Task server, take in its move file on the Moving tab.",
- "이사 탭 열기": "Open the Moving tab"
+ "이사 탭 열기": "Open the Moving tab",
+ "Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.": "On Windows this is not updated by the button. Run the commands below in PowerShell in the folder it was installed in: it backs up first and starts the new version."
 } as Record<string, string>;

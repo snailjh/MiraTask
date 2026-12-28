@@ -1,6 +1,6 @@
-import { deadlineIndex, ASKER, cardLine, cardList, cardSays, commentLine, cut, opening as openingOf, dueText, firstThatFit, flat, glanceOf, lastThatFit, linesThatFit, NOW_RULE, roomAfter, SELF, SELF_RULE, momentText, share, stageText, talkLine, type Turn } from '../shared/aiText.ts';
+import { deadlineIndex, ASKER, PERIOD_RULE, cardLine, cardList, cardSays, commentLine, cut, opening as openingOf, dueText, firstThatFit, flat, glanceOf, lastThatFit, linesThatFit, NOW_RULE, roomAfter, SELF, SELF_RULE, momentText, share, stageText, talkLine, type Turn } from '../shared/aiText.ts';
 import { daysUntil, formatDay } from '../shared/format.ts';
-import { localDay } from '../shared/dates.ts';
+import { daysFrom, localDay, type Period, periodOf } from '../shared/dates.ts';
 import type { Guide, User } from '../shared/types.ts';
 import { type Seen, type SeenBoard, seeBoard, textsOf, type Texts } from './aiData.ts';
 import type { AsUser } from './summaries.ts';
@@ -118,9 +118,10 @@ function lineOf(seen: SeenBoard) {
       people.assignee(c.assigneeId),
       cardSays.step(c),
       parent && cardSays.subtaskOf(parent),
-      c.startDate && stage(c) !== 'todo' && cardSays.started(c.startDate),
+      // How long ago, too: a small model counts days badly.
+      c.startDate && stage(c) !== 'todo' && `${cardSays.started(c.startDate)}, ${daysFrom(c.startDate)}`,
       dueText(c.dueDate, isDone),
-      c.doneDate && isDone && cardSays.finished(c.doneDate),
+      c.doneDate && isDone && `${cardSays.finished(c.doneDate)}, ${daysFrom(c.doneDate)}`,
       cardSays.priority(c),
       cardSays.labels(labels as string[]),
       cardSays.checklist(c),
@@ -195,6 +196,53 @@ export function filteredCards(question: string, open: Seen[], scope: Seen[], use
   if (!result.length) return '조건에 맞는 카드가 없습니다.';
   return /번호|몇번/.test(q) ? result.map((c) => '#' + c.number).join(', ')
     : result.map((c) => '- #' + c.number + ' ' + flat(c.title)).join('\n');
+}
+
+/** Which of a card's days a question about a period asks of: 지난주에 끝낸, 이번 주 마감, 어제 바뀐. */
+const ASKS = [
+  { kind: 'done', words: /완료|끝(?!내야|나야|낼)|마친|마쳤|마무리|처리(?!할|해야)|해결|닫|한일|했/, said: '완료한 카드' },
+  { kind: 'due', words: /마감|기한|종료일|까지해야|끝내야|끝나야|예정/, said: '마감인 미완료 카드' },
+  { kind: 'start', words: /시작|착수/, said: '시작한 카드' },
+  { kind: 'changed', words: /바뀐|바꾼|변경|수정|업데이트|움직|고친|손댄/, said: '바뀐 카드' },
+] as const;
+type Asks = (typeof ASKS)[number];
+/** At most so many cards of a period are listed, the latest first. */
+const IN_PERIOD = 40;
+/** That the question is about the cards of whoever asks: 내가, 제가, 나의. Not 내일 nor 제일. */
+const MINE = /내가|제가|나의|저의|내(?:카드|담당|꺼|거|것)|제(?:카드|담당)|나한테|저한테/;
+
+/**
+ * The cards of the period that a question names, picked out here: a small model reckons days and weeks badly, and
+ * then says that there is nothing. By the days that the question asks of, of the one whose cards it asks about.
+ */
+export function periodPart(question: string, cards: Seen[], stage: SeenBoard['stage'], users: User[], me: User, period: Period | null = periodOf(question)) {
+  if (!period) return null;
+  const q = question.replace(/\s+/g, '');
+  const asks: readonly Asks[] = ASKS.filter((a) => a.words.test(q)).length ? ASKS.filter((a) => a.words.test(q)) : ASKS.slice(0, 2);
+  const named = users.filter((u) => !u.isAgent && u.name.trim() && q.includes(u.name.replace(/\s+/g, '')));
+  const whose = named.length === 1 ? named[0] : MINE.test(q) ? me : null;
+  const within = (day: string | null) => !!day && day >= period.from && day <= period.to;
+  const dayOf = (c: Seen, kind: Asks['kind']) =>
+    kind === 'done' ? (stage(c) === 'done' ? c.doneDate : null)
+    : kind === 'due' ? (stage(c) !== 'done' ? c.dueDate : null)
+    : kind === 'start' ? c.startDate
+    : c.updatedAt ? localDay(new Date(c.updatedAt)) : null;
+  const nameOf = (u: User) => (u.id === me.id ? `묻는 사람(${u.name})` : `${u.name}님`);
+  const range = period.from === period.to ? `${formatDay(period.from)}입니다` : `${formatDay(period.from)}부터 ${formatDay(period.to)}까지입니다`;
+  const lines = [`# 질문의 기간 (미리 계산함)`, `질문의 '${period.said}'는 ${range}. 오늘은 ${formatDay(localDay())}입니다.`];
+  for (const a of asks) {
+    const found = cards.filter((c) => within(dayOf(c, a.kind)) && (!whose || c.assigneeId === whose.id))
+      .toSorted((x, y) => (dayOf(y, a.kind) ?? '').localeCompare(dayOf(x, a.kind) ?? '') || x.number - y.number);
+    const of = whose ? ` 중 ${nameOf(whose)}이 담당인 카드` : '';
+    lines.push(`이 기간에 ${a.said}${of}: ${found.length ? `${found.length}개${found.length > IN_PERIOD ? ` (최근 ${IN_PERIOD}개만 적음)` : ''}` : '없음'}`);
+    for (const c of found.slice(0, IN_PERIOD)) {
+      const day = dayOf(c, a.kind)!;
+      const what = { done: '완료', due: '마감', start: '시작', changed: '최근 변경' }[a.kind];
+      const who = whose ? '' : ` · ${c.assigneeId === null ? '담당자 없음' : `담당 ${users.find((u) => u.id === c.assigneeId)?.name ?? '알 수 없음'}`}`;
+      lines.push(`- ${cardSays.name(c)}${c.from ? ` (${c.from.boardName} 보드)` : ''} · ${what} ${formatDay(day)}, ${daysFrom(day)}${who}`);
+    }
+  }
+  return lines.join('\n');
 }
 
 /** What the AI is told to answer a question about one board: its cards in short, and those that the question is about in full. Null when the user may not see it. */
@@ -283,9 +331,10 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   const statusRule = /상태|칼럼|컬럼|닫혔|완료 처리/.test(question)
     ? '첫 문장에 카드의 현재 상태(시작 전, 진행 중, 완료)를 명시하세요. 조치 여부는 관련 카드의 최신 댓글까지 확인하고 댓글 작성자가 보고한 내용을 근거로 답하세요.' : '';
   const statistics = ['# 미리 계산한 통계', totals, index && '미완료 카드의 담당자별 마감 현황', index].filter(Boolean).join('\n');
-  const ask = [talk, statusRule, '# 질문', question].filter(Boolean).join('\n');
+  const inPeriod = periodPart(question, cards, stage, seen.users, me);
+  const ask = [talk, statusRule, inPeriod && PERIOD_RULE, '# 질문', question].filter(Boolean).join('\n');
   const glance = glanceOf(toDo);
-  const parts = share(roomAfter(system, opening(me), glance, statistics, ask), [
+  const parts = share(roomAfter(system, opening(me), glance, statistics, inPeriod ?? '', ask), [
     [1, (size) => guideOf(guide, size)],
     [3, (size) => cardList('카드 목록', toDo.map(line), done.map(line), size)],
     [3, (size) => {
@@ -296,7 +345,7 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   ]);
   const [guidePart, ...rest] = parts;
   const body = statusRule ? [statistics, ...rest] : [...rest, statistics];
-  const prompt = [opening(me), guidePart, glance, ...body, ask].filter(Boolean).join('\n\n');
+  const prompt = [opening(me), guidePart, glance, ...body, inPeriod, ask].filter(Boolean).join('\n\n');
   return { system, prompt };
 }
 

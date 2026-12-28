@@ -149,4 +149,10 @@ test('where the button cannot update, it says how it is done', async () => {
   assert.equal((await changed.call('POST', '/update')).status, 409);
   const loose = await setup({ supervised: false });
   assert.equal(((await loose.call('GET', '/update')).data as UpdateStatus).reason, 'service');
+  // On Windows, by install.ps1 again, with the commands of PowerShell; and so for Docker there, as install-docker.ps1 says.
+  const windows = (await (await setup({ windows: true })).call('GET', '/update')).data as UpdateStatus;
+  assert.deepEqual([windows.how, windows.reason, windows.shell], ['manual', 'windows', 'powershell']);
+  assert.equal((((await docker.call('GET', '/update')).data) as UpdateStatus).shell, 'sh');
+  const dockerOnWindows = (await (await setup({ install: 'docker', shell: 'powershell' })).call('GET', '/update')).data as UpdateStatus;
+  assert.deepEqual([dockerOnWindows.how, dockerOnWindows.shell], ['docker', 'powershell']);
 });

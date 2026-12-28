@@ -675,8 +675,10 @@ export interface UpdateStatus {
   failed: boolean;
   /** By the button; by install-docker.sh again; or by hand, as `reason` says why. */
   how: 'button' | 'docker' | 'manual';
-  /** Not a git clone, cloned from another repository, files changed in the folder, or not run as a service. */
-  reason: 'git' | 'remote' | 'changed' | 'service' | null;
+  /** Not a git clone, cloned from another repository, files changed in the folder, not run as a service, or Windows. */
+  reason: 'git' | 'remote' | 'changed' | 'service' | 'windows' | null;
+  /** Whose commands to show: PowerShell's on Windows. */
+  shell: 'sh' | 'powershell';
   /** Under way, or stopped by `error`, which is what the program said. */
   applying: { version: string; step: UpdateStep; startedAt: string; error: string | null } | null;
 }

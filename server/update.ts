@@ -26,6 +26,10 @@ export interface UpdaterOptions {
   install?: string;
   /** Whether a service manager starts the server again when it stops. */
   supervised?: boolean;
+  /** Windows, where a server runs by install.ps1's Scheduled Task and is not updated by the button. */
+  windows?: boolean;
+  /** Whose commands the page shows: PowerShell's on Windows, also for a Docker install made by install-docker.ps1. */
+  shell?: 'sh' | 'powershell';
   fetch?: typeof fetch;
   run?: Runner;
   /** Stops the server, for the service manager to start the new version. */
@@ -98,6 +102,7 @@ export class Updater {
     if (this.way) return this.way;
     const found = await (async (): Promise<Pick<UpdateStatus, 'how' | 'reason'>> => {
       if (this.o.install === 'docker') return { how: 'docker', reason: null };
+      if (this.o.windows) return { how: 'manual', reason: 'windows' };
       if (!existsSync(join(this.appDir, '.git'))) return { how: 'manual', reason: 'git' };
       const remote = await this.run('git', ['remote', 'get-url', 'origin']).catch(() => '');
       if (repoOf(remote) !== repoOf(this.repo)) return { how: 'manual', reason: 'remote' };
@@ -125,6 +130,7 @@ export class Updater {
       checkedAt: this.checkedAt,
       failed: this.failed,
       ...way,
+      shell: this.o.shell ?? (this.o.windows ? 'powershell' : 'sh'),
       applying: this.applying,
     };
   }
@@ -200,12 +206,15 @@ export function updaterFromEnv(dataDir: string, version: string, restart: () => 
     install: process.env.MIRA_INSTALL,
     // launchd names the job it runs; systemd gives each start an id.
     supervised: !!(process.env.XPC_SERVICE_NAME && process.env.XPC_SERVICE_NAME !== '0') || !!process.env.INVOCATION_ID,
+    windows: process.platform === 'win32',
+    // install-docker.ps1 writes it to .env, which reaches the container: there the host is not to be seen.
+    shell: process.env.MIRA_SHELL === 'powershell' || process.platform === 'win32' ? 'powershell' : 'sh',
     restart,
   });
 }
 
 export function updateRoutes(app: App, x: Ctx, updater: Updater | undefined) {
-  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, applying: null });
+  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null });
   app.get('/api/update', async (c) => {
     x.requireSuper(c);
     return c.json(updater ? await updater.status() : off());

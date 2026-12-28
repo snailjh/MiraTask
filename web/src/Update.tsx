@@ -13,7 +13,13 @@ const BY_HAND = messages({
   remote: '이 서버는 다른 저장소에서 받은 코드로 돕니다. 그 저장소에서 하는 방법으로 업데이트하세요.',
   changed: '이 폴더에 고친 파일이 있어 버튼으로 업데이트하지 않습니다. 고친 것을 정리한 뒤 설치한 폴더에서 아래 명령을 실행하세요.',
   service: '서비스로 돌고 있지 않아 새 버전으로 다시 시작할 수 없습니다. 설치한 폴더에서 아래 명령을 실행하면 서비스로 등록되고, 다음부터는 버튼으로 업데이트합니다.',
+  windows: 'Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.',
 });
+/** What to run in the folder it was installed in, by the shell of the computer. */
+const COMMANDS = {
+  docker: { sh: './install-docker.sh', powershell: 'powershell -ExecutionPolicy Bypass -File .\\install-docker.ps1' },
+  manual: { sh: 'git pull && ./install.sh', powershell: 'git pull\npowershell -ExecutionPolicy Bypass -File .\\install.ps1' },
+};
 
 /** The notes of a release as CHANGELOG.md writes them: items of a list, wrapped by hand, headings, and `code`. */
 function Notes({ text }: { text: string }) {
@@ -92,11 +98,11 @@ export function UpdatePanel() {
       </>}
       {data.how === 'docker' && <>
         <p>{tr("Docker로 설치한 서버는 설치한 폴더에서 아래 명령으로 업데이트합니다. 저장소 폴더에서 빌드했다면 먼저 git pull을 합니다.")}</p>
-        <pre className="update-command">./install-docker.sh</pre>
+        <pre className="update-command">{COMMANDS.docker[data.shell ?? 'sh']}</pre>
       </>}
       {data.how === 'manual' && <>
         <p>{data.reason ? BY_HAND[data.reason] : ''}</p>
-        {data.reason !== 'remote' && <pre className="update-command">git pull && ./install.sh</pre>}
+        {data.reason !== 'remote' && <pre className="update-command">{COMMANDS.manual[data.shell ?? 'sh']}</pre>}
       </>}
     </> : <p role="status" className="update-latest">{tr("최신 버전입니다.")}</p>)}
   </>;

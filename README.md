@@ -77,6 +77,19 @@ git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
 ./install.sh            # or with Node.js 24 or later, as a service
 ```
 
+On Windows, in PowerShell, one command to a line (Windows PowerShell 5.1 has no `&&`). `-ExecutionPolicy Bypass`
+lets the script run where running scripts is turned off, for this one run only:
+
+```powershell
+git clone https://github.com/snailjh/MiraTask.git
+cd MiraTask
+powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # with Docker Desktop
+powershell -ExecutionPolicy Bypass -File .\install.ps1          # or with Node.js 24 or later, kept running
+```
+
+`install-docker.ps1` and `install.ps1` do what the two `.sh` scripts do and take `-Yes`, `-Help` and the like
+instead of `-y` and `--help`.
+
 The scripts speak Korean on a computer set to Korean and English elsewhere; `MIRA_LANG=en` or `MIRA_LANG=ko` chooses.
 
 ### Docker
@@ -105,7 +118,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.5` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.6` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -122,8 +135,16 @@ the folder at `/backup` in the container, then checks that the container can wri
 starts the server with the computer and again if it stops: launchd on macOS, systemd on Linux (a user service, or a
 system one run as the folder's owner when run as root). It asks for the port and whether other computers may connect
 directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
-Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`). On Windows,
-use Docker or WSL. By hand:
+Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`).
+
+On Windows, `.\install.ps1` does the same with Task Scheduler: a task that starts at logon runs
+`scripts\run-windows.ps1`, which starts the server again whenever it stops and writes `logs\server.log`. The server
+stops while the packages are installed, as Windows keeps the files of a running program locked. `-NoService` only
+builds, and `-Uninstall` removes the task, stops the server and keeps the data. The **Update** button is not used on
+Windows: `git pull` and run `.\install.ps1` again. If other computers cannot connect, allow the port in Windows
+Firewall.
+
+By hand:
 
 ```sh
 npm ci
@@ -244,8 +265,9 @@ lets the service start the new version; if a step fails, the code that runs is p
 Docker, or a folder that is not such a clone, the same screen gives the command to run instead.
 `UPDATE_CHECK=off` asks nothing of GitHub.
 
-Installed with a script, `git pull` and run it again: `./install-docker.sh` or `./install.sh`. It makes a backup
-before the new version starts.
+Installed with a script, `git pull` and run it again: `./install-docker.sh` or `./install.sh`, and on Windows
+`.\install-docker.ps1` or `.\install.ps1`. It makes a backup before the new version starts. On Windows the Update
+screen shows the commands for PowerShell.
 
 With Docker and the released image:
 
