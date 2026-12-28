@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-// Moving the whole server: the 슈퍼관리자 makes a locked file under 관리 → 백업, and a new server takes it in on its
+// Moving the whole server: the 슈퍼관리자 makes a locked file under 관리 → 이사, and a new server takes it in on its
 // first page, starts again, and the old accounts log in to the old boards and files.
 const base = 'http://localhost:4555', next = 'http://localhost:4556', H = { 'x-mira': '1' };
 const root = { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' };
@@ -32,7 +32,7 @@ for (let i = 0; i < 50 && !(await fetch(next + '/api/me').then((r) => r.ok, () =
 const file = join(work, 'move.mira');
 let boardId, cardNumber;
 try {
-  await step('기존 서버: 보드, 카드, 첨부파일을 만든 뒤 관리 → 백업에서 이사용 파일 만들기', async () => {
+  await step('기존 서버: 보드, 카드, 첨부파일을 만든 뒤 관리 → 이사에서 이사용 파일 만들기', async () => {
     await api(A, 'POST', '/setup', root);
     boardId = (await api(A, 'POST', '/boards', { name: '이사 가는 보드', isPublic: true })).id;
     const detail = await api(A, 'GET', `/boards/${boardId}`);
@@ -43,7 +43,7 @@ try {
     await A.goto(base);
     await A.locator('.topbar').getByRole('button', { name: '관리', exact: true }).click();
     const dialog = A.getByRole('dialog', { name: '관리', exact: true });
-    await dialog.getByRole('tab', { name: '백업과 이사', exact: true }).click();
+    await dialog.getByRole('tab', { name: '이사', exact: true }).click();
     await dialog.getByRole('heading', { name: '다른 서버로 이사' }).scrollIntoViewIfNeeded();
     const out = dialog.locator('form.move-form').filter({ has: A.locator('input[name=again]') });
     await out.getByLabel('내 비밀번호').fill(root.password);
@@ -92,11 +92,11 @@ try {
     assert.match(log, /다른 서버에서 가져왔습니다/);
   });
 
-  await step('새 서버 관리 → 백업: 옮겨 온 알림과 확인할 것, 확인하면 사라짐', async () => {
+  await step('새 서버 관리 → 이사: 옮겨 온 알림과 확인할 것, 확인하면 사라짐', async () => {
     await B.keyboard.press('Escape');
     await B.locator('.topbar').getByRole('button', { name: '관리', exact: true }).click();
     const dialog = B.getByRole('dialog', { name: '관리', exact: true });
-    await dialog.getByRole('tab', { name: '백업과 이사', exact: true }).click();
+    await dialog.getByRole('tab', { name: '이사', exact: true }).click();
     const notice = dialog.locator('.move-notice');
     await notice.getByText(/다른 서버에서 옮겨 왔습니다/).waitFor();
     assert.equal(await notice.locator('.move-checklist li').count(), 4);
@@ -105,7 +105,7 @@ try {
     await notice.waitFor({ state: 'detached' });
   });
 
-  await step('쓰고 있는 서버 관리 → 백업과 이사: 다른 서버에서 가져오기, 비밀번호와 확인을 거쳐 바꾸고 로그인 화면으로', async () => {
+  await step('쓰고 있는 서버 관리 → 이사: 다른 서버에서 가져오기, 비밀번호와 확인을 거쳐 바꾸고 로그인 화면으로', async () => {
     const dialog = B.getByRole('dialog', { name: '관리', exact: true });
     await dialog.getByRole('heading', { name: '다른 서버에서 가져오기' }).scrollIntoViewIfNeeded();
     const form = dialog.locator('form.move-form').filter({ has: B.locator('input[type=file]') });

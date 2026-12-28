@@ -5,6 +5,15 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-28
+
+- `install-docker.sh` asks for a folder outside Docker that gets a copy of every daily backup (`mira-backups` next to
+  `compose.yaml` unless another is given), puts it at `/backup` in the container through `compose.override.yaml`, and
+  checks that the container can write there. Before, the backups were only in the volume, which a reset of Docker
+  takes away.
+- Administration lists Backup, Moving and Import as three tabs under Data, in place of one Backup and moving tab. The
+  Import tab points to Moving for bringing in all of another Mira Task server.
+
 ## [0.2.4] - 2026-12-28
 
 - A server already in use takes in a move file under Administration → Backup and moving → Bring in from another

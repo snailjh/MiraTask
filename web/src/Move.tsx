@@ -17,7 +17,7 @@ export function MoveChecklist() {
     <ul className="move-checklist">
       <li>{tr("서버의 .env에 있는 메일(SMTP), 회사 계정 로그인(OIDC), AI 서버 토큰은 파일에 들어 있지 않습니다. 기존 서버의 .env에서 옮겨 적은 뒤 서버를 다시 시작하세요.")}</li>
       <li>{tr("관리 → AI 설정에서 AI 서버 주소가 새 서버에서도 닿는지 확인하세요.")}</li>
-      <li>{tr("관리 → 백업과 이사의 다른 디스크 폴더는 기존 서버의 경로입니다. 새 서버에서 다시 정하세요.")}</li>
+      <li>{tr("관리 → 백업의 다른 디스크 폴더는 기존 서버의 경로입니다. 새 서버에서 다시 정하세요.")}</li>
       <li>{tr("주소(도메인)가 바뀌었다면 OIDC의 돌아올 주소, 캘린더 구독 주소, API를 쓰는 프로그램과 웹훅을 받는 곳도 새 주소로 바꾸세요.")}</li>
     </ul>
   );
@@ -153,7 +153,7 @@ export function MoveIn() {
   if (moved) return <MovedInHere moved={moved} />;
   return (
     <form className="move-form" onSubmit={submit}>
-      <p className="muted">{tr("다른 서버의 관리 → 백업과 이사에서 만든 이사용 파일로 이 서버의 자료를 모두 바꿉니다. 지금 자료는 먼저 백업해 두고, 서버가 다시 시작하면 모두 그 파일의 계정으로 로그인합니다.")}</p>
+      <p className="muted">{tr("다른 서버의 관리 → 이사에서 만든 이사용 파일로 이 서버의 자료를 모두 바꿉니다. 지금 자료는 먼저 백업해 두고, 서버가 다시 시작하면 모두 그 파일의 계정으로 로그인합니다.")}</p>
       <label>{tr("이사용 파일 ")}<input name="file" type="file" accept=".mira" required disabled={sent !== null} />
       </label>
       <label>{tr("파일 암호 ")}<input name="passphrase" type="password" required autoComplete="off" disabled={sent !== null} />

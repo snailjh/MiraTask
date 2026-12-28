@@ -33,7 +33,7 @@ export class MoveError extends Error {}
 const WRONG = '암호가 맞지 않거나 파일이 손상되었습니다.';
 const DAMAGED = '파일이 손상되었습니다. 기존 서버에서 다시 만들어 주세요.';
 const CUT = '파일이 끝까지 오지 않았습니다. 다시 내려받아 주세요.';
-const NOT_MOVE = 'Mira Task 이사용 파일이 아닙니다. 기존 서버의 관리 → 백업과 이사 → 다른 서버로 이사에서 만든 파일을 올려 주세요.';
+const NOT_MOVE = 'Mira Task 이사용 파일이 아닙니다. 기존 서버의 관리 → 이사 → 다른 서버로 이사에서 만든 파일을 올려 주세요.';
 const NEWER = '더 새 버전의 Mira Task에서 만든 파일입니다. 이 서버를 먼저 최신 버전으로 올려 주세요.';
 const MAKING = '이사용 파일을 만드는 중입니다. 잠시 뒤에 다시 시도해 주세요.';
 const NOT_MADE = '이사용 파일을 만들지 못했습니다. 다시 시도하고, 그래도 안 되면 서버 기록을 확인해 주세요.';
@@ -387,7 +387,7 @@ export function settleMoveIn(dataDir: string): { manifest: MoveManifest; before:
   return { manifest, before };
 }
 
-/** Keeps in the database that it came from elsewhere, which the 슈퍼관리자 sees under 관리 → 백업 till they dismiss it. */
+/** Keeps in the database that it came from elsewhere, which the 슈퍼관리자 sees under 관리 → 이사 till they dismiss it. */
 export function noteMoveIn(db: DatabaseSync, m: MoveManifest) {
   const notice: MoveNotice = { at: m.at, movedAt: new Date().toISOString(), version: m.version, users: m.users, boards: m.boards, cards: m.cards, files: m.files, bytes: m.bytes };
   db.prepare("INSERT INTO settings VALUES ('movedIn', ?) ON CONFLICT DO UPDATE SET value = excluded.value").run(JSON.stringify(notice));
@@ -473,7 +473,7 @@ export class MoveOuts {
 const CHECKLIST = [
   '.env의 메일(SMTP_*, MAIL_FROM), 회사 계정 로그인(OIDC_*), AI 서버(LLM_URL, LLM_TOKEN)는 파일에 들어 있지 않습니다. 기존 서버의 .env에서 옮겨 적으세요.',
   '관리 → AI 설정에서 AI 서버 주소가 새 서버에서도 닿는지 확인하세요.',
-  '관리 → 백업과 이사의 다른 디스크 폴더는 기존 서버의 경로입니다. 새 서버에서 다시 정하세요.',
+  '관리 → 백업의 다른 디스크 폴더는 기존 서버의 경로입니다. 새 서버에서 다시 정하세요.',
   '주소(도메인)가 바뀌었다면 OIDC의 돌아올 주소, 캘린더 구독 주소, API를 쓰는 프로그램과 웹훅을 받는 곳의 설정도 바꾸세요.',
 ];
 

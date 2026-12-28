@@ -124,6 +124,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px;
 .quiet:hover { background: var(--hover); color: var(--ink); }
 .link { color: var(--muted); font-size: 12.5px; }
 .link:hover { text-decoration: underline; }
+.tab-jump { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* Text that turns into a field on focus */
 .editable { border-color: transparent !important; background: transparent !important; padding: 3px 6px; overflow: hidden; }
@@ -1226,6 +1227,8 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .move-form input { font-weight: 400; }
 .move-form small { color: var(--muted); font-weight: 400; }
 .move-form .button { justify-self: start; }
+.move-form label.check { display: flex; gap: 8px; padding: 0; white-space: normal; font-size: inherit; font-weight: 400; }
+.move-form label.check input { flex: none; }
 .move-made { display: grid; gap: 8px; margin: 12px 0 24px; }
 .move-actions { display: flex; align-items: center; gap: 8px; }
 .move-notice { display: grid; gap: 6px; margin-bottom: 14px; }

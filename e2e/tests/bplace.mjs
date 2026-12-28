@@ -12,7 +12,7 @@ const other=mkdtempSync(join(tmpdir(),'mira-other-'));
 
 const dialog=A.getByRole('dialog',{name:'관리'});const field=dialog.getByRole('textbox',{name:'다른 디스크의 백업 폴더'});
 await step('없는 폴더는 안 된다고 알려 줌',async()=>{
-  await A.goto(base);await A.getByRole('button',{name:/^관리/}).click();await dialog.getByRole('tab',{name:'백업과 이사'}).click();
+  await A.goto(base);await A.getByRole('button',{name:/^관리/}).click();await dialog.getByRole('tab',{name:'백업',exact:true}).click();
   await field.fill(join(other,'없음'));await dialog.getByRole('button',{name:'저장'}).click();
   await A.getByText(/폴더를 찾을 수 없습니다/).first().waitFor();
   assert.equal((await req('GET','/backups')).length,1);

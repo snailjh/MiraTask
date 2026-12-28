@@ -105,8 +105,16 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.4` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.5` pins
 the released version.
+
+The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
+away with the backups in it. So `./install-docker.sh` asks for a folder of this computer that gets a copy of every
+daily backup: `mira-backups` next to `compose.yaml` unless another is given, better on an external disk or a NAS, and
+`-` for none. It writes `MIRA_BACKUP_HOST` and `BACKUP_DIR=/backup` to `.env` and a `compose.override.yaml` that puts
+the folder at `/backup` in the container, then checks that the container can write there. Docker Desktop shares
+`/Users` and `/Volumes`; Colima shares only the home folder unless started with `--mount`. To change the folder, edit
+`MIRA_BACKUP_HOST` in `.env` and run the script again; empty, the copy outside Docker stops.
 
 ### Node.js
 
@@ -197,7 +205,7 @@ it writes them to another disk as well. The super administrator can also back up
 
 ## Moving to another server
 
-The super administrator makes one file of the whole server under **Administration → Backup → Move to another
+The super administrator makes one file of the whole server under **Administration → Moving → Move to another
 server**: the database with all its history, every attachment and picture, and the accounts with their passwords and
 two-step login. The file is locked with a passphrase of at least 8 characters (scrypt and AES-256-GCM), and can be
 downloaded for an hour. The file is made in the background, so a proxy in front (such as Cloudflare, which waits
@@ -208,8 +216,8 @@ the file. The server checks all of it, restarts to put it in place, and everyone
 It restarts by itself under launchd, Docker (`restart: unless-stopped`) or any service manager that restarts it; started by hand, start it again.
 A file made by a newer version is refused: update the new server first.
 
-On a server already in use, the super administrator takes in such a file under **Administration → Backup and moving →
-Bring in from another server**, with the file's passphrase and their own password. It replaces all of this server's
+On a server already in use, the super administrator takes in such a file under **Administration → Moving → Bring in from
+another server**, with the file's passphrase and their own password. It replaces all of this server's
 data, which is backed up first; after the restart everyone logs in with the accounts of the file.
 
 The same from the command line, for files too large to upload through a proxy:

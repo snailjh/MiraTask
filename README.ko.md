@@ -27,11 +27,13 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.4`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.5`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
 `http://<서버 주소>:4000`으로 접속합니다. 데이터는 `mira-data` 볼륨에 있습니다.
+
+볼륨은 Docker 안에 있어서, Docker Desktop을 초기화하거나 `colima delete`, `docker compose down -v`를 하면 그 안의 백업까지 함께 사라집니다. 그래서 `./install-docker.sh`는 매일 백업을 한 벌 더 남길 이 컴퓨터의 폴더를 묻습니다. 그대로 Enter를 누르면 `compose.yaml` 옆의 `mira-backups`이고, 외장 디스크나 NAS의 폴더면 더 좋습니다. 쓰지 않으려면 `-`를 적습니다. 스크립트는 `.env`에 `MIRA_BACKUP_HOST`와 `BACKUP_DIR=/backup`을 적고, 그 폴더를 컨테이너의 `/backup`에 연결하는 `compose.override.yaml`을 만든 뒤, 컨테이너가 거기에 쓸 수 있는지 확인합니다. Docker Desktop은 `/Users`와 `/Volumes`를 연결해 주지만, Colima는 `--mount`로 켜지 않으면 홈 폴더만 연결합니다. 폴더를 바꾸려면 `.env`의 `MIRA_BACKUP_HOST`를 고치고 스크립트를 다시 실행합니다. 비우면 Docker 밖에는 남기지 않습니다.
 
 ### Node로 직접 실행
 
@@ -498,7 +500,7 @@ macOS에서 외장 디스크에 쓰지 못한다고 나오면 **시스템 설정
 BACKUP_DIR=/Volumes/백업디스크/mira
 ```
 
-백업에는 모든 사람의 카드와 개인 보드가 들어 있으니, 아무나 볼 수 없는 곳을 고르세요. Docker에서는 `compose.yaml`의 `volumes`에 그 폴더를 연결하고 컨테이너 안의 경로를 적습니다.
+백업에는 모든 사람의 카드와 개인 보드가 들어 있으니, 아무나 볼 수 없는 곳을 고르세요. Docker에서는 `./install-docker.sh`가 물어본 폴더가 `/backup`으로 연결되어 있습니다. 다른 폴더는 `compose.override.yaml`의 `volumes`에 연결하고 컨테이너 안의 경로를 적습니다.
 
 ### 업그레이드
 

@@ -12,9 +12,12 @@ Mira Task를 Docker로 설치하고 켭니다. 다시 실행하면 업데이트�
   ./install-docker.sh            설치·업데이트
   ./install-docker.sh --ollama   AI(Ollama, Gemma 4 E4B와 bge-m3, 약 10GB)도 컨테이너로
   ./install-docker.sh --image    이 폴더에서 빌드하지 않고 배포된 이미지를 받습니다
-  ./install-docker.sh -y         묻지 않고 기본값으로. 처음 설정의 기본값은 MIRA_PORT, PUBLIC_URL로 줍니다
+  ./install-docker.sh -y         묻지 않고 기본값으로. 처음 설정의 기본값은 MIRA_PORT, PUBLIC_URL,
+                                 MIRA_BACKUP_HOST로 줍니다
 이 폴더(저장소)에서 실행하면 이 폴더의 코드로 이미지를 빌드합니다. compose.yaml만 있는 폴더에서는
 배포된 이미지(ghcr.io/snailjh/miratask)를 받습니다. 설정은 이 폴더의 .env, 데이터는 mira-data 볼륨에 둡니다.
+매일 백업은 Docker 밖의 폴더(기본은 이 폴더의 mira-backups, 외장 디스크나 NAS면 더 좋습니다)에도 남깁니다.
+.env의 MIRA_BACKUP_HOST가 그 폴더이고, 비우면 쓰지 않습니다.
 안내는 컴퓨터의 언어를 따릅니다. MIRA_LANG=ko 또는 MIRA_LANG=en으로 고릅니다.
 HELP
   else cat <<'HELP'
@@ -22,11 +25,13 @@ Installs and starts Mira Task with Docker. Run it again to update.
   ./install-docker.sh            Install or update
   ./install-docker.sh --ollama   The AI in a container too (Ollama, with Gemma 4 E4B and bge-m3, about 10 GB)
   ./install-docker.sh --image    Take the released image instead of building from this folder
-  ./install-docker.sh -y         Ask nothing and take the defaults. MIRA_PORT and PUBLIC_URL give the defaults of
-                                 the first setup
+  ./install-docker.sh -y         Ask nothing and take the defaults. MIRA_PORT, PUBLIC_URL and MIRA_BACKUP_HOST give
+                                 the defaults of the first setup
 Run in this folder (the repository), it builds the image from the code here. In a folder with only compose.yaml it
 takes the released image (ghcr.io/snailjh/miratask). Settings go in the .env of this folder, data in the mira-data
 volume.
+The daily backups are also kept in a folder outside Docker: mira-backups in this folder unless another is given, and
+better on an external disk or a NAS. MIRA_BACKUP_HOST in .env is that folder; empty, none is used.
 Messages follow the language of the computer. MIRA_LANG=ko or MIRA_LANG=en chooses.
 HELP
   fi
@@ -117,6 +122,63 @@ else
   fi
 fi
 
+# The volume is inside Docker, and a reset of Docker Desktop, `colima delete` or `docker compose down -v` takes it away
+# with the backups in it: a copy of every daily backup goes to a folder of this computer as well, which
+# compose.override.yaml (read by docker compose with compose.yaml) puts at /backup in the container.
+OVERRIDE=compose.override.yaml
+MARK="# MIRA_BACKUP_HOST"
+without() { local rest; rest="$(grep -v "$1" .env || true)"; printf '%s\n' "$rest" > .env; }
+if ! grep -q '^MIRA_BACKUP_HOST=' .env && ! grep -q '^BACKUP_DIR=' .env; then
+  say "$(t "Docker 밖의 백업 폴더" "Backup folder outside Docker")"
+  t "데이터는 Docker 안의 볼륨에 있어서, Docker를 초기화하거나 지우면 그 안의 백업까지 함께 사라집니다." \
+    "The data is in a volume inside Docker: resetting or removing Docker takes the backups in it away too."; echo
+  t "매일 백업을 이 컴퓨터의 폴더에도 남깁니다. 외장 디스크나 NAS의 폴더면 더 좋습니다. 쓰지 않으려면 - 를 적습니다." \
+    "Every daily backup is also kept in a folder of this computer, better on an external disk or a NAS. Type - for none."; echo
+  host="$(ask "$(t '백업 폴더' 'Backup folder')" "${MIRA_BACKUP_HOST-$DIR/mira-backups}")"
+  case "$host" in -|none|없음) host="" ;; "~"|"~/"*) host="$HOME${host#\~}" ;; esac
+  if [ -n "$host" ]; then
+    case "$host" in /*) ;; *) host="$DIR/$host" ;; esac
+    case "$host" in *'"'*|*'\'*) die "$(t "폴더 이름에 \" 나 \\ 는 쓸 수 없습니다" "A folder name cannot have \" or \\ in it"): $host" ;; esac
+  fi
+  {
+    echo
+    t "# Docker 밖의 백업 폴더. compose.override.yaml이 컨테이너의 /backup에 연결합니다. 비우면 쓰지 않습니다." \
+      "# The backup folder outside Docker, which compose.override.yaml puts at /backup in the container. Empty: none."; echo
+    echo "MIRA_BACKUP_HOST=$host"
+  } >> .env
+fi
+BACKUP_HOST="$(setting MIRA_BACKUP_HOST)"
+if [ -n "$BACKUP_HOST" ]; then
+  # A disk that is not there: the folder would be made on the disk of the computer, in its place.
+  case "$BACKUP_HOST" in
+    /Volumes/*) disk="/Volumes/$(printf '%s' "${BACKUP_HOST#/Volumes/}" | cut -d/ -f1)"
+      [ -d "$disk" ] || die "$(t "${disk} 디스크가 연결되어 있지 않습니다. 연결하고 다시 실행하거나, .env의 MIRA_BACKUP_HOST를 바꾸세요." "The disk $disk is not connected. Connect it and run this again, or change MIRA_BACKUP_HOST in .env.")" ;;
+  esac
+  mkdir -p "$BACKUP_HOST" || die "$(t "백업 폴더를 만들지 못했습니다" "Could not make the backup folder"): $BACKUP_HOST"
+  # The container runs as the user node (1000): on Linux the folder has to be theirs.
+  if [ "$(uname)" = Linux ] && [ "$(stat -c %u "$BACKUP_HOST")" != 1000 ]; then chown 1000:1000 "$BACKUP_HOST" 2>/dev/null || true; fi
+  chmod 700 "$BACKUP_HOST" 2>/dev/null || true
+  if [ -f "$OVERRIDE" ] && ! head -1 "$OVERRIDE" | grep -q "$MARK"; then
+    echo "$(t "${OVERRIDE}를 직접 만들어 두어 그대로 둡니다. 거기에 백업 폴더를 /backup으로 연결해 주세요" "$OVERRIDE was written by hand and is kept: put the backup folder at /backup there"): $BACKUP_HOST"
+  else
+    {
+      echo "$MARK: $(t "./install-docker.sh가 .env의 MIRA_BACKUP_HOST로 만듭니다. 바꾸려면 .env를 고치고 다시 실행하세요." "written by ./install-docker.sh from MIRA_BACKUP_HOST in .env. Change it there and run this again.")"
+      echo "services:"
+      echo "  app:"
+      echo "    volumes:"
+      echo "      - type: bind"
+      echo "        source: \"${BACKUP_HOST//\$/\$\$}\""
+      echo "        target: /backup"
+    } > "$OVERRIDE"
+  fi
+  grep -q '^BACKUP_DIR=/backup$' .env || echo "BACKUP_DIR=/backup" >> .env
+  echo "$(t "Docker 밖의 백업 폴더" "Backup folder outside Docker"): $BACKUP_HOST"
+elif grep -q '^MIRA_BACKUP_HOST=' .env; then
+  # Not any more: nor is /backup there for the server.
+  [ -f "$OVERRIDE" ] && head -1 "$OVERRIDE" | grep -q "$MARK" && rm -f "$OVERRIDE"
+  grep -q '^BACKUP_DIR=/backup$' .env && without '^BACKUP_DIR=/backup$'
+fi
+
 PORT="$(setting MIRA_PORT)"; PORT="${PORT:-4000}"
 case "$(setting LLM_URL)" in
   *localhost*|*127.0.0.1*)
@@ -149,6 +211,31 @@ if grep -q '^COMPOSE_PROFILES=.*ollama' .env; then
   echo "$(t "Ollama 모델을 처음 받는 데는 시간이 걸립니다(약 10GB). 보기" "The first download of the Ollama models takes a while (about 10 GB). Watch it"): docker compose logs -f ollama-models"
 fi
 
+# That the container sees the folder and can write in it: a folder that the engine does not share with it, as Colima
+# outside the home folder, is made inside Docker instead, where the backups would be lost all the same.
+check_backup_folder() {
+  [ -n "$BACKUP_HOST" ] || return 0
+  local mark; mark="mira-$(date +%s)-$$"
+  printf '%s' "$mark" > "$BACKUP_HOST/.mira-check" 2>/dev/null || true
+  if [ "$(docker compose exec -T app cat /backup/.mira-check 2>/dev/null)" = "$mark" ] \
+    && docker compose exec -T app sh -c 'touch /backup/.mira-write && rm /backup/.mira-write' 2>/dev/null; then
+    echo "$(t "매일 백업이 Docker 밖에도 남습니다" "The daily backups are kept outside Docker too"): $BACKUP_HOST"
+  else
+    t "주의: 컨테이너가 백업 폴더를 보지 못하거나 쓰지 못합니다. 백업은 Docker 안에만 남습니다." \
+      "Note: the container cannot see or write the backup folder. The backups stay inside Docker only."; echo
+    if [ "$(uname)" = Linux ]; then
+      echo "      $(t "컨테이너는 사용자 1000으로 돕니다" "The container runs as the user 1000"): sudo chown 1000:1000 \"$BACKUP_HOST\""
+    elif docker context show 2>/dev/null | grep -qi colima; then
+      echo "      $(t "Colima는 홈 폴더 밖을 연결하지 않습니다" "Colima shares nothing outside the home folder"): colima stop && colima start --mount \"$BACKUP_HOST:w\""
+    else
+      t "      Docker Desktop의 Settings → Resources → File sharing에 그 폴더를 넣으세요." \
+        "      Add the folder under Settings → Resources → File sharing of Docker Desktop."; echo
+    fi
+    t "      그다음 ./install-docker.sh를 다시 실행합니다." "      Then run ./install-docker.sh again."; echo
+  fi
+  rm -f "$BACKUP_HOST/.mira-check"
+}
+
 say "$(t "응답 확인" "Waiting for an answer")"
 for _ in $(seq 1 60); do
   if curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then
@@ -158,6 +245,7 @@ for _ in $(seq 1 60); do
     [ -n "$ip" ] && echo "$(t "다른 컴퓨터에서" "From other computers"): http://$ip:$PORT"
     curl -fsS "http://127.0.0.1:$PORT/api/me" 2>/dev/null | grep -q '"needsSetup":true' \
       && t "처음 만드는 계정이 슈퍼관리자가 됩니다. 바로 접속해서 만드세요." "The first account made is the super administrator. Open it now and make it." && echo
+    check_backup_folder
     echo "$(t "로그" "Logs"): docker compose logs -f app"
     echo "$(t "끄기: docker compose down (데이터는 mira-data 볼륨에 남습니다)" "Stop: docker compose down (the data stays in the mira-data volume)")"
     exit 0

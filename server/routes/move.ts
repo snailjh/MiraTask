@@ -46,7 +46,7 @@ export function moveInRoute(app: App, x: Ctx, dataDir: string, version: string, 
     }
   };
   app.post('/api/move/in', async (c) => {
-    if (x.get('SELECT 1 FROM users LIMIT 1')) throw fail(409, '이미 쓰고 있는 서버에는 관리 → 백업과 이사의 다른 서버에서 가져오기로 가져와 주세요.');
+    if (x.get('SELECT 1 FROM users LIMIT 1')) throw fail(409, '이미 쓰고 있는 서버에는 관리 → 이사의 다른 서버에서 가져오기로 가져와 주세요.');
     return c.json(await takeIn(c));
   });
   return takeIn;

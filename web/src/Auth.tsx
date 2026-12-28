@@ -176,7 +176,7 @@ export function AuthScreen({ mode, token, to, canMailPassword, sso }: { mode: ke
 }
 
 /**
- * A new server takes in the file that the old one made under 관리 → 백업. The server checks all of it, then starts again
+ * A new server takes in the file that the old one made under 관리 → 이사. The server checks all of it, then starts again
  * to put it in place, after which everyone logs in with the account they had.
  */
 function MoveInStep({ onBack }: { onBack: () => void }) {
@@ -221,7 +221,7 @@ function MoveInStep({ onBack }: { onBack: () => void }) {
 
   if (moved) return <MovedInStep moved={moved} />;
   return (
-    <Frame title={tr("기존 서버에서 가져오기")} hint={tr("기존 서버의 관리 → 백업과 이사 → 다른 서버로 이사에서 만든 파일을 올립니다. 계정, 보드, 첨부파일과 모든 기록이 옮겨지고, 기존 계정으로 로그인합니다.")}>
+    <Frame title={tr("기존 서버에서 가져오기")} hint={tr("기존 서버의 관리 → 이사 → 다른 서버로 이사에서 만든 파일을 올립니다. 계정, 보드, 첨부파일과 모든 기록이 옮겨지고, 기존 계정으로 로그인합니다.")}>
       <form onSubmit={submit}>
         <label>{tr("이사용 파일 ")}<input name="file" type="file" accept=".mira" required disabled={sent !== null} />
         </label>

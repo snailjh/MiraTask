@@ -1,5 +1,5 @@
 import { getLanguage, t as tr, messages } from './i18n.ts';
-import { BookText, Bot, CalendarDays, CircleArrowUp, CalendarOff, CalendarSync, DatabaseBackup, Import, Megaphone, Settings, ShieldCheck, Sparkles, ToggleRight, X, type LucideIcon } from 'lucide-react';
+import { BookText, Bot, CalendarDays, CircleArrowUp, CalendarOff, CalendarSync, DatabaseBackup, Import, Megaphone, Settings, ShieldCheck, Sparkles, ToggleRight, Truck, X, type LucideIcon } from 'lucide-react';
 import { syncMinutes, type CalendarSyncSettings } from '../../shared/calendar.ts';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { backupTrouble } from './backupTrouble.ts';
@@ -98,7 +98,7 @@ const STATUS: Record<BatchRun['status'], [string, string]> = messages({
 
 /** For admins: the backups, the days off of the company, which model the AI is, how often it writes the board guides, and what came of it. */
 /** The parts of the admin dialog, each on a tab of its own, in the order of the list down its left. */
-const TABS = messages([['notice', '공지'], ['features', '기능'], ['update', '업데이트'], ['holidays', '회사 휴일'], ['calendar', '캘린더 동기화'], ['ai', 'AI 설정'], ['agents', 'AI 에이전트'], ['guides', '보드 지침서'], ['backup', '백업과 이사'], ['import', '가져오기'], ['security', '보안과 기록']] as const);
+const TABS = messages([['notice', '공지'], ['features', '기능'], ['update', '업데이트'], ['holidays', '회사 휴일'], ['calendar', '캘린더 동기화'], ['ai', 'AI 설정'], ['agents', 'AI 에이전트'], ['guides', '보드 지침서'], ['backup', '백업'], ['move', '이사'], ['import', '가져오기'], ['security', '보안과 기록']] as const);
 type Tab = (typeof TABS)[number][0];
 /** The tabs under one heading, which goes away when none of them is there for whoever looks. */
 const GROUP_NAMES = messages({ general: '일반', schedule: '일정', ai: 'AI', data: '데이터', security: '보안' });
@@ -106,15 +106,15 @@ const GROUPS: readonly { name: keyof typeof GROUP_NAMES; tabs: readonly Tab[] }[
   { name: 'general', tabs: ['notice', 'features', 'update'] },
   { name: 'schedule', tabs: ['holidays', 'calendar'] },
   { name: 'ai', tabs: ['ai', 'agents', 'guides'] },
-  { name: 'data', tabs: ['backup', 'import'] },
+  { name: 'data', tabs: ['backup', 'move', 'import'] },
   { name: 'security', tabs: ['security'] },
 ];
 const TAB_ICONS: Record<Tab, LucideIcon> = {
   notice: Megaphone, features: ToggleRight, update: CircleArrowUp, holidays: CalendarOff, calendar: CalendarSync, ai: Sparkles,
-  agents: Bot, guides: BookText, backup: DatabaseBackup, import: Import, security: ShieldCheck,
+  agents: Bot, guides: BookText, backup: DatabaseBackup, move: Truck, import: Import, security: ShieldCheck,
 };
 /** The settings of the system, which only 슈퍼관리자s change. */
-const SUPER_TABS: readonly Tab[] = ['backup', 'notice', 'features', 'update', 'ai', 'agents', 'calendar'];
+const SUPER_TABS: readonly Tab[] = ['backup', 'move', 'notice', 'features', 'update', 'ai', 'agents', 'calendar'];
 
 function CalendarSettings() {
   const key = ['calendar-sync-settings'];
@@ -202,10 +202,14 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
           <div className="tab-panel" id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`}>
             {tab === 'backup' && (
               <>
-                <MovedIn />
                 <BackupState />
                 <h3>{tr("디스크")}</h3>
                 <StorageState />
+              </>
+            )}
+            {tab === 'move' && (
+              <>
+                <MovedIn />
                 <h3>{tr("다른 서버로 이사")}</h3>
                 <MoveOut />
                 <h3>{tr("다른 서버에서 가져오기")}</h3>
@@ -264,6 +268,7 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
                 <JiraImport onClose={onClose} />
                 <ConfluenceImport onClose={onClose} />
                 <BoardImport onClose={onClose} />
+                {isSuper && <p className="muted">{tr("다른 Mira Task 서버의 자료를 통째로 옮겨 오려면 이사 탭에서 이사용 파일을 가져오세요.")} <button type="button" className="tab-jump" onClick={() => setTab('move')}>{tr("이사 탭 열기")}</button></p>}
               </>
             )}
           </div>
