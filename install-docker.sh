@@ -61,11 +61,23 @@ say "$(t "Docker 확인" "Checking Docker")"
 command -v docker >/dev/null || die "$(t "docker가 없습니다. Docker Desktop(Windows·Mac)이나 Docker Engine(Linux)을 설치하세요" "docker is missing. Install Docker Desktop (Windows, Mac) or Docker Engine (Linux)"): https://docs.docker.com/get-docker/"
 docker info >/dev/null 2>&1 || die "$(t "Docker가 켜져 있지 않습니다. Docker Desktop(또는 colima start, sudo systemctl start docker)으로 켜고 다시 실행하세요. Linux에서 권한 오류라면 sudo로 실행하거나 docker 그룹에 들어가세요." \
   "Docker is not running. Start it with Docker Desktop (or colima start, sudo systemctl start docker) and run this again. On Linux, if permission is denied, run with sudo or join the docker group.")"
+# Docker Desktop has logins kept by a helper of its own, in ~/.docker/bin, which a terminal opened before it was
+# installed does not have on PATH yet: pulling or building then fails with "docker-credential-desktop not found".
+CONF="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+helper="$(sed -n 's/.*"credsStore"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONF" 2>/dev/null | head -1 || true)"
+if [ -n "$helper" ] && ! command -v "docker-credential-$helper" >/dev/null; then
+  if [ -x "$HOME/.docker/bin/docker-credential-$helper" ]; then
+    export PATH="$PATH:$HOME/.docker/bin"
+  else
+    die "$(t "Docker 설정($CONF)이 로그인 정보를 docker-credential-${helper}로 다루라고 하는데, 그 프로그램이 없습니다. Docker Desktop을 막 설치했다면 터미널을 새로 열고 다시 실행하세요. Docker Desktop을 지웠다면 그 파일에서 \"credsStore\" 줄을 지우세요." \
+      "The Docker settings ($CONF) have logins kept by docker-credential-$helper, which is not installed. If Docker Desktop was just installed, open a new terminal and run this again. If Docker Desktop was removed, delete the \"credsStore\" line of that file.")"
+  fi
+fi
 version="$(docker compose version --short 2>/dev/null || true)"
 [ -n "$version" ] || die "$(t "docker compose(v2)가 없습니다. Docker Compose 플러그인을 설치하세요." "docker compose (v2) is missing. Install the Docker Compose plugin.")"
 # required: false of env_file needs 2.24.
 IFS=. read -r cmaj cmin _ <<<"${version#v}"
-[ "$cmaj" -gt 2 ] || { [ "$cmaj" = 2 ] && [ "$cmin" -ge 24 ]; } || die "$(t "Docker Compose 2.24 이상이 필요합니다. 지금은 $version입니다." "Docker Compose 2.24 or later is needed. This is $version.")"
+[ "$cmaj" -gt 2 ] || { [ "$cmaj" = 2 ] && [ "$cmin" -ge 24 ]; } || die "$(t "Docker Compose 2.24 이상이 필요합니다. 지금은 ${version}입니다." "Docker Compose 2.24 or later is needed. This is $version.")"
 echo "Docker $(docker version --format '{{.Server.Version}}'), Compose $version"
 
 if [ ! -f compose.yaml ]; then

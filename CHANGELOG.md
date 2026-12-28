@@ -1,9 +1,15 @@
 # Changelog
 
 What changed in each version of Mira Task. A release is made by tagging the version of `package.json`, such as
-`v0.2.2`; the part of this file under that version becomes its release notes.
+`v0.2.3`; the part of this file under that version becomes its release notes.
 
 ## [Unreleased]
+
+## [0.2.3] - 2026-12-28
+
+- `install-docker.sh` finds the login helper of a Docker Desktop installed since the terminal was opened, instead of
+  failing with `docker-credential-desktop` not found, and says what to do when the helper is missing. Korean messages
+  with a value in them no longer stop the script.
 
 ## [0.2.2] - 2026-12-28
 
