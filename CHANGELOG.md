@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-29
+
+- The tab icon is drawn again from the mark on the top bar as it is now, with the board closer over Mira's head.
+
 ## [0.2.13] - 2026-12-29
 
 - **Administration → Notice** no longer grows wider with a long notice, which cut off the calendar button of the end time.

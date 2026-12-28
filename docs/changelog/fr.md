@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-29
+
+- L'icône d'onglet (favicon) est redessinée d'après le logo actuel de la barre du haut : le tableau flotte plus près au-dessus de la tête de Mira.
+
 ## [0.2.13] - 2026-12-29
 
 - **Administration → Annonce** ne s'élargit plus avec une longue annonce, ce qui coupait le bouton calendrier de l'heure de fin.

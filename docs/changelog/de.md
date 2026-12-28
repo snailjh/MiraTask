@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-29
+
+- Das Tab-Symbol (Favicon) ist neu nach dem heutigen Logo der oberen Leiste gezeichnet: Die Tafel schwebt näher über Miras Kopf.
+
 ## [0.2.13] - 2026-12-29
 
 - **Verwaltung → Hinweis** wird bei einem langen Hinweis nicht mehr breiter, wodurch die Kalenderschaltfläche der Endzeit abgeschnitten wurde.

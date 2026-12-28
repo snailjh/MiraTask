@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-29
+
+- El icono de la pestaña (favicon) se ha vuelto a dibujar a partir del logotipo actual de la barra superior: el tablero flota más cerca sobre la cabeza de Mira.
+
 ## [0.2.13] - 2026-12-29
 
 - **Administración → Aviso** ya no se ensancha con un aviso largo, lo que cortaba el botón de calendario de la hora de fin.
