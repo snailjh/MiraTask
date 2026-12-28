@@ -1784,11 +1784,9 @@ export default {
  "(제목 없음)": "(untitled)",
  "Trello 첨부:": "Trello attachments: ",
  "팀이 함께 보는 글의 언어": "Language of what the team reads together",
- "한국에서 쓰도록 만든 기능입니다. 서버를 한국어로 처음 설정하면 공휴일과 네이버 캘린더가 켜진 채로 시작합니다.": "Features made for use in Korea. A server first set up in Korean starts with the holidays and Naver Calendar on.",
  "한국 공휴일": "Korean public holidays",
  "설날, 추석, 대체공휴일 같은 한국 공휴일을 캘린더에 표시하고, 프로세스 일정을 짤 때 주말처럼 쉬는 날로 셉니다. 끄면 주말과 회사 휴일만 쉬는 날이 됩니다. 이미 정해진 날짜는 바뀌지 않습니다.": "Shows Korean public holidays such as Seollal, Chuseok and substitute holidays in calendars, and counts them as days off, like weekends, when processes are planned. When off, only weekends and company holidays are days off. Dates already planned do not change.",
  "네이버 캘린더": "Naver Calendar",
- "캘린더 동기화에서 네이버 캘린더를 고를 수 있게 합니다. 끄더라도 이미 연결한 동기화는 그대로 이어집니다.": "Lets people choose Naver Calendar in calendar sync. When off, syncs already connected go on.",
  "자동 라벨, 보드 지침서, AI 에이전트의 답을 이 언어로 씁니다. 요약, 채팅, 글쓰기는 저마다 고른 화면 언어로 답합니다. 서버를 처음 설정한 언어로 시작합니다.": "Automatic labels, board guides and the answers of AI agents are written in this language. Summaries, chat and writing help answer in each person’s own display language. It starts as the language the server was first set up in.",
  "{0} 그룹": "{0} group",
  "보드와 내 작업의 요약, 프로세스의 지연 사유, 주간 보고의 한 줄 정리": "Summaries of boards and my work, reasons a process is late, and the one-line wrap-up of weekly reports",
@@ -2157,5 +2155,14 @@ export default {
  "보내는 주소가 이메일 주소가 아닙니다.": "The sender address is not an e-mail address.",
  "SMTP 서버에 연결하지 못했습니다. 주소, 포트, 계정과 비밀번호를 확인해 주세요. ({0})": "Could not connect to the SMTP server. Check the address, port, account and password. ({0})",
  "메일 설정이 없습니다.": "Mail is not set up.",
- "테스트 메일을 보내지 못했습니다. ({0})": "Could not send the test mail. ({0})"
+ "테스트 메일을 보내지 못했습니다. ({0})": "Could not send the test mail. ({0})",
+ "구글 캘린더": "Google Calendar",
+ "iCloud 캘린더": "iCloud Calendar",
+ "캘린더의 ‘연결 및 동기화’에서 고를 수 있는 서비스입니다. 끄더라도 이미 연결한 동기화는 그대로 이어집니다.": "The services people can choose under Connect and sync in the calendar. When off, syncs already connected go on.",
+ "네이버 아이디와 애플리케이션 비밀번호로 연결합니다.": "Connects with a Naver ID and an application password.",
+ "구글 캘린더의 비공개 iCal 주소로 연결합니다.": "Connects with the secret iCal address of a Google calendar.",
+ "Apple 계정과 앱 암호로 연결합니다.": "Connects with an Apple Account and an app-specific password.",
+ "슈퍼관리자가 캘린더 동기화를 모두 꺼 두었습니다. 관리 › 기능에서 켤 수 있습니다.": "The super administrator has turned off every calendar sync. It can be turned on under Administration › Features.",
+ "이 캘린더 서비스의 동기화는 꺼져 있습니다. 슈퍼관리자에게 관리 › 기능에서 켜 달라고 요청하세요.": "Sync with this calendar service is turned off. Ask the super administrator to turn it on under Administration › Features.",
+ "한국에서 쓰도록 만든 기능입니다. 서버를 한국어로 처음 설정하면 한국 공휴일이 켜진 채로 시작합니다. 네이버, 구글, iCloud 캘린더는 캘린더 동기화에서 켜고 끕니다.": "Features made for use in Korea. A server first set up in Korean starts with the Korean public holidays on. Naver, Google and iCloud calendars are turned on or off under Calendar sync."
 } as Record<string, string>;

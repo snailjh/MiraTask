@@ -162,10 +162,10 @@ function EventForm({ entry, date, onClose, onChange }: { entry: CalendarEntry | 
 
 function CalendarSync({ connections, onClose, onChange }: { connections: SyncStatus[]; onClose: () => void; onChange: () => void }) {
   const setting = useQuery({ queryKey: ['calendar-sync-settings'], queryFn: () => api<CalendarSyncSettings>('GET', '/calendar/sync-settings'), refetchInterval: 60_000 });
-  const { naverCalendar } = useFeatures();
-  // 네이버 only where it is a feature, or where it is synced already.
-  const hasNaver = naverCalendar || connections.some((c) => c.source === 'naver');
-  const [source, setSource] = useState<ImportSource>(hasNaver ? 'naver' : 'google');
+  const features = useFeatures();
+  // A service only where it is turned on under 관리 › 기능, or where it is synced already.
+  const offered = (['naver', 'google', 'icloud'] as const).filter((s) => features[`${s}Calendar`] || connections.some((c) => c.source === s));
+  const [source, setSource] = useState<ImportSource | undefined>(offered[0]);
   const [username, setUsername] = useState('');
   const [secret, setSecret] = useState('');
   const [calendars, setCalendars] = useState<{ id: string; name: string }[]>([]);
@@ -181,7 +181,7 @@ function CalendarSync({ connections, onClose, onChange }: { connections: SyncSta
     setError('');
   };
   const run = async (disconnect = false) => {
-    if (busy) return;
+    if (busy || !source) return;
     setBusy(true);
     setError('');
     try {
@@ -205,6 +205,13 @@ function CalendarSync({ connections, onClose, onChange }: { connections: SyncSta
       setBusy(false);
     }
   };
+  if (!source) return <Dialog label={tr("연결 및 동기화")} onClose={onClose}>
+    <div className="schedule-form">
+      <h2>{tr("연결 및 동기화")}</h2>
+      <p className="muted">{tr("슈퍼관리자가 캘린더 동기화를 모두 꺼 두었습니다. 관리 › 기능에서 켤 수 있습니다.")}</p>
+      <footer><button className="button primary" onClick={onClose}>{tr("닫기")}</button></footer>
+    </div>
+  </Dialog>;
   return <Dialog label={tr("연결 및 동기화")} onClose={onClose}>
     <form className="schedule-form" onSubmit={(e) => { e.preventDefault(); void run(); }}>
       <h2>{tr("연결 및 동기화")}</h2>
@@ -214,7 +221,7 @@ function CalendarSync({ connections, onClose, onChange }: { connections: SyncSta
       <p className="muted">{tr("서버 확인과 화면 갱신에 각각 최대 1분, 일정 조회 시간이 추가될 수 있습니다. 화면을 닫아도 자동 동기화는 계속됩니다.")}</p>
       {setting.error && <p className="form-error" role="alert">{tr("동기화 주기를 확인하지 못했습니다.")}</p>}
       <label>{tr("캘린더 서비스")}<select disabled={busy} value={source} onChange={(e) => { reset(); setSource(e.target.value as ImportSource); }}>
-        {hasNaver && <option value="naver">{tr("네이버")}</option>}<option value="google">{tr("구글")}</option><option value="icloud">iCloud</option>
+        {offered.map((s) => <option key={s} value={s}>{sourceNames[s]}</option>)}
       </select></label>
       {current ? <p role="status">{current.failed ? tr("동기화 실패 · 마지막 성공") : tr("마지막 동기화")} {new Date(current.synced).toLocaleString(getLanguage())}</p>
         : source === 'google' ? <>

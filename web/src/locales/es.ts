@@ -1784,11 +1784,9 @@ export default {
  "(제목 없음)": "(sin título)",
  "Trello 첨부:": "Adjuntos de Trello: ",
  "팀이 함께 보는 글의 언어": "Idioma de los textos compartidos",
- "한국에서 쓰도록 만든 기능입니다. 서버를 한국어로 처음 설정하면 공휴일과 네이버 캘린더가 켜진 채로 시작합니다.": "Funciones pensadas para Corea. Un servidor configurado primero en coreano empieza con los festivos y el calendario de Naver activados.",
  "한국 공휴일": "Festivos de Corea",
  "설날, 추석, 대체공휴일 같은 한국 공휴일을 캘린더에 표시하고, 프로세스 일정을 짤 때 주말처럼 쉬는 날로 셉니다. 끄면 주말과 회사 휴일만 쉬는 날이 됩니다. 이미 정해진 날짜는 바뀌지 않습니다.": "Muestra en los calendarios los festivos coreanos como Seollal, Chuseok y los festivos sustitutos, y los cuenta como días libres, igual que los fines de semana, al planificar procesos. Desactivado, solo son libres los fines de semana y los festivos de la empresa. Las fechas ya planificadas no cambian.",
  "네이버 캘린더": "Calendario de Naver",
- "캘린더 동기화에서 네이버 캘린더를 고를 수 있게 합니다. 끄더라도 이미 연결한 동기화는 그대로 이어집니다.": "Permite elegir el calendario de Naver en la sincronización. Desactivado, las sincronizaciones ya conectadas siguen funcionando.",
  "자동 라벨, 보드 지침서, AI 에이전트의 답을 이 언어로 씁니다. 요약, 채팅, 글쓰기는 저마다 고른 화면 언어로 답합니다. 서버를 처음 설정한 언어로 시작합니다.": "Las etiquetas automáticas, guías de tablero y respuestas de los agentes de IA se escriben en este idioma. Los resúmenes, el chat y la ayuda de escritura responden en el idioma de pantalla de cada persona. Empieza siendo el idioma de la primera configuración del servidor.",
  "{0} 그룹": "Grupo {0}",
  "보드와 내 작업의 요약, 프로세스의 지연 사유, 주간 보고의 한 줄 정리": "Resúmenes de tableros y de mi trabajo, motivos de retraso de procesos y el resumen en una línea de los informes semanales",
@@ -2157,5 +2155,14 @@ export default {
  "보내는 주소가 이메일 주소가 아닙니다.": "La dirección del remitente no es una dirección de correo.",
  "SMTP 서버에 연결하지 못했습니다. 주소, 포트, 계정과 비밀번호를 확인해 주세요. ({0})": "No se pudo conectar al servidor SMTP. Comprueba la dirección, el puerto, la cuenta y la contraseña. ({0})",
  "메일 설정이 없습니다.": "No hay correo configurado.",
- "테스트 메일을 보내지 못했습니다. ({0})": "No se pudo enviar el correo de prueba. ({0})"
+ "테스트 메일을 보내지 못했습니다. ({0})": "No se pudo enviar el correo de prueba. ({0})",
+ "구글 캘린더": "Google Calendar",
+ "iCloud 캘린더": "Calendario de iCloud",
+ "캘린더의 ‘연결 및 동기화’에서 고를 수 있는 서비스입니다. 끄더라도 이미 연결한 동기화는 그대로 이어집니다.": "Los servicios que se pueden elegir en «Conectar y sincronizar» del calendario. Desactivado, las sincronizaciones ya conectadas siguen funcionando.",
+ "네이버 아이디와 애플리케이션 비밀번호로 연결합니다.": "Se conecta con un ID de Naver y una contraseña de aplicación.",
+ "구글 캘린더의 비공개 iCal 주소로 연결합니다.": "Se conecta con la dirección iCal privada de un calendario de Google.",
+ "Apple 계정과 앱 암호로 연결합니다.": "Se conecta con una cuenta de Apple y una contraseña de app.",
+ "슈퍼관리자가 캘린더 동기화를 모두 꺼 두었습니다. 관리 › 기능에서 켤 수 있습니다.": "El superadministrador ha desactivado todas las sincronizaciones de calendario. Se activan en Administración › Funciones.",
+ "이 캘린더 서비스의 동기화는 꺼져 있습니다. 슈퍼관리자에게 관리 › 기능에서 켜 달라고 요청하세요.": "La sincronización con este servicio de calendario está desactivada. Pide al superadministrador que la active en Administración › Funciones.",
+ "한국에서 쓰도록 만든 기능입니다. 서버를 한국어로 처음 설정하면 한국 공휴일이 켜진 채로 시작합니다. 네이버, 구글, iCloud 캘린더는 캘린더 동기화에서 켜고 끕니다.": "Funciones pensadas para Corea. Un servidor configurado primero en coreano empieza con los festivos coreanos activados. Los calendarios de Naver, Google e iCloud se activan o desactivan en Sincronización del calendario."
 } as Record<string, string>;

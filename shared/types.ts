@@ -585,6 +585,10 @@ export interface Features {
   koreanHolidays: boolean;
   /** 네이버 among the calendars to sync. Calendars already synced from there go on. */
   naverCalendar: boolean;
+  /** Google among the calendars to sync, on unless turned off. Calendars already synced from there go on. */
+  googleCalendar: boolean;
+  /** iCloud among the calendars to sync, on unless turned off. Calendars already synced from there go on. */
+  icloudCalendar: boolean;
 }
 
 /** An account elsewhere, by OpenID Connect, that the user logs in with. */

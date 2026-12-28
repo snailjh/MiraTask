@@ -82,7 +82,7 @@ export const useAiEnabled = (feature?: AiFeature) => {
   return useTeamAi(feature) && (feature !== 'summaries' || hasSummaries);
 };
 /** The parts that the 슈퍼관리자 turned on for the team. */
-export const useFeatures = (): Features => useMe().data?.features ?? { workReport: false, koreanHolidays: true, naverCalendar: true };
+export const useFeatures = (): Features => useMe().data?.features ?? { workReport: false, koreanHolidays: true, naverCalendar: true, googleCalendar: true, icloudCalendar: true };
 export const useBoards = () => useQuery({ queryKey: ['boards'], queryFn: () => api<BoardItem[]>('GET', '/boards') });
 /** To the user's own board, 내 작업, from one that is gone or shut to them: it is no longer where to start either. */
 export function goToOwnBoard() {

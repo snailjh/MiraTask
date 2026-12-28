@@ -215,9 +215,16 @@ export function calendarSyncRoutes(app: App, x: Ctx, directory: string) {
     pending.set(row.secret, task);
     return task;
   }
+  /** A calendar service the 슈퍼관리자 turned off under 관리 › 기능 takes no new connections; those made go on. */
+  const offered = (source: ImportSource) => {
+    if (get<{ value: string }>('SELECT value FROM settings WHERE key = ?', source + 'Calendar')?.value === '0') {
+      throw fail(403, '이 캘린더 서비스의 동기화는 꺼져 있습니다. 슈퍼관리자에게 관리 › 기능에서 켜 달라고 요청하세요.');
+    }
+  };
   const unavailable = () => fail(502, '캘린더를 읽을 수 없습니다. 연결 정보와 일정 파일을 확인해 주세요.');
   for (const source of ['naver', 'icloud'] as const) {
     app.post('/api/calendar/sync/' + source + '/list', async (c) => {
+      offered(source);
       const login = await body(c, source === 'icloud' ? appleCredentials : credentials);
       const { calendars } = await discover({ ...login, source }).catch(() => { throw unavailable(); });
       return c.json(calendars.map(({ id, name }) => ({ id, name })));
@@ -226,6 +233,7 @@ export function calendarSyncRoutes(app: App, x: Ctx, directory: string) {
   app.put('/api/calendar/sync', async (c) => {
     const user = c.get('user').id;
     const config = await body(c, connection);
+    offered(config.source);
     const snapshot = await load(config).catch((error) => {
       if (error instanceof CalendarIssue) throw fail(400, error.message);
       if (config.source === 'google') throw unavailable();

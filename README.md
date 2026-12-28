@@ -56,9 +56,11 @@ turn it on later under **Administration → AI**.
 
 ### Made in Korea, optional elsewhere
 
-Korean public holidays, Naver calendar sync and the 주간업무 form of Korean public offices are features under
-**Administration → Features**. A server set up in Korean starts with the holidays and Naver on; a server set up in
-another language starts with all three off.
+Korean public holidays and the weekly work report form of Korean public offices are features under **Administration →
+Features**, and Naver, Google and iCloud calendar sync are turned on or off one by one under **Administration →
+Calendar sync**. A server set up in Korean starts with the holidays and Naver on; a server set up in another language
+starts with both of those off. Google and iCloud are on unless turned off, and the weekly work report form is off until
+turned on. A calendar service turned off takes no new connections; calendars already connected go on syncing.
 
 | Card | Team and groups |
 |---|---|

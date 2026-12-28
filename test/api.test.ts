@@ -279,6 +279,20 @@ test('private calendar feeds refresh, retain the last good snapshot and disconne
   assert.equal((await call('GET', date)).data.items.length, 1);
   await call('DELETE', '/calendar/sync/naver');
   assert.equal((await call('GET', date)).data.items.length, 0);
+  // A service the 슈퍼관리자 turns off takes no new connections, and those made go on.
+  assert.equal((await other.call('PUT', '/features', { googleCalendar: false })).status, 403);
+  assert.deepEqual((await call('PUT', '/features', { googleCalendar: false, icloudCalendar: false })).data,
+    { workReport: false, koreanHolidays: true, naverCalendar: true, googleCalendar: false, icloudCalendar: false });
+  assert.equal((await call('POST', '/calendar/sync/google')).status, 200, 'the Google calendar connected before still syncs');
+  await call('DELETE', '/calendar/sync/google');
+  const refused = await call('PUT', '/calendar/sync', { source: 'google', url });
+  assert.equal(refused.status, 403);
+  assert.match(refused.data.error, /관리 › 기능/);
+  assert.equal((await call('POST', '/calendar/sync/icloud/list', apple)).status, 403);
+  assert.equal((await call('POST', '/calendar/sync/naver/list', login)).status, 200);
+  assert.ok(((await call('GET', '/audit')).data as AuditEntry[]).some((e) => e.action === 'feature' && e.detail === 'googleCalendar off'));
+  await call('PUT', '/features', { googleCalendar: true });
+  assert.equal((await call('PUT', '/calendar/sync', { source: 'google', url })).status, 200);
 });
 
 
@@ -987,7 +1001,7 @@ test('the 주간업무 form, made for Korean public offices, is off on a new ser
   const call = client();
   await call('POST', '/setup', admin);
   const mate = await joiner(client, call)(member);
-  const korean = { koreanHolidays: true, naverCalendar: true };
+  const korean = { koreanHolidays: true, naverCalendar: true, googleCalendar: true, icloudCalendar: true };
   assert.deepEqual((await call('GET', '/me')).data.features, { workReport: false, ...korean });
   assert.equal((await mate.call('PUT', '/features', { workReport: true })).status, 403);
   assert.deepEqual((await call('PUT', '/features', { workReport: true })).data, { workReport: true, ...korean });
@@ -1005,10 +1019,10 @@ test("Korea's public holidays and 네이버 calendars are there where the server
   const ko = setup();
   const call = ko.client();
   await call('POST', '/setup', { ...admin, language: 'ko' });
-  assert.deepEqual((await call('GET', '/me')).data.features, { workReport: false, koreanHolidays: true, naverCalendar: true });
+  assert.deepEqual((await call('GET', '/me')).data.features, { workReport: false, koreanHolidays: true, naverCalendar: true, googleCalendar: true, icloudCalendar: true });
   assert.equal(holidayOn('2027-02-07'), '설날');
   assert.equal(isFreeDay('2027-02-08'), true);
-  assert.deepEqual((await call('PUT', '/features', { koreanHolidays: false })).data, { workReport: false, koreanHolidays: false, naverCalendar: true });
+  assert.deepEqual((await call('PUT', '/features', { koreanHolidays: false })).data, { workReport: false, koreanHolidays: false, naverCalendar: true, googleCalendar: true, icloudCalendar: true });
   assert.equal(holidayOn('2027-02-07'), undefined, 'the days off of the plans go with it');
   assert.equal(isFreeDay('2027-02-08'), false);
   // The days off of the company stay.
@@ -1019,7 +1033,7 @@ test("Korea's public holidays and 네이버 calendars are there where the server
   const en = setup();
   const other = en.client();
   await other('POST', '/setup', { ...admin, language: 'en' });
-  assert.deepEqual((await other('GET', '/me')).data.features, { workReport: false, koreanHolidays: false, naverCalendar: false });
+  assert.deepEqual((await other('GET', '/me')).data.features, { workReport: false, koreanHolidays: false, naverCalendar: false, googleCalendar: true, icloudCalendar: true });
   assert.equal(holidayOn('2027-02-07'), undefined);
   await other('PUT', '/features', { koreanHolidays: true, naverCalendar: true });
   assert.equal(holidayOn('2027-02-07'), '설날');

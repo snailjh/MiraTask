@@ -226,7 +226,8 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   /** Off unless turned on: the 주간업무 form. On unless turned off: what a server had before these were features. */
   const featuresNow = (): Features => {
     const is = (key: string) => get('SELECT value FROM settings WHERE key = ?', key)?.value as string | undefined;
-    return { workReport: is('workReport') === '1', koreanHolidays: is('koreanHolidays') !== '0', naverCalendar: is('naverCalendar') !== '0' };
+    return { workReport: is('workReport') === '1', koreanHolidays: is('koreanHolidays') !== '0', naverCalendar: is('naverCalendar') !== '0',
+      googleCalendar: is('googleCalendar') !== '0', icloudCalendar: is('icloudCalendar') !== '0' };
   };
   setKoreanHolidays(featuresNow().koreanHolidays);
   const isAdminOtpRequired = () => get("SELECT value FROM settings WHERE key = 'adminOtp'")?.value === '1';
@@ -935,7 +936,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   /** Turns on or off, for everyone, a part made for some places only. */
   app.put('/api/features', async (c) => {
     requireSuper(c);
-    const p = await body(c, z.object({ workReport: z.boolean(), koreanHolidays: z.boolean(), naverCalendar: z.boolean() }).partial());
+    const p = await body(c, z.object({ workReport: z.boolean(), koreanHolidays: z.boolean(), naverCalendar: z.boolean(), googleCalendar: z.boolean(), icloudCalendar: z.boolean() }).partial());
     for (const [key, on] of Object.entries(p)) {
       if (on === undefined) continue;
       run('INSERT INTO settings VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value', key, on ? '1' : '0');

@@ -122,7 +122,11 @@ function CalendarSettings() {
   if (error) return <p className="form-error" role="alert">{error.message}</p>;
   if (!data) return <p className="muted">{tr("설정을 불러오는 중입니다.")}</p>;
   return <>
-    <h3>{tr("외부 캘린더 자동 동기화")}</h3>
+    <p className="muted">{tr("캘린더의 ‘연결 및 동기화’에서 고를 수 있는 서비스입니다. 끄더라도 이미 연결한 동기화는 그대로 이어집니다.")}</p>
+    <FeatureChoice feature="naverCalendar" name={tr("네이버 캘린더")} about={tr("네이버 아이디와 애플리케이션 비밀번호로 연결합니다.")} />
+    <FeatureChoice feature="googleCalendar" name={tr("구글 캘린더")} about={tr("구글 캘린더의 비공개 iCal 주소로 연결합니다.")} />
+    <FeatureChoice feature="icloudCalendar" name={tr("iCloud 캘린더")} about={tr("Apple 계정과 앱 암호로 연결합니다.")} />
+    <h3 className="feature-group">{tr("외부 캘린더 자동 동기화")}</h3>
     <p className="muted">{tr("모든 사용자의 구글·네이버·iCloud 캘린더에 적용합니다. 화면을 닫아도 서버에서 동기화합니다. 연결할 때와 ‘지금 동기화’를 누를 때는 즉시 가져옵니다.")}</p>
     <div className="segments calendar-sync-options" role="group" aria-label={tr("캘린더 동기화 주기")}>
       {syncMinutes.map((minutes) => <button key={minutes} aria-pressed={data.minutes === minutes} disabled={action.isPending}
@@ -261,22 +265,26 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
   );
 }
 
-/** The parts made for some places only, which the 슈퍼관리자 turns on or off for everyone. */
-function Features() {
+/** One of the parts the 슈퍼관리자 turns on or off for everyone, with what it does. */
+function FeatureChoice({ name, about, feature }: { name: string; about: string; feature: keyof ReturnType<typeof useFeatures> }) {
   const features = useFeatures();
   const action = useAction(() => queryClient.invalidateQueries({ queryKey: ['me'] }));
-  const choice = (key: keyof ReturnType<typeof useFeatures>, name: string, about: string) => <>
+  return <>
     <h3>{name}</h3>
     <div className="segments" role="group" aria-label={name}>
-      <button aria-pressed={features[key]} disabled={action.isPending} onClick={() => action.mutate({ method: 'PUT', path: '/features', body: { [key]: true } })}>{tr("켜기")}</button>
-      <button aria-pressed={!features[key]} disabled={action.isPending} onClick={() => action.mutate({ method: 'PUT', path: '/features', body: { [key]: false } })}>{tr("끄기")}</button>
+      <button aria-pressed={features[feature]} disabled={action.isPending} onClick={() => action.mutate({ method: 'PUT', path: '/features', body: { [feature]: true } })}>{tr("켜기")}</button>
+      <button aria-pressed={!features[feature]} disabled={action.isPending} onClick={() => action.mutate({ method: 'PUT', path: '/features', body: { [feature]: false } })}>{tr("끄기")}</button>
     </div>
     <p className="muted">{about}</p>
   </>;
+}
+
+/** The parts made for some places only, which the 슈퍼관리자 turns on or off for everyone. */
+function Features() {
+  const choice = (feature: keyof ReturnType<typeof useFeatures>, name: string, about: string) => <FeatureChoice feature={feature} name={name} about={about} />;
   return <>
-    <p className="muted">{tr("한국에서 쓰도록 만든 기능입니다. 서버를 한국어로 처음 설정하면 공휴일과 네이버 캘린더가 켜진 채로 시작합니다.")}</p>
+    <p className="muted">{tr("한국에서 쓰도록 만든 기능입니다. 서버를 한국어로 처음 설정하면 한국 공휴일이 켜진 채로 시작합니다. 네이버, 구글, iCloud 캘린더는 캘린더 동기화에서 켜고 끕니다.")}</p>
     {choice('koreanHolidays', tr("한국 공휴일"), tr("설날, 추석, 대체공휴일 같은 한국 공휴일을 캘린더에 표시하고, 프로세스 일정을 짤 때 주말처럼 쉬는 날로 셉니다. 끄면 주말과 회사 휴일만 쉬는 날이 됩니다. 이미 정해진 날짜는 바뀌지 않습니다."))}
-    {choice('naverCalendar', tr("네이버 캘린더"), tr("캘린더 동기화에서 네이버 캘린더를 고를 수 있게 합니다. 끄더라도 이미 연결한 동기화는 그대로 이어집니다."))}
     {choice('workReport', tr("주간업무 양식"), tr("한국 공공기관의 주간업무 보고 양식입니다. 켜면 주간 보고에 카드 표와 함께 주간업무 양식이 생겨, 두 기간을 ◇ - ㆍ 줄로 정리해 한글(HWP) 문서에 붙여 넣을 수 있습니다. 끄면 카드 표만 보이고, 써 둔 내용은 그대로 남습니다."))}
     <p className="muted">{tr("AI 요약, 보드에 묻기, AI 라벨 같은 AI 기능은 AI 설정의 기능별 사용에서 하나씩 켜고 끕니다.")}</p>
   </>;
@@ -665,7 +673,7 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
     case 'deactivate': return tr("{0} {1}을 비활성화했습니다.", { 0: actor, 1: user });
     case 'activate': return tr("{0} {1}을 다시 활성화했습니다.", { 0: actor, 1: user });
     case 'agent-add': return tr("{0} AI 에이전트 {1}을 추가했습니다.", { 0: actor, 1: e.detail });
-    case 'feature': return tr("{0} 기능 설정을 바꿨습니다: {1}", { 0: actor, 1: e.detail.replace(/^aiLanguage (\w+)$/, (_, id: string) => `${tr("팀이 함께 보는 글의 언어")} ${LANGUAGES.find((l) => l.id === id)?.name ?? id}`).replace(/^workReport /, `${tr("주간업무 양식")} `).replace(/^koreanHolidays /, `${tr("한국 공휴일")} `).replace(/^naverCalendar /, `${tr("네이버 캘린더")} `).replace(/ on$/, ` ${tr("켜기")}`).replace(/ off$/, ` ${tr("끄기")}`) });
+    case 'feature': return tr("{0} 기능 설정을 바꿨습니다: {1}", { 0: actor, 1: e.detail.replace(/^aiLanguage (\w+)$/, (_, id: string) => `${tr("팀이 함께 보는 글의 언어")} ${LANGUAGES.find((l) => l.id === id)?.name ?? id}`).replace(/^workReport /, `${tr("주간업무 양식")} `).replace(/^koreanHolidays /, `${tr("한국 공휴일")} `).replace(/^naverCalendar /, `${tr("네이버 캘린더")} `).replace(/^googleCalendar /, `${tr("구글 캘린더")} `).replace(/^icloudCalendar /, `${tr("iCloud 캘린더")} `).replace(/ on$/, ` ${tr("켜기")}`).replace(/ off$/, ` ${tr("끄기")}`) });
     case 'agent-delete': return tr("{0} AI 에이전트 {1}을 삭제했습니다.", { 0: actor, 1: e.detail });
     case 'agent-rename': return tr("{0} AI 에이전트 {1}의 이름을 {2}로 바꿨습니다.", { 0: actor, 1: e.detail, 2: name(e.userId) });
     case 'agent': return e.detail === 'on' ? tr("{0} {1}을 AI 에이전트로 표시했습니다.", { 0: actor, 1: user }) : tr("{0} {1}의 AI 에이전트 표시를 해제했습니다.", { 0: actor, 1: user });
