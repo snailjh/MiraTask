@@ -2,12 +2,13 @@ import { BlockMath, InlineMath } from '@tiptap/extension-mathematics';
 import { Node as BlockNode, Extension, Mark } from '@tiptap/core';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
-import { Table, TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
+import { Table, TableCell, TableHeader, TableKit, TableRow } from '@tiptap/extension-table';
 import { columnResizing } from '@tiptap/pm/tables';
 import { LABEL_COLORS } from '../../../shared/types.ts';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as PmNode } from '@tiptap/pm/model';
+import { rowResizing } from './rowResize.ts';
 import { swatchStyle } from './swatch.ts';
 import { StarterKit } from '@tiptap/starter-kit';
 import { renderChart } from './chart.ts';
@@ -212,12 +213,26 @@ const FilledHeader = TableHeader.extend({ addAttributes() { return { ...this.par
  */
 const SizedTable = Table.extend({
   addProseMirrorPlugins() {
-    const own = this.parent?.() ?? [];
+    const own = [...(this.parent?.() ?? []), rowResizing()];
     if (this.editor.isEditable) return own;
     const { handleWidth, cellMinWidth, lastColumnResizable } = this.options;
     return [columnResizing({ handleWidth, cellMinWidth, defaultCellMinWidth: cellMinWidth, View: null, lastColumnResizable }), ...own];
   },
 }).configure({ renderWrapper: true, resizable: true, cellMinWidth: 60 });
+
+/** A row may be given a height by dragging the line under it, as tall as it is at the least; kept with the body. */
+const SizedRow = TableRow.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      height: {
+        default: null,
+        parseHTML: (el: HTMLElement) => { const h = parseInt(el.getAttribute('data-height') ?? '', 10); return h > 0 ? h : null; },
+        renderHTML: (attrs: Record<string, unknown>) => (typeof attrs.height === 'number' && attrs.height > 0 ? { 'data-height': attrs.height, style: `height: ${attrs.height}px` } : {}),
+      },
+    };
+  },
+});
 
 /** Cells that hold only a color code are painted with that color. */
 function swatches(doc: PmNode): DecorationSet {
@@ -296,7 +311,8 @@ export const bodyExtensions = [
   TaskItem.configure({ nested: true }),
   TextAlign,
   SizedTable,
-  TableKit.configure({ table: false, tableCell: false, tableHeader: false }),
+  TableKit.configure({ table: false, tableCell: false, tableHeader: false, tableRow: false }),
+  SizedRow,
   FilledCell,
   FilledHeader,
   TextColor,

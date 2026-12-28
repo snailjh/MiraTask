@@ -224,5 +224,42 @@ export function UpdatePanel() {
         {data.reason !== 'remote' && <pre className="update-command">{COMMANDS.manual[data.shell ?? 'sh']}</pre>}
       </>}
     </>}
+    {data.settings && <UpdateChoices data={data} onChange={refresh} />}
   </>;
+}
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+/**
+ * What the 슈퍼관리자 chooses: the notes of each new version as a notice for everyone, and updating by itself at night,
+ * which only a server updated by the button can.
+ */
+function UpdateChoices({ data, onChange }: { data: UpdateStatus; onChange: (status: unknown) => void }) {
+  const action = useAction(onChange);
+  const s = data.settings;
+  const set = (body: Partial<UpdateStatus['settings']>) => action.mutate({ method: 'PATCH', path: '/update/settings', body });
+  const byButton = data.how === 'button';
+  const hourSelect = (label: string, value: number, key: 'from' | 'to') => (
+    <select aria-label={label} value={value} disabled={action.isPending} onChange={(e) => set({ [key]: Number(e.target.value) })}>
+      {HOURS.map((h) => <option key={h} value={h}>{tr("{0}시", { 0: h })}</option>)}
+    </select>
+  );
+  return <div className="update-choices">
+    <h3>{tr("업데이트 내용 공지")}</h3>
+    <div className="segments" role="group" aria-label={tr("업데이트 내용 공지")}>
+      <button aria-pressed={s.releaseNotice} disabled={action.isPending} onClick={() => set({ releaseNotice: true })}>{tr("켜기")}</button>
+      <button aria-pressed={!s.releaseNotice} disabled={action.isPending} onClick={() => set({ releaseNotice: false })}>{tr("끄기")}</button>
+    </div>
+    <p className="muted">{tr("새 버전이 확인을 마치고 자리를 잡으면 바뀐 내용을 '안내' 공지로 3일 동안 모두에게 보여 줍니다. 사람이 올린 공지가 세 개면 올리지 않습니다.")}</p>
+
+    <h3>{tr("자동 업데이트")}</h3>
+    <div className="segments" role="group" aria-label={tr("자동 업데이트")}>
+      <button aria-pressed={s.autoUpdate} disabled={action.isPending || !byButton} onClick={() => set({ autoUpdate: true })}>{tr("켜기")}</button>
+      <button aria-pressed={!s.autoUpdate} disabled={action.isPending || !byButton} onClick={() => set({ autoUpdate: false })}>{tr("끄기")}</button>
+    </div>
+    {byButton ? <>
+      <p className="update-hours">{tr("업데이트할 시간")} {hourSelect(tr("시작 시각"), s.from, 'from')} ~ {hourSelect(tr("끝 시각"), s.to, 'to')}</p>
+      <p className="muted">{tr("새 버전이 있으면 정한 시간에 스스로 업데이트합니다. 시각은 서버의 시계를 따릅니다. 15분 동안 아무도 무엇을 바꾸지 않았을 때만 하고, 그 시간 안에 그런 때가 없으면 다음 날로 미룹니다. 다시 시작하는 몇 초 동안만 접속이 끊기고, 새 버전이 제대로 동작하지 않으면 이전 버전으로 스스로 되돌립니다. 되돌려진 버전은 다시 시도하지 않습니다.")}</p>
+    </> : <p className="muted">{tr("업데이트 버튼으로 업데이트하는 서버에서만 쓸 수 있습니다.")}</p>}
+  </div>;
 }

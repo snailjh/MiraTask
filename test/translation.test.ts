@@ -219,7 +219,7 @@ test('the notice of the 슈퍼관리자 is translated on request for who is logg
   await root('POST','/setup',{name:'홍길동',email:'root@example.com',password:'password-1'});
   const invite=await root('POST','/invites',{role:'member'});
   await member('POST','/invites/'+invite.data.token,{name:'Member',email:'member@example.com',password:'password-2'});
-  const notice=(await root('PUT','/announcement',{text:'오늘 18시 점검\n자세히: https://example.com/a',level:'info',until:null,onLogin:true})).data;
+  const notice=(await root('POST','/announcements',{text:'오늘 18시 점검\n자세히: https://example.com/a',level:'info',until:null,onLogin:true})).data;
   const ask=(who:ReturnType<typeof actor>,id=notice.version,extra:object={manual:true})=>who('POST','/ai/translate',{kind:'announcement',id,language:'en',...extra});
   assert.equal((await ask(member,notice.version,{})).status,403,'not without asking, while automatic translation is off');
   assert.equal((await ask(outside)).status,401,'not before the login');
@@ -229,7 +229,7 @@ test('the notice of the 슈퍼관리자 is translated on request for who is logg
   assert.equal(result.state,'ready');
   assert.equal(result.content,'EN 오늘 ⟦KEEP_0⟧시 점검\nEN 자세히: https://example.com/a'.replace('⟦KEEP_0⟧','18'));
   assert.ok(asked.every(t=>!t.includes('https://')),'the address is kept out of what the model reads');
-  const changed=(await root('PUT','/announcement',{text:'점검이 끝났습니다',level:'info',until:null,onLogin:false})).data;
+  const changed=(await root('PUT','/announcements/'+notice.id,{text:'점검이 끝났습니다',level:'info',until:null,onLogin:false})).data;
   assert.equal((await ask(member)).status,404,'the old one is gone with its change');
   assert.equal((await ask(member,changed.version)).status===200||(await ask(member,changed.version)).status===202,true);
  }finally{model.close();rmSync(dir,{recursive:true,force:true});}

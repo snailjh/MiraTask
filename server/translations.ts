@@ -7,7 +7,7 @@ import { fail } from './core.ts';
 import type { Ctx } from './ctx.ts';
 import type { CardRow } from './rows.ts';
 import { tx } from './db.ts';
-import { announcementFor } from './routes/announcement.ts';
+import { announcementsFor } from './routes/announcement.ts';
 
 interface Source { scope: string; content: TranslationContent; names: string[]; cardId: number | null; boardId: number | null; commentId: number | null }
 interface Job {
@@ -28,10 +28,10 @@ const enabledFor = (x: Ctx, userId: number, manual=false) => {
 /** An ACL check precedes every cache read, status poll and background batch. Source text is never supplied by a caller. */
 export function translationSource(x: Ctx, userId: number, kind: TranslationKind, id: number, manual=false): Source | null {
  if (!enabledFor(x,userId,manual&&isManualKind(kind))) return null;
- // The notice of the 슈퍼관리자, which everyone who is logged in reads; `id` is its version, so a change is another.
+ // A notice of the 슈퍼관리자, which everyone who is logged in reads; `id` is its version, so a change is another.
  if (kind === 'announcement') {
-  const a = announcementFor(x,userId);
-  if (!a || a.version !== id) return null;
+  const a = announcementsFor(x,userId).find((n) => n.version === id);
+  if (!a) return null;
   return {scope:'announcement',content:a.text,names:x.all<{name:string}>('SELECT name FROM users').map(u=>u.name),cardId:null,boardId:null,commentId:null};
  }
  let content: TranslationContent, cardId: number | null = null, boardId: number, commentId: number | null = null;

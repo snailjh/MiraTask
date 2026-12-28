@@ -496,7 +496,11 @@ export const ANNOUNCEMENT_LEVELS = ['info', 'warning', 'urgent'] as const;
 export type AnnouncementLevel = (typeof ANNOUNCEMENT_LEVELS)[number];
 
 /** What the 슈퍼관리자 tells everyone, in a band under the top bar. There is one at a time. */
+/** At most this many notices are up at once: those of the 슈퍼관리자, and the notes of a new version where there is room. */
+export const MAX_ANNOUNCEMENTS = 3;
+
 export interface Announcement {
+  id: number;
   /** Goes up with every change, so that a notice that was closed shows again once it says something else. */
   version: number;
   text: string;
@@ -510,6 +514,8 @@ export interface Announcement {
   at: string;
   /** Logged in: whether this one closed it. */
   isClosed?: boolean;
+  /** Put up by the server, with what the version it was updated to brings (releaseNotice.ts). */
+  isRelease?: boolean;
 }
 
 export interface Me {
@@ -527,8 +533,11 @@ export interface Me {
   canMailPassword?: boolean;
   /** Logged in: the server sends mail, and so the notices may be mailed too (`Settings.noticeMail`). */
   canMailNotices?: boolean;
-  /** The notice of the 슈퍼관리자, while there is one: before the login only when it is for there too. */
-  announcement?: Announcement;
+  /**
+   * The notices of the 슈퍼관리자, at most MAX_ANNOUNCEMENTS, the most pressing first: before the login only those that are
+   * for there too.
+   */
+  announcements?: Announcement[];
   /** Logged in: the parts that the 슈퍼관리자 turns on for the team, as they are made for some places only. */
   features?: Features;
   /** Not logged in: the name of the provider of the team's accounts, by OpenID Connect, when one is set up. */
@@ -661,6 +670,17 @@ export type AuditAction =
 /** What putting a new release in place is doing. */
 export type UpdateStep = 'backup' | 'download' | 'build' | 'restart';
 
+/**
+ * The notes of each new version as a notice for everyone; and a new version put in place by itself, where the server is
+ * updated by the button, between `from` and `to` o'clock by the clock of the server, while nobody is at work.
+ */
+export interface UpdateSettings {
+  releaseNotice: boolean;
+  autoUpdate: boolean;
+  from: number;
+  to: number;
+}
+
 /** The newest release of Mira Task on GitHub, for the 슈퍼관리자, and how this server takes it. */
 export interface UpdateStatus {
   /** The version running. */
@@ -687,6 +707,8 @@ export interface UpdateStatus {
    * goes back by itself where it does not answer or stops.
    */
   verifying: { since: string; answeredAt: string | null; seconds: number } | null;
+  /** What the 슈퍼관리자 chose: the notes of each new version as a notice, and updating by itself (server/update.ts). */
+  settings: UpdateSettings;
   /** How the last update by the button ended: put back where `ok` is false, with why. */
   lastUpdate: { version: string; from: string; ok: boolean; restoredData: boolean; error: string | null; at: string } | null;
 }

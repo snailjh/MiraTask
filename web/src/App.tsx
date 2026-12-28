@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'reac
 import { isAdmin as isAdminRole, isSuper as isSuperRole, type User } from '../../shared/types.ts';
 import { isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial, useUpdate } from './api.ts';
 import { AuthScreen, InviteScreen } from './Auth.tsx';
-import { AnnouncementBar } from './Announcement.tsx';
+import { AnnouncementBars } from './Announcement.tsx';
 import { backupTrouble } from './backupTrouble.ts';
 import { AccountDialog, AdminDialog, HelpDialog, TeamDialog } from './lazyParts.tsx';
 import { BoardView } from './BoardView.tsx';
@@ -62,7 +62,7 @@ export function App() {
   if (!me.data.user) {
     return (
       <>
-        {me.data.announcement && <AnnouncementBar announcement={me.data.announcement} isLoggedIn={false} />}
+        <AnnouncementBars announcements={me.data.announcements} isLoggedIn={false} />
         <AuthScreen mode={me.data.needsSetup ? 'setup' : 'login'} canMailPassword={me.data.canMailPassword} sso={me.data.sso} />
       </>
     );
@@ -126,7 +126,7 @@ function Shell({ user }: { user: User }) {
   // Not right after the server was started for the first time, when there is none yet.
   // An admin who has to set up two-step login first does no admin work till then, and is told so.
   const needsOtp = !!useMe().data?.needsOtp;
-  const announcement = useMe().data?.announcement;
+  const announcements = useMe().data?.announcements;
   // Backups and the disk are for 슈퍼관리자s to see to.
   const isSuper = isSuperRole(user) && !needsOtp;
   const storage = useStorage(isSuper).data;
@@ -206,7 +206,7 @@ function Shell({ user }: { user: User }) {
           </Menu>
         </div>
       </header>
-      {announcement && <AnnouncementBar announcement={announcement} isLoggedIn />}
+      <AnnouncementBars announcements={announcements} isLoggedIn />
       <main id="main" tabIndex={-1}>
         <Guard resetKey={location.pathname}>
           {route.page === 'board' && !guestPath && (

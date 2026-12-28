@@ -7,7 +7,7 @@ import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
 import { SCHEMA } from '../server/db.ts';
 import { pendingFile, pendingUpdate, PREVIOUS_DIST } from '../server/launcher.ts';
-import { isNewer, notesOf, type Runner, Updater, type UpdaterOptions } from '../server/update.ts';
+import { inWindow, isNewer, notesOf, QUIET, type Runner, startAutoUpdate, Updater, type UpdaterOptions, updateIsDue } from '../server/update.ts';
 import type { AuditEntry, UpdateStatus } from '../shared/types.ts';
 import { removeTemp } from './temp.ts';
 
@@ -54,7 +54,7 @@ async function setup(o: Partial<UpdaterOptions> & { release?: object | number; a
   };
   const call = client();
   await call('POST', '/setup', admin);
-  return { call, client, ran, asked, updater, appDir, dataDir, restarts: () => restarted };
+  return { call, client, ran, asked, updater, appDir, dataDir, db, restarts: () => restarted };
 }
 /** Until the update stops, by restarting or failing. */
 async function settled(call: Awaited<ReturnType<typeof setup>>['call']) {
@@ -176,4 +176,55 @@ test('where the button cannot update, it says how it is done', async () => {
   assert.equal((((await docker.call('GET', '/update')).data) as UpdateStatus).shell, 'sh');
   const dockerOnWindows = (await (await setup({ install: 'docker', shell: 'powershell' })).call('GET', '/update')).data as UpdateStatus;
   assert.deepEqual([dockerOnWindows.how, dockerOnWindows.shell], ['docker', 'powershell']);
+});
+
+test('an update by itself: in the hours chosen, also across midnight, nobody at work, and not a version that went back', () => {
+  assert.deepEqual([inWindow(3, 3, 5), inWindow(4, 3, 5), inWindow(5, 3, 5), inWindow(2, 3, 5)], [true, true, false, false]);
+  assert.deepEqual([inWindow(23, 23, 2), inWindow(1, 23, 2), inWindow(2, 23, 2), inWindow(12, 23, 2)], [true, true, false, false]);
+  const s = { releaseNotice: false, autoUpdate: true, from: 3, to: 5 };
+  const status = { how: 'button', isNewer: true, latest: { version: '0.2.0' }, applying: null, verifying: null, lastUpdate: null } as never as Parameters<typeof updateIsDue>[1];
+  const quiet = { hour: 3, quietFor: QUIET };
+  assert.equal(updateIsDue(s, status, quiet), true);
+  assert.equal(updateIsDue({ ...s, autoUpdate: false }, status, quiet), false, 'not chosen');
+  assert.equal(updateIsDue(s, status, { hour: 9, quietFor: QUIET }), false, 'out of the hours');
+  assert.equal(updateIsDue(s, status, { hour: 3, quietFor: QUIET - 1 }), false, 'someone at work');
+  assert.equal(updateIsDue(s, { ...status, how: 'docker' }, quiet), false, 'not by the button');
+  assert.equal(updateIsDue(s, { ...status, isNewer: false }, quiet), false, 'nothing new');
+  assert.equal(updateIsDue(s, { ...status, lastUpdate: { version: '0.2.0', from: '0.1.1', ok: false, restoredData: false, error: null, at: '' } }, quiet), false, 'went back before');
+  assert.equal(updateIsDue(s, { ...status, lastUpdate: { version: '0.1.9', from: '0.1.1', ok: false, restoredData: false, error: null, at: '' } }, quiet), true, 'another one did');
+});
+
+test('the 슈퍼관리자 chooses the notice of a new version and an update by itself, which is kept and logged', async () => {
+  const { call, client } = await setup();
+  assert.deepEqual(((await call('GET', '/update')).data as UpdateStatus).settings, { releaseNotice: false, autoUpdate: false, from: 3, to: 5 });
+  const changed = (await call('PATCH', '/update/settings', { releaseNotice: true, autoUpdate: true, from: 23, to: 2 })).data as UpdateStatus;
+  assert.deepEqual(changed.settings, { releaseNotice: true, autoUpdate: true, from: 23, to: 2 });
+  assert.deepEqual(((await call('GET', '/update')).data as UpdateStatus).settings, changed.settings);
+  assert.equal((await call('PATCH', '/update/settings', { to: 23 })).status, 400, 'no hours between');
+  assert.equal((await call('PATCH', '/update/settings', { from: 24 })).status, 400);
+  const mate = client();
+  const { token } = (await call('POST', '/invites')).data;
+  await mate('POST', `/invites/${token}`, { name: '팀원', email: 'member@example.com', password: 'password-2' });
+  assert.equal((await mate('PATCH', '/update/settings', { autoUpdate: false })).status, 403);
+  const log = ((await call('GET', '/audit')).data as AuditEntry[]).filter((e) => e.action === 'feature').map((e) => e.detail);
+  assert.deepEqual(log.sort(), ['autoUpdate on 23-2', 'releaseNotice on']);
+});
+
+test('in the hours chosen, with nobody at work, the server asks GitHub and updates by itself', async () => {
+  const { call, ran, updater, db, restarts } = await setup();
+  const hour = new Date().getHours();
+  await call('PATCH', '/update/settings', { autoUpdate: true, from: hour, to: (hour + 1) % 24 });
+  // Someone changed something just now: it waits.
+  let last = Date.now();
+  const said: string[] = [];
+  const x = { get: (sql: string, ...args: never[]) => db.prepare(sql).get(...args), audit: (_: null, __: string, ___: null, detail: string) => said.push(detail) };
+  const stop = startAutoUpdate(x as never, updater, () => last, 20);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(!ran.some((l) => l.startsWith('git fetch')), 'not while someone is at work');
+  last = 0;
+  for (let i = 0; i < 150 && !restarts(); i++) await new Promise((r) => setTimeout(r, 20));
+  stop();
+  assert.ok(ran.includes('git merge --ff-only refs/tags/v0.2.0'), ran.join('\n'));
+  assert.equal(restarts(), 1);
+  assert.deepEqual(said, ['0.1.1 → 0.2.0 auto'], 'logged as done by itself');
 });

@@ -7,6 +7,14 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-29
+
+- In a table in a body, the line under a row can be dragged to make the row taller or shorter, though never shorter than what it holds; the height is kept, and a double click on the line gives the row its own height back.
+- Up to three notices can be up at once. They stack at the top of the screen, urgent, then warning, then info, and each is closed by itself; **Administration → Notice** lists them, each with its own edit.
+- **Administration → Update** can put what a new version changed up as an info notice for everyone, for three days, once the new version holds. It is left out when three notices of people are up, and a new notice of a person takes it down.
+- **Administration → Update** can update by itself in chosen hours, on a server updated by the button: only once nobody has changed anything for 15 minutes, and a version that went back is not tried again.
+- A server that stops waits up to ten seconds for the requests under way to finish.
+
 ## [0.2.16] - 2026-12-29
 
 - In a table in a body, the line between two columns can be dragged to make a column wider or narrower, on cards and on pages of a board of documents; the width is kept.

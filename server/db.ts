@@ -852,6 +852,32 @@ const migrations: (string | ((db: Db) => void))[] = [
    CREATE INDEX card_trash_board ON card_trash(board_id, id);`,
   // 알림 메일: when each was last sent one.
   `CREATE TABLE notice_mails (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, sent_at TEXT NOT NULL);`,
+  // Up to three notices of the 슈퍼관리자 at once, and the notes of a new version as one of them (releaseNotice.ts): the one
+  // there was moves in, and who closed it keeps it closed.
+  `CREATE TABLE announcements (
+     id INTEGER PRIMARY KEY,
+     version INTEGER NOT NULL UNIQUE,
+     text TEXT NOT NULL,
+     level TEXT NOT NULL,
+     until TEXT,
+     on_login INTEGER NOT NULL DEFAULT 0,
+     marquee INTEGER NOT NULL DEFAULT 0,
+     at TEXT NOT NULL,
+     source TEXT NOT NULL DEFAULT 'person' CHECK (source IN ('person', 'release'))
+   );
+   INSERT INTO announcements (version, text, level, until, on_login, marquee, at)
+     SELECT json_extract(value, '$.version'), json_extract(value, '$.text'), json_extract(value, '$.level'), json_extract(value, '$.until'),
+       COALESCE(json_extract(value, '$.onLogin'), 0), COALESCE(json_extract(value, '$.marquee'), 0), json_extract(value, '$.at')
+     FROM settings WHERE key = 'announcement' AND json_valid(value) AND json_extract(value, '$.text') IS NOT NULL;
+   CREATE TABLE announcement_closed (
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+     version INTEGER NOT NULL,
+     PRIMARY KEY (user_id, announcement_id)
+   );
+   INSERT INTO announcement_closed SELECT s.user_id, a.id, s.version FROM announcement_seen s JOIN announcements a ON a.version = s.version;
+   DROP TABLE announcement_seen;
+   DELETE FROM settings WHERE key = 'announcement';`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

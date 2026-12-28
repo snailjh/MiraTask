@@ -4,6 +4,14 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-29
+
+- Dans un tableau du corps, la ligne sous une rangée se fait glisser pour la rendre plus haute ou plus basse, jamais plus basse que son contenu ; la hauteur est gardée, et un double clic sur la ligne rend à la rangée sa hauteur propre.
+- Jusqu’à trois annonces peuvent être affichées à la fois. Elles s’empilent en haut de l’écran, urgent, attention puis info, et se ferment une à une ; **Administration → Annonce** les liste, chacune modifiable.
+- **Administration → Mise à jour** peut afficher à tous, pendant trois jours, les nouveautés d’une nouvelle version en annonce info, une fois celle-ci validée. Ce n’est pas fait si trois annonces de personnes sont affichées, et une nouvelle annonce d’une personne la retire.
+- Un serveur mis à jour par le bouton peut se mettre à jour de lui-même aux heures choisies dans **Administration → Mise à jour** : seulement quand personne n’a rien modifié depuis 15 minutes, et une version annulée n’est pas retentée.
+- Un serveur qui s’arrête attend jusqu’à dix secondes la fin des requêtes en cours.
+
 ## [0.2.16] - 2026-12-29
 
 - Dans un tableau du texte, la ligne entre deux colonnes peut être tirée pour élargir ou rétrécir une colonne, sur les cartes et sur les pages d'un tableau de documents ; la largeur est conservée.

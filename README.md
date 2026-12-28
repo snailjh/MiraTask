@@ -182,7 +182,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.16` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.17` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -309,6 +309,12 @@ page, which was kept, and its packages where they differ. If the new version had
 goes back to the backup made just before the update too, and the database as it was is kept as a backup. The service
 then starts the version before, and **Administration → Update** says why it went back, with what the new version said.
 The file `DATA_DIR/update-pending.json` is there while a new version is watched.
+
+Two choices below on the same screen, both off at first. **Notice of what an update brings** puts the release notes up
+as an info notice for everyone, for three days, once a new version holds; not when three notices of people are up.
+**Automatic update**, on a server updated by the button, updates by itself in the hours chosen, by the server's clock,
+and only once nobody has changed anything for 15 minutes; if that does not happen, it waits for the next day. A version
+that went back is not tried again.
 
 Installed with a script, `git pull` and run it again: `./install-docker.sh` or `./install.sh`, and on Windows
 `.\install-docker.ps1` or `.\install.ps1`. It makes a backup before the new version starts. On Windows the Update

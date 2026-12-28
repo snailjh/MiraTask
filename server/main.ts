@@ -1,5 +1,6 @@
 // The server itself, as index.ts starts it: in its own process, or in a child of it after an update by the button.
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { createApp, VERSION } from './app.ts';
@@ -58,11 +59,33 @@ app.get('/assets/*', (c) => c.text('Not found', 404));
 app.get('*', serveStatic({ root: './dist', path: 'index.html' })); // client-side routes
 
 const server = serve({ fetch: app.fetch, port, hostname }, () => console.log(`Mira Task: http://${hostname}:${port}`));
+// What is under way, such as a change being saved or an answer of the AI: a stop waits for it. Not the stream of events,
+// which stays open, and which the page opens again by itself.
+let underWay = 0;
+server.on('request', (req: { url?: string }, res: { once: (event: 'close', f: () => void) => void }) => {
+  if (req.url?.startsWith('/api/events')) return;
+  underWay++;
+  res.once('close', () => underWay--);
+});
+// Once a new version holds, what it brings goes up as a notice, where the 슈퍼관리자 wants that.
+void app.announceRelease({ version: VERSION, appDir: fileURLToPath(new URL('..', import.meta.url)), dataDir, repo: process.env.UPDATE_REPO })
+  .catch((e) => console.error('새 버전 공지를 올리지 못했습니다.', (e as Error).message));
 
+/** How long a stop waits for what is under way. */
+const DRAIN = 10_000;
+let stopping = false;
 function shutdown() {
-  server.close();
-  db.close();
-  process.exit(0);
+  if (stopping) return;
+  stopping = true;
+  server.close(); // no new connections
+  if ('closeIdleConnections' in server) server.closeIdleConnections(); // nor new requests on those that wait for one
+  const until = Date.now() + DRAIN;
+  const end = () => {
+    if (underWay > 0 && Date.now() < until) return void setTimeout(end, 100);
+    db.close();
+    process.exit(0);
+  };
+  end();
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

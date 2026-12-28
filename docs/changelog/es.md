@@ -4,6 +4,14 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-29
+
+- En una tabla del cuerpo, la línea bajo una fila se arrastra para hacerla más alta o más baja, nunca más baja que su contenido; la altura se guarda, y un doble clic en la línea devuelve a la fila su altura propia.
+- Puede haber hasta tres avisos publicados a la vez. Se apilan arriba en la pantalla, urgente, atención e información, y se cierran uno a uno; **Administración → Aviso** los lista, cada uno con su edición.
+- **Administración → Actualización** puede mostrar a todos, durante tres días, las novedades de una nueva versión como aviso de información, cuando esta ya funciona. No se hace si hay tres avisos de personas, y un aviso nuevo de una persona lo retira.
+- Un servidor que se actualiza con el botón puede actualizarse solo en las horas elegidas en **Administración → Actualización**: solo cuando nadie ha cambiado nada en 15 minutos, y una versión revertida no se vuelve a intentar.
+- Un servidor que se detiene espera hasta diez segundos a que terminen las solicitudes en curso.
+
 ## [0.2.16] - 2026-12-29
 
 - En una tabla del cuerpo, la línea entre dos columnas se puede arrastrar para ensanchar o estrechar una columna, en tarjetas y en páginas de un tablero de documentos; el ancho se guarda.

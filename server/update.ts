@@ -1,8 +1,9 @@
+import { z } from 'zod';
 import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isLanguage, type Language } from '../shared/locales.ts';
-import type { UpdateStatus, UpdateStep } from '../shared/types.ts';
+import type { UpdateSettings, UpdateStatus, UpdateStep } from '../shared/types.ts';
 import { makeBackup } from './backup.ts';
 import { type App, fail } from './core.ts';
 import type { Ctx } from './ctx.ts';
@@ -10,6 +11,8 @@ import { SCHEMA } from './db.ts';
 import { lastResult, type Pending, pendingFile, pendingUpdate, PREVIOUS_DIST, resultFile, type Runner, runIn } from './launcher.ts';
 
 export type { Runner };
+/** What the updater knows; the choices of the 슈퍼관리자 are kept in the database, and added by the routes. */
+type Known = Omit<UpdateStatus, 'settings'>;
 
 export interface UpdaterOptions {
   /** The version running, as package.json says. */
@@ -115,7 +118,7 @@ export class Updater {
 
   private get repo() { return this.o.repo || 'snailjh/MiraTask'; }
 
-  async status(): Promise<UpdateStatus> {
+  async status(): Promise<Known> {
     let way = await this.how();
     // Whether files of the folder were changed is asked each time: they may be put back.
     if (way.how === 'button' && !this.applying) {
@@ -154,7 +157,7 @@ export class Updater {
   }
 
   /** Asks GitHub for the newest release. */
-  async check(): Promise<UpdateStatus> {
+  async check(): Promise<Known> {
     if (!this.checks) throw fail(409, '업데이트 확인이 꺼져 있습니다(UPDATE_CHECK=off).');
     const url = this.o.url || `https://api.github.com/repos/${this.repo}/releases/latest`;
     try {
@@ -243,27 +246,101 @@ export function updaterFromEnv(dataDir: string, version: string, restart: () => 
   });
 }
 
+const SETTINGS_KEY = 'autoUpdate';
+/** By default, between 3 and 5 at night by the clock of the server. */
+const DEFAULT_SETTINGS: UpdateSettings = { releaseNotice: false, autoUpdate: false, from: 3, to: 5 };
+
+export function updateSettings(x: Pick<Ctx, 'get'>): UpdateSettings {
+  const saved = x.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', SETTINGS_KEY)?.value;
+  let auto: Partial<UpdateSettings> = {};
+  try { auto = saved ? JSON.parse(saved) : {}; } catch {}
+  return { ...DEFAULT_SETTINGS, ...auto, releaseNotice: x.get<{ value: string }>("SELECT value FROM settings WHERE key = 'releaseNotice'")?.value === '1' };
+}
+
+/** Whether an hour is between `from` and `to`, also across midnight, as from 23 to 2. */
+export function inWindow(hour: number, from: number, to: number) {
+  return from === to ? false : from < to ? hour >= from && hour < to : hour >= from || hour < to;
+}
+
+/** People at work hold an update back: who changed anything this long ago or less. A tab left open does not. */
+export const QUIET = 15 * 60_000;
+
+/**
+ * Whether to put the newest version in place now, by itself: chosen so, by the button, in the hours chosen, nobody at
+ * work, nothing under way, and not a version that went back before, which would only go back again every night.
+ */
+export function updateIsDue(s: UpdateSettings, status: Known, at: { hour: number; quietFor: number }) {
+  if (!s.autoUpdate || status.how !== 'button' || !status.isNewer || !status.latest) return false;
+  if ((status.applying && !status.applying.error) || status.verifying) return false;
+  if (status.lastUpdate && !status.lastUpdate.ok && status.lastUpdate.version === status.latest.version) return false;
+  return inWindow(at.hour, s.from, s.to) && at.quietFor >= QUIET;
+}
+
+/**
+ * Looks every minute whether to update by itself, asking GitHub first in the hours chosen where it has not lately: the
+ * newest release is asked for only twice a day otherwise.
+ */
+export function startAutoUpdate(x: Pick<Ctx, 'get' | 'audit'>, updater: Updater, lastChange: () => number, every = 60_000) {
+  let busy = false;
+  const look = async () => {
+    const s = updateSettings(x);
+    const hour = new Date().getHours();
+    if (busy || !s.autoUpdate || !inWindow(hour, s.from, s.to)) return;
+    busy = true;
+    try {
+      let status = await updater.status();
+      if (updater.checks && (!status.checkedAt || Date.now() - Date.parse(status.checkedAt) > 6 * HOURS)) status = await updater.check();
+      if (!updateIsDue(s, status, { hour, quietFor: Date.now() - lastChange() })) return;
+      x.audit(null, 'update', null, `${updater.version} → ${status.latest!.version} auto`);
+      await updater.apply();
+    } catch (e) {
+      console.error('자동 업데이트를 시작하지 못했습니다.', (e as Error).message);
+    } finally {
+      busy = false;
+    }
+  };
+  const timer = setInterval(() => void look(), every);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
 export function updateRoutes(app: App, x: Ctx, updater: Updater | undefined) {
-  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null, verifying: null, lastUpdate: null });
+  const off = (): Known => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null, verifying: null, lastUpdate: null });
+  const withSettings = (s: Known): UpdateStatus => ({ ...s, settings: updateSettings(x) });
   app.get('/api/update', async (c) => {
     x.requireSuper(c);
-    return c.json(updater ? await updater.status() : off());
+    return c.json(withSettings(updater ? await updater.status() : off()));
   });
   app.post('/api/update/check', async (c) => {
     x.requireSuper(c);
     if (!updater) throw fail(409, '업데이트 확인이 꺼져 있습니다(UPDATE_CHECK=off).');
-    return c.json(await updater.check());
+    return c.json(withSettings(await updater.check()));
+  });
+  app.patch('/api/update/settings', async (c) => {
+    x.requireSuper(c);
+    const hour = z.number().int().min(0).max(23);
+    const p = await x.body(c, z.object({ releaseNotice: z.boolean(), autoUpdate: z.boolean(), from: hour, to: hour }).partial());
+    const before = updateSettings(x);
+    const next = { ...before, ...p };
+    if (next.from === next.to) throw fail(400, '시작과 끝 시각이 같습니다.');
+    if (p.releaseNotice !== undefined) x.run("INSERT INTO settings VALUES ('releaseNotice', ?) ON CONFLICT DO UPDATE SET value = excluded.value", p.releaseNotice ? '1' : '0');
+    const { releaseNotice: _, ...auto } = next;
+    x.run('INSERT INTO settings VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value', SETTINGS_KEY, JSON.stringify(auto));
+    const me = c.get('user').id;
+    if (p.releaseNotice !== undefined && p.releaseNotice !== before.releaseNotice) x.audit(me, 'feature', null, `releaseNotice ${p.releaseNotice ? 'on' : 'off'}`);
+    if (next.autoUpdate !== before.autoUpdate || next.from !== before.from || next.to !== before.to) x.audit(me, 'feature', null, `autoUpdate ${next.autoUpdate ? `on ${next.from}-${next.to}` : 'off'}`);
+    return c.json(withSettings(updater ? await updater.status() : off()));
   });
   app.post('/api/update', async (c) => {
     x.requireSuper(c);
     if (!updater) throw fail(409, '새 버전이 없습니다.');
     const status = await updater.apply();
     x.audit(c.get('user').id, 'update', null, `${updater.version} → ${status.latest?.version}`);
-    return c.json(status, 202);
+    return c.json(withSettings(status), 202);
   });
   app.delete('/api/update/result', async (c) => {
     x.requireSuper(c);
     updater?.forget();
-    return c.json(updater ? await updater.status() : off());
+    return c.json(withSettings(updater ? await updater.status() : off()));
   });
 }

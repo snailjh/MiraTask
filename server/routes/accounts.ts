@@ -1,5 +1,5 @@
 import { isLanguage, LANGUAGE_IDS } from '../../shared/locales.ts';
-import { announcementFor } from './announcement.ts';
+import { announcementsFor } from './announcement.ts';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { streamSSE } from 'hono/streaming';
@@ -236,14 +236,14 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
 
   app.get('/api/me', (c) => {
     const user = currentUser(c);
-    const announcement = announcementFor(x, user?.id ?? null);
+    const announcements = announcementsFor(x, user?.id ?? null);
     return c.json<Me>({
       user,
       aiEnabled: x.llm.enabled !== false,
       needsSetup: !hasUsers(),
       ...(user && { settings: settingsOf(user.id), features: featuresNow(), aiFeatures: Object.fromEntries(AI_FEATURES.map((f) => [f, !x.llm.off?.has(f)])) as AiFeatures }),
       ...(user && needsOtp(user) && { needsOtp: true }),
-      ...(announcement && { announcement }),
+      ...(announcements.length > 0 && { announcements }),
       ...(!user && mailOn() && { canMailPassword: true }),
       ...(user && mailOn() && { canMailNotices: true }),
       ...(!user && sso && { sso: sso.name }),

@@ -27,12 +27,15 @@ const status = () => ({
   checkedAt: startedAt, failed: false, how: 'button', reason: null, shell: 'sh',
   applying: ['backup', 'build', 'restart'].includes(phase) ? { version: '0.2.12', step: phase, startedAt, error: null } : null,
   verifying: phase === 'starting' || phase === 'watched' ? { since: startedAt, answeredAt: phase === 'watched' ? answeredAt : null, seconds: 60 } : null,
+  settings: { releaseNotice: false, autoUpdate: false, from: 3, to: 5 },
   lastUpdate: phase === 'done' ? { version: '0.2.12', from: '0.2.11', ok: true, restoredData: false, error: null, at: new Date().toISOString() } : null,
 });
-await p.route(`${base}/api/update`, (r) => {
+await p.route(`${base}/api/update`, async (r) => {
   if (phase === 'down') return r.fulfill({ status: 502, body: 'Bad Gateway' });
   if (r.request().method() === 'POST') { phase = 'backup'; return r.fulfill({ json: { ok: true } }); }
-  return r.fulfill({ json: status() });
+  // The choices are the real server's, saved by PATCH /api/update/settings.
+  const real = await r.fetch().then((res) => res.json()).catch(() => ({}));
+  return r.fulfill({ json: { ...status(), ...(real.settings && { settings: real.settings }) } });
 });
 await p.route(`${base}/api/health`, async (r) => {
   const res = await r.fetch();
@@ -136,6 +139,25 @@ await step('창이 닫히면 막대는 다시 화면에 붙음', async () => {
   await dialog.getByRole('button', { name: '닫기' }).first().click();
   await p.waitForFunction(() => !document.querySelector('.new-version')?.closest('dialog') && document.querySelector('.new-version')?.matches(':popover-open'));
   await p.unroute(`${base}/`);
+});
+
+await step('업데이트 내용 공지와 자동 업데이트를 켜고 시간을 고르면 저장되고 감사 로그에 남음', async () => {
+  await p.locator('.topbar').getByRole('button', { name: /^관리/ }).click();
+  await dialog.getByRole('tab', { name: '업데이트' }).click();
+  const choices = dialog.locator('.update-choices');
+  await choices.getByRole('group', { name: '업데이트 내용 공지' }).getByRole('button', { name: '켜기' }).click();
+  await choices.getByRole('group', { name: '업데이트 내용 공지' }).getByRole('button', { name: '켜기', pressed: true }).waitFor();
+  await choices.getByRole('group', { name: '자동 업데이트' }).getByRole('button', { name: '켜기' }).click();
+  await choices.getByRole('group', { name: '자동 업데이트' }).getByRole('button', { name: '켜기', pressed: true }).waitFor();
+  await choices.getByLabel('시작 시각').selectOption('2');
+  await p.waitForFunction(() => document.querySelector('[aria-label="시작 시각"]:not(:disabled)')?.value === '2');
+  await choices.getByLabel('끝 시각').selectOption('6');
+  await p.waitForFunction(() => document.querySelector('[aria-label="끝 시각"]:not(:disabled)')?.value === '6');
+  assert.deepEqual((await req('GET', '/update')).settings, { releaseNotice: true, autoUpdate: true, from: 2, to: 6 });
+  const said = (await req('GET', '/audit')).filter((e) => e.action === 'feature').map((e) => e.detail);
+  assert.deepEqual(said.sort(), ['autoUpdate on 2-5', 'autoUpdate on 2-6', 'autoUpdate on 3-5', 'releaseNotice on']);
+  await choices.scrollIntoViewIfNeeded();
+  await p.screenshot({ path: 'updprog-choices.png' });
 });
 
 console.log('console errors:', errs);

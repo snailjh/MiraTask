@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-// The notice of the 슈퍼관리자: written under 관리 → 공지, it shows at once to everyone as a band under the top bar.
+// The notices of the 슈퍼관리자: written under 관리 → 공지, they show at once to everyone as bands under the top bar,
+// up to three, the most pressing first.
 const base = 'http://localhost:4555', H = { 'x-mira': '1' };
 const b = await chromium.launch({ channel: 'chrome' }); const errs = [];
 const [ca, cb, cc] = await Promise.all([0, 1, 2].map(() => b.newContext({ viewport: { width: 1280, height: 850 } })));
@@ -28,13 +29,14 @@ await B.locator('.topbar').waitFor();
 
 await step('관리 → 공지: 내용, 주의, 로그인 화면에도 표시, 미리 보기 후 올리기', async () => {
   await openNotice();
+  await editor.getByRole('button', { name: '새 공지 쓰기' }).click();
   await editor.getByLabel('공지 내용').fill('오늘 18시부터 30분 동안 서버 점검이 있습니다.\n자세히: https://example.com/maintenance');
   await editor.getByRole('group', { name: '공지 종류' }).getByRole('button', { name: '주의' }).click();
   await editor.getByLabel('로그인 화면에도 표시').check();
   await editor.locator('.announcement-preview .announcement.warning').getByText('오늘 18시부터').waitFor();
   await A.screenshot({ path: 'notice-editor.png' });
   await editor.getByRole('button', { name: '공지 올리기' }).click();
-  await editor.getByText('게시 중').waitFor();
+  await editor.locator('.announcement-list-text').getByText('오늘 18시부터').waitFor();
   await A.keyboard.press('Escape');
   await band(A).getByText('오늘 18시부터').waitFor();
 });
@@ -86,10 +88,11 @@ await step('팀원이 닫으면 사라지고, 새로고침해도 닫힌 채', as
 
 await step('긴급으로 고치면 닫았던 팀원에게 다시 뜨고, 닫아도 한 줄로 남아 펼칠 수 있음', async () => {
   await openNotice();
+  await editor.locator('.announcement-list li').first().getByRole('button', { name: '고치기' }).click();
   await editor.getByLabel('공지 내용').fill('지금 서버를 점검합니다. 저장하지 않은 내용은 잃을 수 있습니다.');
   await editor.getByRole('group', { name: '공지 종류' }).getByRole('button', { name: '긴급' }).click();
   await editor.getByRole('button', { name: '공지 고치기' }).click();
-  await editor.getByText('게시 중').waitFor();
+  await editor.locator('.announcement-list-text').getByText('지금 서버를 점검합니다').waitFor();
   await A.keyboard.press('Escape');
   await B.locator('.announcement.urgent[role=alert]').getByText('지금 서버를 점검합니다').waitFor();
   await band(B).getByRole('button', { name: '공지 닫기' }).click();
@@ -105,10 +108,11 @@ await step('영어 화면의 팀원: 번역해서 보기, 원문 보기', async 
   const { token: second } = await api(A, 'POST', '/invites', {});
   await api(E, 'POST', `/invites/${second}`, { name: 'Alex', email: 'alex@example.com', password: 'password-3' });
   await openNotice();
+  await editor.locator('.announcement-list li').first().getByRole('button', { name: '고치기' }).click();
   await editor.getByLabel('공지 내용').fill('업무 안내: 회의 준비는 내일까지 마쳐 주세요.');
   await editor.getByRole('group', { name: '공지 종류' }).getByRole('button', { name: '안내' }).click();
   await editor.getByRole('button', { name: '공지 고치기' }).click();
-  await editor.getByText('게시 중').waitFor();
+  await editor.locator('.announcement-list-text').getByText('업무 안내').waitFor();
   await A.keyboard.press('Escape');
   assert.equal(await band(A).getByRole('button', { name: '번역해서 보기' }).count(), 0, '한국어 화면에 한국어 공지: 버튼 없음');
   await E.goto(base); await E.locator('.topbar').waitFor();
@@ -123,20 +127,55 @@ await step('영어 화면의 팀원: 번역해서 보기, 원문 보기', async 
   await ce.close();
 });
 
+await step('공지는 세 개까지: 긴급, 주의, 안내 순서로 쌓이고, 네 번째는 쓸 수 없음', async () => {
+  await openNotice();
+  for (const [text, level] of [['점심시간이 바뀌었습니다.', '주의'], ['지금 네트워크를 점검합니다.', '긴급']]) {
+    await editor.getByRole('button', { name: '새 공지 쓰기' }).click();
+    await editor.getByLabel('공지 내용').fill(text);
+    await editor.getByRole('group', { name: '공지 종류' }).getByRole('button', { name: level }).click();
+    await editor.getByLabel('전광판처럼 흐르게').uncheck();
+    await editor.getByRole('button', { name: '공지 올리기' }).click();
+    await editor.locator('.announcement-list-text').getByText(text).waitFor();
+  }
+  assert.equal(await editor.getByRole('button', { name: '새 공지 쓰기' }).isDisabled(), true);
+  await editor.getByText('공지는 세 개까지 올릴 수 있습니다').waitFor();
+  await A.keyboard.press('Escape');
+  await B.locator('.announcements .announcement').nth(2).waitFor();
+  assert.deepEqual(await B.locator('.announcements .announcement').evaluateAll((all) => all.map((a) => a.className.replace('announcement ', ''))), ['urgent', 'warning', 'info']);
+  const gap = await B.evaluate(() => document.querySelector('main').getBoundingClientRect().top - [...document.querySelectorAll('.announcements .announcement')].at(-1).getBoundingClientRect().bottom);
+  assert.ok(Math.abs(gap) < 2, `보드가 띠 바로 아래에서 시작: ${gap}`);
+  await B.screenshot({ path: 'notice-three.png' });
+  // Closed one by one, the others stay.
+  await B.locator('.announcement.warning').getByRole('button', { name: '공지 닫기' }).click();
+  await B.locator('.announcement.warning').waitFor({ state: 'detached' });
+  assert.equal(await B.locator('.announcements .announcement').count(), 2);
+  // Taken down again, for what comes next.
+  await openNotice();
+  for (const text of ['점심시간이 바뀌었습니다.', '지금 네트워크를 점검합니다.']) {
+    await editor.locator('.announcement-list li', { hasText: text }).getByRole('button', { name: '고치기' }).click();
+    await editor.getByRole('button', { name: '공지 내리기' }).click();
+    await editor.getByRole('button', { name: '정말 내리기' }).click();
+    await editor.locator('.announcement-list li', { hasText: text }).waitFor({ state: 'detached' });
+  }
+  await A.keyboard.press('Escape');
+});
+
 await step('공지 내리기: 모두의 화면에서 바로 사라짐, 감사 로그에 남음', async () => {
   await openNotice();
+  await editor.locator('.announcement-list li').first().getByRole('button', { name: '고치기' }).click();
   await editor.getByRole('button', { name: '공지 내리기' }).click();
   await editor.getByRole('button', { name: '정말 내리기' }).click();
-  await editor.getByText('게시 중').waitFor({ state: 'detached' });
+  await editor.locator('.announcement-list').waitFor({ state: 'detached' });
   await A.keyboard.press('Escape');
   await B.locator('.announcement').waitFor({ state: 'detached' });
   assert.equal(await A.locator('.announcement').count(), 0);
   const kinds = (await api(A, 'GET', '/audit')).filter((e) => e.action === 'announcement').map((e) => e.detail.split(' ')[0]);
-  assert.deepEqual(kinds.sort(), ['edit', 'edit', 'post', 'remove']);
+  assert.deepEqual(kinds.sort(), ['edit', 'edit', 'post', 'post', 'post', 'remove', 'remove', 'remove']);
 });
 
 await step('긴 공지를 적어도 관리 화면은 늘어나지 않고, 끝나는 시각의 달력 단추까지 보임', async () => {
   await openNotice();
+  await editor.getByRole('button', { name: '새 공지 쓰기' }).click();
   await editor.getByLabel('공지 내용').fill('아주 긴 공지입니다. '.repeat(40) + 'https://example.com/' + 'x'.repeat(200));
   await editor.getByLabel('전광판처럼 흐르게').check();
   await editor.locator('.announcement-preview .announcement').waitFor();

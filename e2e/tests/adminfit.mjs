@@ -46,6 +46,9 @@ for (const width of [1400, 1100]) {
     await step(`${width}px · ${name}: 빈 화면과 긴 글 모두 칸 안에 들어감`, async () => {
       await dialog.getByRole('tab', { name, exact: true }).click();
       await p.waitForTimeout(700);
+      // A form that opens by a button, such as a new notice, is looked at open.
+      const write = dialog.getByRole('button', { name: '새 공지 쓰기' });
+      if (await write.count() && await write.isEnabled()) { await write.click(); await p.waitForTimeout(200); }
       const empty = await outside();
       // Long text in every field that takes text, as someone might write; nothing is saved.
       const fields = dialog.locator('#admin-panel').locator('textarea:visible, input:visible:not([type]), input:visible[type=text], input:visible[type=url], input:visible[type=email], input:visible[type=search]');

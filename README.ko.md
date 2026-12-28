@@ -99,7 +99,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.16`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.17`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -568,6 +568,11 @@ BACKUP_DIR=/Volumes/백업디스크/mira
 - 새 버전이 데이터베이스를 바꿨다면 데이터베이스도 업데이트 직전 백업으로 되돌립니다. 되돌리기 전의 데이터베이스는 백업으로 남겨 둡니다.
 - 그다음 서비스가 이전 버전을 켜고, **관리 → 업데이트**에 되돌린 이유와 새 버전이 남긴 기록을 보여 줍니다.
 - 지켜보는 동안에는 `DATA_DIR/update-pending.json` 파일이 있습니다.
+
+같은 화면 아래에 두 가지를 고를 수 있고, 처음에는 둘 다 꺼져 있습니다.
+
+- **업데이트 내용 공지**: 새 버전이 자리를 잡으면 릴리스 노트를 '안내' 공지로 3일 동안 모두에게 보여 줍니다. 사람이 올린 공지가 세 개면 올리지 않습니다.
+- **자동 업데이트**: 업데이트 버튼으로 업데이트하는 서버가 정한 시간에 스스로 업데이트합니다. 시각은 서버의 시계를 따르고, 15분 동안 아무도 무엇을 바꾸지 않았을 때만 합니다. 그런 때가 없으면 다음 날로 미룹니다. 되돌려진 버전은 다시 시도하지 않습니다.
 
 ```sh
 git pull && ./install-docker.sh                 # 스크립트로 설치한 Docker

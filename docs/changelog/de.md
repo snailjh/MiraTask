@@ -4,6 +4,14 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-29
+
+- In einer Tabelle im Text kann die Linie unter einer Zeile gezogen werden, um die Zeile höher oder niedriger zu machen, nie niedriger als ihr Inhalt; die Höhe bleibt erhalten, und ein Doppelklick auf die Linie gibt der Zeile ihre eigene Höhe zurück.
+- Bis zu drei Hinweise können zugleich aktiv sein. Sie stapeln sich oben auf dem Bildschirm nach Dringend, Achtung, Info und werden einzeln geschlossen; **Verwaltung → Hinweis** listet sie auf, jeden einzeln zu bearbeiten.
+- **Verwaltung → Aktualisierung** kann die Neuerungen einer neuen Version, sobald sie läuft, drei Tage lang als Info-Hinweis für alle zeigen. Das entfällt, wenn drei Hinweise von Personen aktiv sind, und ein neuer Hinweis einer Person nimmt ihn herunter.
+- Ein Server, der über die Schaltfläche aktualisiert wird, kann sich unter **Verwaltung → Aktualisierung** in gewählten Stunden von selbst aktualisieren: nur wenn 15 Minuten lang niemand etwas geändert hat, und eine zurückgesetzte Version wird nicht erneut versucht.
+- Ein Server, der anhält, wartet bis zu zehn Sekunden, bis laufende Anfragen fertig sind.
+
 ## [0.2.16] - 2026-12-29
 
 - In einer Tabelle im Text lässt sich die Linie zwischen zwei Spalten ziehen, um eine Spalte breiter oder schmaler zu machen, auf Karten und auf Seiten einer Dokumententafel; die Breite bleibt erhalten.

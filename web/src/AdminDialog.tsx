@@ -687,7 +687,7 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
     case 'deactivate': return tr("{0} {1}을 비활성화했습니다.", { 0: actor, 1: user });
     case 'activate': return tr("{0} {1}을 다시 활성화했습니다.", { 0: actor, 1: user });
     case 'agent-add': return tr("{0} AI 에이전트 {1}을 추가했습니다.", { 0: actor, 1: e.detail });
-    case 'feature': return tr("{0} 기능 설정을 바꿨습니다: {1}", { 0: actor, 1: e.detail.replace(/^aiLanguage (\w+)$/, (_, id: string) => `${tr("팀이 함께 보는 글의 언어")} ${LANGUAGES.find((l) => l.id === id)?.name ?? id}`).replace(/^workReport /, `${tr("주간업무 양식")} `).replace(/^koreanHolidays /, `${tr("한국 공휴일")} `).replace(/^naverCalendar /, `${tr("네이버 캘린더")} `).replace(/^googleCalendar /, `${tr("구글 캘린더")} `).replace(/^icloudCalendar /, `${tr("iCloud 캘린더")} `).replace(/ on$/, ` ${tr("켜기")}`).replace(/ off$/, ` ${tr("끄기")}`) });
+    case 'feature': return tr("{0} 기능 설정을 바꿨습니다: {1}", { 0: actor, 1: e.detail.replace(/^aiLanguage (\w+)$/, (_, id: string) => `${tr("팀이 함께 보는 글의 언어")} ${LANGUAGES.find((l) => l.id === id)?.name ?? id}`).replace(/^workReport /, `${tr("주간업무 양식")} `).replace(/^koreanHolidays /, `${tr("한국 공휴일")} `).replace(/^naverCalendar /, `${tr("네이버 캘린더")} `).replace(/^googleCalendar /, `${tr("구글 캘린더")} `).replace(/^icloudCalendar /, `${tr("iCloud 캘린더")} `).replace(/^releaseNotice /, `${tr("업데이트 내용 공지")} `).replace(/^autoUpdate on (\d+)-(\d+)$/, (_, from: string, to: string) => `${tr("자동 업데이트")} ${tr("켜기")} (${tr("{0}시~{1}시", { 0: from, 1: to })})`).replace(/^autoUpdate /, `${tr("자동 업데이트")} `).replace(/ on$/, ` ${tr("켜기")}`).replace(/ off$/, ` ${tr("끄기")}`) });
     case 'agent-delete': return tr("{0} AI 에이전트 {1}을 삭제했습니다.", { 0: actor, 1: e.detail });
     case 'agent-rename': return tr("{0} AI 에이전트 {1}의 이름을 {2}로 바꿨습니다.", { 0: actor, 1: e.detail, 2: name(e.userId) });
     case 'agent': return e.detail === 'on' ? tr("{0} {1}을 AI 에이전트로 표시했습니다.", { 0: actor, 1: user }) : tr("{0} {1}의 AI 에이전트 표시를 해제했습니다.", { 0: actor, 1: user });
@@ -705,7 +705,9 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
       const [boards, cards, files] = e.detail.split(' ');
       return tr("{0} 다른 서버의 이사용 파일을 가져와 이 서버의 자료를 바꿨습니다. 보드 {1}개, 카드 {2}개, 파일 {3}개.", { 0: actor, 1: boards, 2: cards, 3: files });
     }
-    case 'update': return tr("{0} 새 버전으로 업데이트를 시작했습니다: {1}", { 0: actor, 1: e.detail });
+    case 'update': return e.detail.endsWith(' auto')
+      ? tr("서버가 정한 시간에 스스로 새 버전으로 업데이트를 시작했습니다: {0}", { 0: e.detail.slice(0, -' auto'.length) })
+      : tr("{0} 새 버전으로 업데이트를 시작했습니다: {1}", { 0: actor, 1: e.detail });
     case 'backup-place': return e.detail ? tr("{0} 다른 디스크 백업 폴더를 {1}로 정했습니다.", { 0: actor, 1: e.detail }) : tr("{0} 다른 디스크 백업을 그만 쓰게 했습니다.", { 0: actor });
     case 'ai-enabled': return tr("{0} AI 기능을 {1}했습니다.", { 0: actor, 1: e.detail === 'on' ? tr("활성화") : tr("비활성화") });
     case 'ai-feature': {

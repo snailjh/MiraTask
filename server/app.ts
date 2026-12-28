@@ -6,7 +6,7 @@ import { compress } from 'hono/compress';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { Backups } from './backup.ts';
-import { type Updater, updateRoutes } from './update.ts';
+import { startAutoUpdate, type Updater, updateRoutes } from './update.ts';
 import { type Env, fail, INSIDE, wordingOf } from './core.ts';
 import { makeCtx } from './ctx.ts';
 import type { Db } from './db.ts';
@@ -42,6 +42,7 @@ import { summaryRoutes } from './routes/summaries.ts';
 import { tutorialRoutes } from './routes/tutorial.ts';
 import { moveInRoute, moveOutRoutes, type OnMoveIn } from './routes/move.ts';
 import { announcementRoutes } from './routes/announcement.ts';
+import { announceRelease } from './releaseNotice.ts';
 import { pageRoutes } from './routes/pages.ts';
 import { collabRoutes } from './routes/collab.ts';
 import { type ActAs, Agents } from './agent.ts';
@@ -109,6 +110,13 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   // Text goes compressed to a browser that takes it: the page's own files, and what the server answers, such as a board
   // of thousands of cards. Not the stream of events nor the AI's answers, which go out word by word, nor files.
   app.use('*', compress());
+
+  // When someone last changed anything: an update by itself waits for a while after, and not for a tab left open.
+  let lastChange = 0;
+  app.use('/api/*', async (c, next) => {
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') lastChange = Date.now();
+    await next();
+  });
 
   // What browsers are to refuse: showing our pages inside another site, and running scripts that are not our own files.
   // Styles may be written into the page, as diagrams bring theirs.
@@ -257,10 +265,14 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   const syncCalendars = calendarSyncRoutes(app, x, dirname(filesDir));
   summaryRoutes(app, x, summaries);
   updateRoutes(app, x, updater);
+  const stopAutoUpdate = updater ? startAutoUpdate(x, updater, () => lastChange) : () => {};
 
   app.all('/api/*', () => {
     throw fail(404, '없는 주소입니다.');
   });
 
-  return Object.assign(app, { repeats: makeRepeats(x), noticeMail: makeNoticeMail(x, mails), syncCalendars, webhooks: x.webhooks });
+  return Object.assign(app, {
+    repeats: makeRepeats(x), noticeMail: makeNoticeMail(x, mails), syncCalendars, webhooks: x.webhooks, stopAutoUpdate,
+    announceRelease: (o: Parameters<typeof announceRelease>[1]) => announceRelease(x, o),
+  });
 }

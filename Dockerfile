@@ -18,6 +18,9 @@ RUN npm ci --omit=dev && mkdir /data && chown node:node /data
 COPY server ./server
 COPY shared ./shared
 COPY --from=build /app/dist ./dist
+# What each version brings, which goes up as a notice once it runs, where the 슈퍼관리자 wants that.
+COPY CHANGELOG.md ./
+COPY docs/changelog ./docs/changelog
 USER node
 VOLUME /data
 EXPOSE 4000
