@@ -652,6 +652,7 @@ export type AuditAction =
   | 'feature' // turned a part on or off for everyone: detail is its key, and on or off
   | 'admin-otp' // detail: on or off
   | 'backup-place'
+  | 'backup-restore' // put a backup back in place of all there was: detail is when it was made, and when the backup of how it was before is from
   | 'announcement' // the notice for everyone: detail is post, edit or remove, a space and what it said
   | 'move-out' // made the file that moves the whole server elsewhere: detail is how many boards, cards and files
   | 'move-in' // took in all of another server in place of this one's: detail is how many boards, cards and files
@@ -825,6 +826,8 @@ export interface BackupPlace {
   isSameDisk: boolean;
   count: number;
   last: { name: string; at: string; size: number; isAuto: boolean } | null;
+  /** All of them, newest first, to choose one to restore. */
+  backups: { name: string; at: string; size: number; isAuto: boolean }[];
 }
 
 /** Where the AI is: the server with the OpenAI API, LM Studio here or on another computer. */

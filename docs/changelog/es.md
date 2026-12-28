@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.24] - 2026-12-29
+
+- Una copia de seguridad se puede restaurar desde la página: en Administración → Copia de seguridad → Restaurar una copia de seguridad, el superadministrador elige una y confirma con su contraseña. Los datos actuales se respaldan primero y el servidor se reinicia para poner la copia en su lugar.
+
 ## [0.2.23] - 2026-12-29
 
 - Ya no se puede retirar un comentario en un tablero cerrado, ni lo puede hacer su autor cuando ya no ve su tarjeta.

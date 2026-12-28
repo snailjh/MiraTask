@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { removeTemp } from './temp.ts';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,8 @@ import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb, SCHEMA } from '../server/db.ts';
 import { moveOut, MoveOuts, movingIn, noteMoveIn, receive, settleMoveIn } from '../server/move.ts';
+import { Backups, listBackups } from '../server/backup.ts';
+import { noteRestore, restoringIn, settleRestore } from '../server/restore.ts';
 
 process.env.TUTORIAL = 'off';
 process.env.AI_SETUP_CHECK = 'off';
@@ -19,10 +21,10 @@ const temp = mkdtempSync(join(tmpdir(), 'mira-move-'));
 after(() => removeTemp(temp));
 
 /** A server with its data in a folder of its own, as on a real disk. */
-function server(dataDir = mkdtempSync(join(temp, 'data-'))) {
+function server(dataDir = mkdtempSync(join(temp, 'data-')), backups?: Backups) {
   const db = openDb(join(dataDir, 'mira.db'));
   let restarts = 0;
-  const app = createApp(db, join(dataDir, 'files'), undefined, undefined, null, null, () => restarts++);
+  const app = createApp(db, join(dataDir, 'files'), undefined, backups, null, null, () => restarts++);
   const client = () => {
     const cookies = new Map<string, string>();
     return async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
@@ -233,4 +235,68 @@ test('a move-out file that cannot be made says so to the one who asked, and the 
   await outs.start(old.dataDir, 1, PASSPHRASE, '0.1.0', () => made++, { N: 2 ** 10, r: 8, p: 1 });
   assert.equal(made, 1);
   assert.deepEqual([outs.state(1).failed, !!outs.state(1).made], [null, true]);
+});
+
+test('the 슈퍼관리자 restores a backup from 관리 → 백업 by their password; what there was is backed up first, and the log says who', async () => {
+  const dataDir = mkdtempSync(join(temp, 'data-'));
+  const backups = new Backups(dataDir);
+  const here = server(dataDir, backups);
+  const own = here.client();
+  await own('POST', '/setup', admin);
+  const { token } = (await own('POST', '/invites', {})).data;
+  const them = here.client();
+  await them('POST', `/invites/${token}`, member);
+  mkdirSync(join(dataDir, 'files'), { recursive: true });
+  writeFileSync(join(dataDir, 'files', 'pic'), '사진');
+  here.db.prepare("UPDATE users SET image = 'pic' WHERE email = ?").run(admin.email);
+  backups.runNow();
+  const place = (await own('GET', '/backups')).data[0];
+  const [made] = place.backups;
+  assert.equal(place.backups.length, 1);
+  // What came after the backup, and a file that went.
+  here.db.prepare("UPDATE users SET name = '바뀐 이름' WHERE email = ?").run(admin.email);
+  rmSync(join(dataDir, 'files', 'pic'));
+
+  const ask = { dir: place.dir, name: made.name, password: admin.password };
+  const restore = (call: typeof own, body: unknown) => call('POST', '/backups/restore', body);
+  assert.equal((await restore(them, { ...ask, password: member.password })).status, 403);
+  assert.equal((await restore(own, { ...ask, password: 'wrong-password' })).status, 400);
+  assert.equal((await restore(own, { ...ask, dir: temp })).status, 400, 'only from where the server backs up');
+  for (const name of ['mira-2020-01-01T00-00-00-000Z', '../mira', `../backups/${made.name}`]) assert.equal((await restore(own, { ...ask, name })).status, 409, name);
+  assert.equal(here.restarts(), 0);
+  assert.ok(!existsSync(restoringIn(dataDir)) && !existsSync(`${restoringIn(dataDir)}.part`));
+
+  const done = await restore(own, ask);
+  assert.equal(done.status, 200);
+  assert.deepEqual([done.data.at, done.data.restarts], [made.at, true]);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(here.restarts(), 1, 'the server starts again to put it in place');
+  assert.equal((await restore(own, ask)).status, 409, 'one at a time');
+  here.db.close();
+
+  const settled = settleRestore(dataDir)!;
+  assert.ok(!existsSync(restoringIn(dataDir)));
+  const db = openDb(join(dataDir, 'mira.db'));
+  noteRestore(db, settled);
+  assert.equal((db.prepare('SELECT name FROM users WHERE email = ?').get(admin.email) as { name: string }).name, admin.name);
+  assert.ok(existsSync(join(dataDir, 'files', 'pic')), 'the files of the backup come back');
+  const log = db.prepare("SELECT a.detail, u.email FROM audit_log a JOIN users u ON u.id = a.actor_id WHERE a.action = 'backup-restore'").get() as { detail: string; email: string };
+  assert.deepEqual([log.email, log.detail], [admin.email, `${made.at} ${settled.before}`]);
+  db.close();
+  const before = listBackups(join(dataDir, 'backups')).find((b) => b.at === settled.before)!;
+  const old = new DatabaseSync(join(dataDir, 'backups', `${before.name}.db`), { readOnly: true });
+  assert.equal((old.prepare('SELECT name FROM users WHERE email = ?').get(admin.email) as { name: string }).name, '바뀐 이름', 'how it was is kept');
+  old.close();
+  assert.equal(settleRestore(dataDir), null);
+});
+
+test('a chosen backup that cannot be put in place is dropped, so that the server starts with what it has', () => {
+  const dataDir = mkdtempSync(join(temp, 'data-'));
+  openDb(join(dataDir, 'mira.db')).close();
+  mkdirSync(restoringIn(dataDir));
+  writeFileSync(join(restoringIn(dataDir), 'mira.db'), 'x'.repeat(5000));
+  writeFileSync(join(restoringIn(dataDir), 'about.json'), JSON.stringify({ name: 'mira-x', at: '2026-01-01T00:00:00.000Z', by: admin.email }));
+  assert.throws(() => settleRestore(dataDir));
+  assert.ok(!existsSync(restoringIn(dataDir)));
+  assert.equal(settleRestore(dataDir), null);
 });

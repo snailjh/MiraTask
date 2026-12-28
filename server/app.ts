@@ -258,7 +258,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   groupRoutes(app, x);
   tutorialRoutes(app, x);
   adminRoutes(app, x);
-  moveOutRoutes(app, x, dirname(filesDir), VERSION, takeIn);
+  moveOutRoutes(app, x, dirname(filesDir), VERSION, takeIn, onMoveIn);
   announcementRoutes(app, x);
   holidayRoutes(app, x);
   linkRoutes(app, x);

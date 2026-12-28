@@ -215,7 +215,7 @@ export class Backups {
     return this.places.map(({ dir, error }) => {
       const backups = this.list(dir);
       const disk = diskOf(dir) ?? (dir === this.places[0].dir ? own : null);
-      return { dir, error, isSameDisk: disk === own, count: backups.length, last: backups[0] ?? null };
+      return { dir, error, isSameDisk: disk === own, count: backups.length, last: backups[0] ?? null, backups };
     });
   }
 }

@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.24] - 2026-12-29
+
+- A backup can be restored from the page: under Administration → Backup → Restore a backup the super administrator chooses one and confirms with their password. What there is now is backed up first, and the server restarts to put the backup in place.
+
 ## [0.2.23] - 2026-12-29
 
 - A comment can no longer be taken back on a closed board, nor by its writer once they no longer see its card.

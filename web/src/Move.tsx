@@ -175,7 +175,18 @@ export function MoveIn() {
 
 /** What came over, while the server starts again; then to the login of the accounts that came. */
 function MovedInHere({ moved }: { moved: Moved & { restarts: boolean } }) {
-  const [isLate, setLate] = useState(!moved.restarts);
+  const isLate = useRestart(moved.restarts);
+  return (
+    <div className="move-made" role="status">
+      <p><strong>{tr("이사용 파일을 확인했습니다.")}</strong> {movedText(moved)}</p>
+      <p>{isLate ? tr("서버가 다시 켜지지 않으면 서버를 직접 다시 시작해 주세요. 켜지면 가져온 자료로 바뀝니다.") : tr("서버를 다시 시작해 자료를 바꾸는 중입니다. 끝나면 로그인 화면으로 갑니다.")}</p>
+    </div>
+  );
+}
+
+/** Waits for the server to start again, then loads the page anew. Whether it is late, or does not start by itself. */
+export function useRestart(restarts: boolean) {
+  const [isLate, setLate] = useState(!restarts);
   useEffect(() => {
     const started = Date.now();
     let isOver = false;
@@ -192,12 +203,7 @@ function MovedInHere({ moved }: { moved: Moved & { restarts: boolean } }) {
       isOver = true;
     };
   }, []);
-  return (
-    <div className="move-made" role="status">
-      <p><strong>{tr("이사용 파일을 확인했습니다.")}</strong> {movedText(moved)}</p>
-      <p>{isLate ? tr("서버가 다시 켜지지 않으면 서버를 직접 다시 시작해 주세요. 켜지면 가져온 자료로 바뀝니다.") : tr("서버를 다시 시작해 자료를 바꾸는 중입니다. 끝나면 로그인 화면으로 갑니다.")}</p>
-    </div>
-  );
+  return isLate;
 }
 
 /** That this server came from another, with what to look over, till the 슈퍼관리자 says they have. */

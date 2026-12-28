@@ -8,6 +8,7 @@ import { ENDED, Throttle, verifyPassword } from '../auth.ts';
 import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { MoveError, MoveOuts, movingIn, receive } from '../move.ts';
+import { RestoreError, restoringIn, stageRestore } from '../restore.ts';
 
 /** Called once all that came in has been checked, for the server to start again and put it in place. */
 export type OnMoveIn = () => void;
@@ -20,7 +21,7 @@ const WAITING = '다른 서버에서 가져온 자료를 넣는 중입니다. �
  */
 export function moveInRoute(app: App, x: Ctx, dataDir: string, version: string, onMoveIn?: OnMoveIn) {
   let isBusy = false;
-  const isWaiting = () => isBusy || existsSync(movingIn(dataDir));
+  const isWaiting = () => isBusy || existsSync(movingIn(dataDir)) || existsSync(restoringIn(dataDir));
   app.use('/api/setup', async (_c, next) => {
     if (isWaiting()) throw fail(409, WAITING);
     await next();
@@ -62,8 +63,8 @@ function said(c: Context<Env>, header: string) {
 }
 
 /** The 슈퍼관리자 makes the file that the new server takes in, and sees what came over when this one was moved in. */
-export function moveOutRoutes(app: App, x: Ctx, dataDir: string, version: string, takeIn: ReturnType<typeof moveInRoute>) {
-  const { requireSuper, body, audit, get, run } = x;
+export function moveOutRoutes(app: App, x: Ctx, dataDir: string, version: string, takeIn: ReturnType<typeof moveInRoute>, onRestart?: OnMoveIn) {
+  const { requireSuper, body, audit, get, run, backups } = x;
   const outs = new MoveOuts(dataDir);
   const throttle = new Throttle(5, 15 * 60_000);
   /** That it is the 슈퍼관리자 who asks, by their password: what they do here takes all of the server. */
@@ -92,6 +93,28 @@ export function moveOutRoutes(app: App, x: Ctx, dataDir: string, version: string
     const moved = await takeIn(c);
     audit(me, 'move-in', null, `${moved.boards} ${moved.cards} ${moved.files}`);
     return c.json(moved);
+  });
+
+  /**
+   * A backup, of this server's folder or of the one on another disk, in place of all there is now, which is backed up
+   * first, as the next start puts it in place. Who is logged in then logs in as they could when it was made.
+   */
+  app.post('/api/backups/restore', async (c) => {
+    requireSuper(c);
+    const p = await body(c, z.object({ dir: z.string().max(500), name: z.string().max(100), password: z.string().max(200) }));
+    if (!backups) throw fail(400, '이 서버는 백업하지 않습니다.');
+    // Only from where the server backs up: not from any folder that the page names.
+    if (!backups.status().some((place) => place.dir === p.dir)) throw fail(400, '그 백업 폴더가 없습니다. 목록을 다시 불러와 주세요.');
+    await isMe(c, p.password);
+    const me = get<{ email: string }>('SELECT email FROM users WHERE id = ?', c.get('user').id)!;
+    try {
+      const backup = stageRestore(dataDir, p.dir, p.name, me.email);
+      if (onRestart) setTimeout(onRestart, 300).unref?.(); // after the answer has gone out
+      return c.json({ at: backup.at, restarts: !!onRestart });
+    } catch (e) {
+      if (e instanceof RestoreError) throw fail(409, e.message);
+      throw e;
+    }
   });
 
   app.post('/api/move/out', async (c) => {

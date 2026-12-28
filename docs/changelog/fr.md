@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.24] - 2026-12-29
+
+- Une sauvegarde peut être restaurée depuis la page : dans Administration → Sauvegarde → Restaurer une sauvegarde, le super administrateur en choisit une et confirme avec son mot de passe. Les données actuelles sont d'abord sauvegardées, puis le serveur redémarre pour mettre la sauvegarde en place.
+
 ## [0.2.23] - 2026-12-29
 
 - Un commentaire ne peut plus être retiré sur un tableau fermé, ni par son auteur dès qu’il ne voit plus sa carte.

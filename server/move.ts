@@ -9,7 +9,9 @@ import { makeBackup } from './backup.ts';
 import { SCHEMA } from './db.ts';
 import { SPACE_FLOOR } from './files.ts';
 import type { MoveNotice } from '../shared/types.ts';
-import { hasUsers, restore, stopped } from './restore.ts';
+import { hasUsers, movingIn, restore, restoringIn, stopped } from './restore.ts';
+
+export { movingIn };
 
 /**
  * Moving a whole server to another: the database with all its history, and every attached file and picture, in one
@@ -298,8 +300,6 @@ export async function moveOut(dataDir: string, to: string, passphrase: string, v
   }
 }
 
-/** Where a server keeps what has come in to be put in place when it starts next. */
-export const movingIn = (dataDir: string) => join(dataDir, 'move-in');
 
 /**
  * Unlocks a file of `moveOut` and checks all of it, into `movingIn(dataDir)`, which the next start of the server, or
@@ -307,7 +307,7 @@ export const movingIn = (dataDir: string) => join(dataDir, 'move-in');
  */
 export async function receive(dataDir: string, sealed: AsyncIterable<Uint8Array>, passphrase: string): Promise<MoveManifest> {
   const done = movingIn(dataDir);
-  if (existsSync(done)) throw new MoveError(WAITING);
+  if (existsSync(done) || existsSync(restoringIn(dataDir))) throw new MoveError(WAITING);
   const part = `${done}.part`;
   rmSync(part, { recursive: true, force: true });
   mkdirSync(join(part, 'mira-files'), { recursive: true, mode: 0o700 });

@@ -28,3 +28,5 @@ export const weekdays = () => Array.from({length:7}, (_,i) => new Intl.DateTimeF
 export const columnName = (name: string) => ['할 일', '시작 전', '진행 중', '완료'].includes(name) ? t(name) : name;
 export const waitText = (before: {number:number;title:string}[]) => t('앞 단계를 먼저 완료해야 옮길 수 있습니다: {0}', {0:before.map(c=>`#${c.number} ${c.title}`).join(', ')});
 export const formatMonthDay = (date: string) => new Intl.DateTimeFormat(getLanguage(), { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(date.slice(0,10)+'T00:00:00Z'));
+/** A moment to tell apart from others close to it, such as backups: the date and the time to the second. */
+export const formatMoment = (iso: string) => new Date(iso).toLocaleString(getLanguage(), { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });

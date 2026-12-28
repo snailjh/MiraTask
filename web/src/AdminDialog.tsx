@@ -3,19 +3,19 @@ import { BookText, Bot, CalendarDays, CircleArrowUp, CalendarOff, CalendarSync, 
 import { syncMinutes, type CalendarSyncSettings } from '../../shared/calendar.ts';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { backupTrouble } from './backupTrouble.ts';
-import { AI_FEATURES, type AiFeature, type AuditEntry, type BatchRun, type BatchSchedule, isSuper as isSuperRole, type LabelRedo as Redo, type PendingInvite, type Progress as Done, type Role, ROLE_NAMES as sourceRoles, type SummaryRun, type User } from '../../shared/types.ts';
+import { AI_FEATURES, type AiFeature, type AuditEntry, type BackupPlace, type BatchRun, type BatchSchedule, isSuper as isSuperRole, type LabelRedo as Redo, type PendingInvite, type Progress as Done, type Role, ROLE_NAMES as sourceRoles, type SummaryRun, type User } from '../../shared/types.ts';
 import { LANGUAGES } from '../../shared/locales.ts';
 import { BoardImport } from './BoardImport.tsx';
 import { JiraImport } from './JiraImport.tsx';
 import { ConfluenceImport } from './ConfluenceImport.tsx';
-import { MovedIn, MoveIn, MoveOut } from './Move.tsx';
+import { MovedIn, MoveIn, MoveOut, useRestart } from './Move.tsx';
 import { AnnouncementEditor } from './Announcement.tsx';
 import { UpdatePanel } from './Update.tsx';
 import { api, isLowOnSpace, queryClient, useAction, useAiEnabled, useAiServer, useAudit, useTeamAi, useBackups, useBatch, useFeatures, useHolidays, useInvites, useMe, useModels, useStorage, useUpdate, useUsers } from './api.ts';
 import { useQuery } from '@tanstack/react-query';
 import { DateField } from './Calendar.tsx';
 import { Progress } from './StepParts.tsx';
-import { formatDay, formatSize, formatTime, today } from './format.ts';
+import { formatDay, formatMoment, formatSize, formatTime, today } from './format.ts';
 import { linkTo } from './router.ts';
 import { NameForm } from './Pickers.tsx';
 import { Avatar, ConfirmBar, ConfirmButton, Dialog, EditableText } from './ui.tsx';
@@ -203,6 +203,7 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
             {tab === 'backup' && (
               <>
                 <BackupState />
+                <RestoreBackup />
                 <h3>{tr("디스크")}</h3>
                 <StorageState />
               </>
@@ -486,6 +487,73 @@ function BackupState() {
   );
 }
 
+/**
+ * One of the backups in place of all there is now, which is backed up first. The server sets it aside and starts
+ * again to put it in place; whoever is logged in then logs in as they could when it was made.
+ */
+function RestoreBackup() {
+  const places: BackupPlace[] = useBackups().data ?? [];
+  const [chosen, setChosen] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSure, setSure] = useState(false);
+  const [error, setError] = useState('');
+  const [isBusy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ at: string; restarts: boolean } | null>(null);
+  const choices = places.flatMap((p) => p.backups.map((b) => ({ ...b, dir: p.dir, key: `${p.dir}\n${b.name}` })));
+  if (done) return <><h3>{tr("백업으로 되돌리기")}</h3><Restoring at={done.at} restarts={done.restarts} /></>;
+  if (!choices.length) return null;
+  const pick = choices.find((b) => b.key === chosen);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pick) return setError(tr("되돌릴 백업을 골라 주세요."));
+    setBusy(true);
+    setError('');
+    try {
+      setDone(await api<{ at: string; restarts: boolean }>('POST', '/backups/restore', { dir: pick.dir, name: pick.name, password }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+    <h3>{tr("백업으로 되돌리기")}</h3>
+    <form className="move-form" onSubmit={submit}>
+      <p className="muted">{tr("고른 백업을 만든 때로 이 서버의 보드, 카드, 계정과 모든 기록을 되돌립니다. 지금 자료는 먼저 백업해 두고, 서버가 다시 시작하면 그때의 계정으로 로그인합니다.")}</p>
+      <label>{tr("백업 ")}
+        <select value={chosen} onChange={(e) => setChosen(e.target.value)} disabled={isBusy} required>
+          <option value="">{tr("골라 주세요")}</option>
+          {places.filter((p) => p.backups.length).map((p) => (
+            <optgroup key={p.dir} label={p.dir}>
+              {p.backups.map((b) => (
+                <option key={b.name} value={`${p.dir}\n${b.name}`}>{formatMoment(b.at)} · {formatSize(b.size)} · {b.isAuto ? tr("자동") : tr("직접")}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label>{tr("내 비밀번호 ")}<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" disabled={isBusy} />
+      </label>
+      <label className="check"><input type="checkbox" checked={isSure} onChange={(e) => setSure(e.target.checked)} disabled={isBusy} />{tr("백업한 뒤에 바뀐 것은 이 서버에서 사라지고, 되돌리기 직전 백업에만 남습니다")}</label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="button small danger" disabled={isBusy || !isSure || !pick}>{isBusy ? tr("백업을 확인하는 중") : tr("이 백업으로 되돌리기")}</button>
+    </form>
+    </>
+  );
+}
+
+/** While the server starts again to put the backup in place; then the page loads anew. */
+function Restoring({ at, restarts }: { at: string; restarts: boolean }) {
+  const isLate = useRestart(restarts);
+  return (
+    <div className="move-made" role="status">
+      <p><strong>{tr("{0}에 만든 백업을 확인했습니다.", { 0: formatMoment(at) })}</strong></p>
+      <p>{isLate ? tr("서버가 다시 켜지지 않으면 서버를 직접 다시 시작해 주세요. 켜지면 백업한 때로 돌아갑니다.") : tr("서버를 다시 시작해 백업한 때로 되돌리는 중입니다. 끝나면 화면을 다시 불러옵니다.")}</p>
+    </div>
+  );
+}
+
 /** What the attached files take, and the room left on their disk, below which uploads stop. */
 function StorageState() {
   const s = useStorage().data;
@@ -709,6 +777,12 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
     case 'update': return e.detail.endsWith(' auto')
       ? tr("서버가 정한 시간에 스스로 새 버전으로 업데이트를 시작했습니다: {0}", { 0: e.detail.slice(0, -' auto'.length) })
       : tr("{0} 새 버전으로 업데이트를 시작했습니다: {1}", { 0: actor, 1: e.detail });
+    case 'backup-restore': {
+      const [made, before] = e.detail.split(' ');
+      return before
+        ? tr("{0} {1}에 만든 백업으로 서버를 되돌렸습니다. 되돌리기 전 자료는 {2} 백업에 남아 있습니다.", { 0: actor, 1: formatMoment(made), 2: formatMoment(before) })
+        : tr("{0} {1}에 만든 백업으로 서버를 되돌렸습니다.", { 0: actor, 1: formatMoment(made) });
+    }
     case 'backup-place': return e.detail ? tr("{0} 다른 디스크 백업 폴더를 {1}로 정했습니다.", { 0: actor, 1: e.detail }) : tr("{0} 다른 디스크 백업을 그만 쓰게 했습니다.", { 0: actor });
     case 'ai-enabled': return tr("{0} AI 기능을 {1}했습니다.", { 0: actor, 1: e.detail === 'on' ? tr("활성화") : tr("비활성화") });
     case 'ai-feature': {

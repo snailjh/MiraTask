@@ -9,6 +9,7 @@ import { Backups, makeBackup } from './backup.ts';
 import { llmFromEnv } from './llm.ts';
 import { isBehind, openDb } from './db.ts';
 import { noteMoveIn, settleMoveIn } from './move.ts';
+import { noteRestore, settleRestore } from './restore.ts';
 import { updaterFromEnv } from './update.ts';
 
 const port = Number(process.env.PORT ?? 4000);
@@ -16,6 +17,18 @@ const port = Number(process.env.PORT ?? 4000);
 // In Docker it is HOST=0.0.0.0, as the container is reached from outside it.
 const hostname = process.env.HOST || '127.0.0.1';
 const dataDir = process.env.DATA_DIR ?? './data';
+
+// A backup that the 슈퍼관리자 chose under 관리 → 백업: put in place before anything opens the database. One that cannot be
+// is dropped, and the server starts with what it has.
+const restored = (() => {
+  try {
+    return settleRestore(dataDir);
+  } catch (e) {
+    console.error('고른 백업으로 되돌리지 못했습니다. 지금 자료로 시작합니다.', (e as Error).message);
+    return null;
+  }
+})();
+if (restored) console.log(`백업으로 되돌렸습니다: ${restored.note.name}`);
 
 // All of another server, brought in on the first page of this one: put in place before anything opens the database.
 const moved = settleMoveIn(dataDir);
@@ -29,6 +42,7 @@ if (isBehind(join(dataDir, 'mira.db'))) {
 }
 const db = openDb(join(dataDir, 'mira.db'));
 if (moved) noteMoveIn(db, moved.manifest);
+if (restored) noteRestore(db, restored);
 const backups = new Backups(dataDir);
 // A new release put in place by the button: the service manager starts it when this one stops.
 const updater = updaterFromEnv(dataDir, VERSION, () => {
@@ -37,7 +51,7 @@ const updater = updaterFromEnv(dataDir, VERSION, () => {
 });
 // Stopping is all it takes: launchd and Docker start the server again, which then puts what came in in place.
 const app = createApp(db, join(dataDir, 'files'), llmFromEnv(), backups, undefined, undefined, () => {
-  console.log('다른 서버의 자료를 받았습니다. 서버를 다시 시작합니다.');
+  console.log('넣을 자료를 받았습니다. 서버를 다시 시작합니다.');
   shutdown();
 }, undefined, updater);
 backups.start();

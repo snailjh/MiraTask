@@ -182,7 +182,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.23` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.24` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -261,7 +261,9 @@ become Secure and the browser is told to use HTTPS only.
 While it runs, the server backs up the database, attachments and pictures once a day into `DATA_DIR/backups`, checks
 each backup by opening it, and keeps one a day for 14 days and one a week for 12 weeks before that. With `BACKUP_DIR`
 it writes them to another disk as well. The super administrator can also back up at once under **Administration → Backup**.
-`npm run restore` brings back a backup.
+To bring one back, the super administrator chooses it under **Administration → Backup → Restore a backup** and
+confirms with their password: the server backs up what there is now, restarts and puts the chosen one in place. With
+the server stopped, `npm run restore` does the same.
 
 ## Moving to another server
 
