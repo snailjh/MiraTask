@@ -1,5 +1,5 @@
 import { t as tr, messages } from './i18n.ts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UpdateStatus, UpdateStep } from '../../shared/types.ts';
 import { queryClient, useAction, useUpdate } from './api.ts';
 import { formatTime } from './format.ts';
@@ -43,6 +43,9 @@ export function UpdatePanel() {
   const apply = useAction(refresh);
   /** The version the button was pressed for, to tell when the server comes back with it. */
   const [asked, setAsked] = useState<string | null>(null);
+  // A server just started, such as by an update, asks GitHub a minute later: who opens this meanwhile is not kept waiting.
+  const unchecked = !!data?.checks && !data.checkedAt && !(data.applying && !data.applying.error);
+  useEffect(() => { if (unchecked) check.mutate({ method: 'POST', path: '/update/check' }); }, [unchecked]); // eslint-disable-line react-hooks/exhaustive-deps
   if (error && !asked) return <p className="form-error" role="alert">{error.message}</p>;
   if (!data) return <p className="muted">{tr("설정을 불러오는 중입니다.")}</p>;
   const { latest, applying } = data;
@@ -95,6 +98,6 @@ export function UpdatePanel() {
         <p>{data.reason ? BY_HAND[data.reason] : ''}</p>
         {data.reason !== 'remote' && <pre className="update-command">git pull && ./install.sh</pre>}
       </>}
-    </> : <p role="status">{tr("최신 버전입니다.")}</p>)}
+    </> : <p role="status" className="update-latest">{tr("최신 버전입니다.")}</p>)}
   </>;
 }
