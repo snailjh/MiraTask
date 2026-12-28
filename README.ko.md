@@ -38,7 +38,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.6`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.7`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -54,6 +54,7 @@ AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거�
 - `-y`는 기본값으로 진행하고, `--no-service`는 빌드만 하며, `--uninstall`은 서비스만 지우고 데이터는 남깁니다.
 - 설정은 이 폴더의 `.env`, 데이터는 `./data`, 로그는 `./logs`에 있습니다(Linux는 `journalctl`).
 - Windows에서는 `.\install.ps1`이 같은 일을 작업 스케줄러로 합니다. 로그인하면 켜지는 작업이 `scripts\run-windows.ps1`을 실행하고, 이것이 서버가 멈출 때마다 다시 켜며 `logs\server.log`에 로그를 남깁니다.
+  - Node.js가 없거나 24보다 낮으면 winget으로 Node.js LTS를 설치할지 묻고, 설치한 뒤 이어서 진행합니다. winget으로 설치한 적이 있으면 `winget upgrade`로 올립니다. nvm-windows를 쓰면 `nvm install 24`와 `nvm use 24`를 대신 실행하세요.
   - 실행 중인 프로그램의 파일은 Windows가 잠가 두므로, 패키지를 설치하는 동안 서버를 잠시 끕니다.
   - `-NoService`는 빌드만 하고, `-Uninstall`은 작업을 지우고 서버를 끄며 데이터는 남깁니다.
   - Windows에서는 **업데이트** 버튼을 쓰지 않습니다. `git pull` 뒤 `.\install.ps1`을 다시 실행합니다.

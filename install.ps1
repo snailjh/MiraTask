@@ -82,14 +82,39 @@ if ($Uninstall) {
 }
 
 Say (T 'Node.js 확인' 'Checking Node.js')
-$node = (Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if (-not $node) { Die "$(T 'node가 없습니다. Node.js 24 이상을 설치하세요' 'node is missing. Install Node.js 24 or later'): https://nodejs.org (winget install OpenJS.NodeJS)" }
-$major = [int]((& $node -p "process.versions.node.split('.')[0]" | Out-String).Trim())
-if ($major -lt 24) { Die (T "Node.js 24 이상이 필요합니다. 지금은 $((& $node -v | Out-String).Trim())입니다." "Node.js 24 or later is needed. This is $((& $node -v | Out-String).Trim()).") }
+# The node first on PATH, and its major version; 0 when there is none.
+function Find-Node {
+  $found = (Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+  $n = 0
+  if ($found) { [int]::TryParse((& $found -p "process.versions.node.split('.')[0]" | Out-String).Trim(), [ref]$n) *> $null }
+  @{ Path = $found; Major = $n; Version = $(if ($found) { (& $found -v | Out-String).Trim() } else { '' }) }
+}
+$found = Find-Node
+if ($found.Major -lt 24) {
+  $now = if ($found.Path) { (T "지금은 $($found.Version)입니다($($found.Path))." "This is $($found.Version) ($($found.Path)).") } else { (T 'node가 없습니다.' 'node is missing.') }
+  Write-Output "$(T 'Node.js 24 이상이 필요합니다.' 'Node.js 24 or later is needed.') $now"
+  $winget = Get-Command winget -ErrorAction SilentlyContinue
+  # Only when asked here: winget then asks for its terms and Windows for the right to install, of whoever runs this.
+  if ($WINDOWS -and $winget -and $ASK -and ((Ask (T 'winget으로 Node.js LTS를 설치할까요? (y/n)' 'Install Node.js LTS with winget? (y/n)') 'y') -in @('y', 'Y', 'yes', '예', 'ㅛ'))) {
+    # One that winget put in before is brought up to date; otherwise it is put in.
+    winget list -e --id OpenJS.NodeJS.LTS *> $null
+    if ($LASTEXITCODE -eq 0) { winget upgrade -e --id OpenJS.NodeJS.LTS } else { winget install -e --id OpenJS.NodeJS.LTS }
+    # This PowerShell has the PATH of before: it is read again, as a new one would.
+    $env:PATH = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';'
+    $found = Find-Node
+    if ($found.Major -lt 24) {
+      $why = if ($found.Path) { (T "설치한 뒤에도 PATH에서 먼저 찾는 node가 $($found.Version)입니다($($found.Path)). nvm-windows를 쓰면 nvm install 24와 nvm use 24를, 아니면 이전 Node.js를 지운 뒤 PowerShell을 새로 열고 다시 실행하세요." "After the install the node first on PATH is still $($found.Version) ($($found.Path)). With nvm-windows run nvm install 24 and nvm use 24; otherwise remove the older Node.js, open a new PowerShell and run this again.") } else { (T 'Node.js를 설치하지 못했습니다. 위의 winget 메시지를 보세요. PowerShell을 새로 열고 다시 실행해도 됩니다.' 'Node.js was not installed. See what winget said above. Opening a new PowerShell and running this again may do.') }
+      Die $why
+    }
+  } else {
+    Die "$(T '설치한 뒤 PowerShell을 새로 열고 다시 실행하세요' 'Install it, open a new PowerShell and run this again'): winget install -e --id OpenJS.NodeJS.LTS $(T '(또는 https://nodejs.org)' '(or https://nodejs.org)')"
+  }
+}
+$node = $found.Path
 # npm.cmd rather than npm.ps1, which a policy against scripts may stop.
 $NPM = if (Get-Command npm.cmd -ErrorAction SilentlyContinue) { 'npm.cmd' } elseif (Get-Command npm -ErrorAction SilentlyContinue) { 'npm' } else { '' }
 if (-not $NPM) { Die (T 'npm이 없습니다. Node.js를 다시 설치하세요.' 'npm is missing. Install Node.js again.') }
-Write-Output "node $((& $node -v | Out-String).Trim()) ($node)"
+Write-Output "node $($found.Version) ($node)"
 if (-not ((Test-Path package.json) -and (Test-Path server/index.ts))) { Die "$(T 'Mira Task 폴더에서 실행하세요' 'Run it in the Mira Task folder'): $APP" }
 
 if (-not (Test-Path $ENV_FILE)) {

@@ -5,6 +5,11 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-28
+
+- `install.ps1` offers to install Node.js LTS with winget when Node.js is missing or older than 24, as on many Windows
+  computers with Node.js 22, and goes on once it is there.
+
 ## [0.2.6] - 2026-12-28
 
 - Windows has install scripts of its own for PowerShell 5.1 and later: `install-docker.ps1` with Docker Desktop and

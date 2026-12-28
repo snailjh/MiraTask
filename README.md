@@ -118,7 +118,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.6` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.7` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -137,7 +137,9 @@ system one run as the folder's owner when run as root). It asks for the port and
 directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
 Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`).
 
-On Windows, `.\install.ps1` does the same with Task Scheduler: a task that starts at logon runs
+On Windows, `.\install.ps1` does the same with Task Scheduler. Without Node.js 24 or later, it offers to install
+Node.js LTS with winget (`winget install -e --id OpenJS.NodeJS.LTS`, or `winget upgrade` for one that winget put in
+before), and goes on with it; with nvm-windows, `nvm install 24` and `nvm use 24` instead. A task that starts at logon runs
 `scripts\run-windows.ps1`, which starts the server again whenever it stops and writes `logs\server.log`. The server
 stops while the packages are installed, as Windows keeps the files of a running program locked. `-NoService` only
 builds, and `-Uninstall` removes the task, stops the server and keeps the data. The **Update** button is not used on
