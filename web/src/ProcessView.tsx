@@ -492,7 +492,7 @@ function StartDialog(props: {
   const own = (useBoards().data ?? []).find((b) => b.isPersonal)?.id ?? null;
   const [chosenInto, setInto] = useState(process.boardId);
   /** Who sees the board it makes: the team, or the one who makes it and those who do its steps. */
-  const [isPublic, setPublic] = useState(true);
+  const [isPublic, setPublic] = useState(false);
   const into = chosenInto ?? (isAdmin(me) ? null : own);
   const action = useAction();
   const steps = process.steps.map((s) => (s.id in chosen ? { ...s, assigneeId: chosen[s.id] } : s));

@@ -15,7 +15,7 @@ const req = async (ctx, method, path, data) => { const res = await ctx.request.f
 await req(root, 'POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
 const invite = await req(root, 'POST', '/invites', { role: 'member' });
 await req(member, 'POST', '/invites/' + invite.token, { name: '일반멤버', email: 'member@example.com', password: 'password-2' });
-const id = (await req(root, 'POST', '/boards', { name: '팀 업무' })).id;
+const id = (await req(root, 'POST', '/boards', { name: '팀 업무', isPublic: true })).id;
 const memberId = (await req(member, 'GET', '/me')).user.id;
 // Theirs, so that they may write in it and the editor offers the AI.
 const card = await req(root, 'POST', `/boards/${id}/cards`, { title: '일반 작업', assigneeId: memberId, columnId: (await req(root, 'GET', `/boards/${id}`)).columns[0].id });

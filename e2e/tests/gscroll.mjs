@@ -5,7 +5,7 @@ const b=await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--hide-scrol
 const req=async(m,u,d)=>{const r=await A.request.fetch(base+'/api'+u,{method:m,headers:H,data:d});assert.ok(r.ok(),u+await r.text());return r.json().catch(()=>null)};
 const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,600));await A.screenshot({path:'gsfail.png'})}};
 await req('POST','/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const mk=async(name,n,days)=>{const t=await req('POST','/processes',{name});await req('PATCH','/processes/'+t.id,{steps:Array.from({length:n},(_,i)=>({id:i+1,title:`${i+1}번째 업무 단계`,note:'',assigneeId:1,days,after:i?[i]:[]}))});return (await req('POST',`/processes/${t.id}/run`,{name,startDate:new Date(Date.now()-20*864e5).toISOString().slice(0,10)})).boardId};
+const mk=async(name,n,days)=>{const t=await req('POST','/processes',{name});await req('PATCH','/processes/'+t.id,{steps:Array.from({length:n},(_,i)=>({id:i+1,title:`${i+1}번째 업무 단계`,note:'',assigneeId:1,days,after:i?[i]:[]}))});return (await req('POST',`/processes/${t.id}/run`,{name,startDate:new Date(Date.now()-20*864e5).toISOString().slice(0,10), isPublic: true })).boardId};
 const long=await mk('긴 프로세스',9,12),many=await mk('단계 많은 프로세스',30,5),short=await mk('짧은 프로세스',4,2);
 const g=A.locator('.gantt'),m=()=>g.evaluate(e=>({cw:e.clientWidth,sw:e.scrollWidth,ch:e.clientHeight,oh:e.offsetHeight,sh:e.scrollHeight,l:Math.round(e.scrollLeft),bottom:Math.round(e.getBoundingClientRect().bottom),row:Math.round(e.querySelector('li:last-child').getBoundingClientRect().bottom)}));
 await A.goto(base+`/b/${long}/process`);await A.getByRole('button',{name:'일정',exact:true}).click();

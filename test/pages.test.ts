@@ -40,8 +40,8 @@ test('a board of documents keeps its pages in a tree that anyone on it writes, a
   const mate = client();
   await mate('POST', `/invites/${token}`, { name: '팀원', email: 'member@example.com', password: 'password-2' });
 
-  assert.equal((await boss('POST', '/boards', { name: '위키', kind: 'wiki' })).status, 400);
-  const { id: boardId } = (await boss('POST', '/boards', { name: '위키', kind: 'docs' })).data;
+  assert.equal((await boss('POST', '/boards', { name: '위키', kind: 'wiki', isPublic: true })).status, 400);
+  const { id: boardId } = (await boss('POST', '/boards', { name: '위키', kind: 'docs', isPublic: true })).data;
   const board = async () => (await boss('GET', `/boards/${boardId}`)).data;
   const start = await board();
   assert.equal(start.board.kind, 'docs');
@@ -86,7 +86,7 @@ test('a board of documents keeps its pages in a tree that anyone on it writes, a
   assert.deepEqual(await tree(), { FAQ: [null, 0, null], '설치와 설정': [null, 1, null], 부록: [null, 2, null] });
 
   // To a board of tasks it goes as a card, and what was under it stays.
-  const { id: tasks } = (await boss('POST', '/boards', { name: '작업' })).data;
+  const { id: tasks } = (await boss('POST', '/boards', { name: '작업', isPublic: true })).data;
   await boss('POST', `/cards/${faq.id}/page`, { parentId: install.id });
   assert.equal((await boss('POST', `/cards/${install.id}/board`, { boardId: tasks })).status, 200);
   assert.deepEqual(await tree(), { FAQ: [null, 0, null], 부록: [null, 1, null] });

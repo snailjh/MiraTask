@@ -31,7 +31,7 @@ try {
   const own = (await request(admin, 'POST', '/boards', { name: '외부 협업', isPublic: false })).id;
   const foreign = (await request(root, 'POST', '/boards', { name: '다른 생성자 비공개', isPublic: false })).id;
   await request(root, 'PUT', `/boards/${foreign}/members/users/${me.id}`, { role: 'owner' });
-  await request(root, 'POST', '/boards', { name: '전체 공개' });
+  await request(root, 'POST', '/boards', { name: '전체 공개', isPublic: true });
   await dialog.getByLabel('외부 초대 보드').getByRole('option', { name: '외부 협업', exact: true }).waitFor({ state: 'attached' });
   await dialog.getByLabel('외부 초대 보드').locator('option').nth(1).waitFor({ state: 'attached' });
   assert.deepEqual(await dialog.getByLabel('외부 초대 보드').locator('option').allTextContents(), ['초대할 보드 선택', '외부 협업']);

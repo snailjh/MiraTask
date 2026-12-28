@@ -8,7 +8,7 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
 const H={'x-mira':'1'};const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
 const para=t=>({type:'paragraph',content:[{type:'text',text:t}]});
 await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'긴 본문 카드',description:{type:'doc',content:Array.from({length:60},(_,i)=>para(`${i+1}번째 문단입니다.`))}});
 for(let i=0;i<30;i++)await post(`/boards/${bid}/cards`,{columnId:todo.id,title:`작업 ${i+1}`});for(let i=0;i<4;i++)await post(`/boards/${bid}/cards`,{columnId:doing.id,title:`진행 ${i+1}`});

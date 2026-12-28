@@ -21,7 +21,7 @@ const errors = [];
 try {
   const root = await browser.newContext({ viewport: { width: 1280, height: 850 } });
   await request(root, 'POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
-  const boardId = (await request(root, 'POST', '/boards', { name: '연동 보드' })).id;
+  const boardId = (await request(root, 'POST', '/boards', { name: '연동 보드', isPublic: true })).id;
   const page = await root.newPage();
   page.setDefaultTimeout(6000);
   page.on('pageerror', (e) => errors.push(String(e)));

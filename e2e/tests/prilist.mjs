@@ -6,7 +6,7 @@ const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});co
 let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,'\n   ',String(e.message).split('\n').slice(0,8).join('\n    '));await A.screenshot({path:`plfail-${++n}.png`})}};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현',priority:'high'});
 const d=A.locator('.card-panel'),s=d.getByLabel('우선순위');
 await step('우선순위 목록: 이름 앞에 막대',async()=>{await A.goto(base+`/b/${bid}/1`);await s.waitFor();

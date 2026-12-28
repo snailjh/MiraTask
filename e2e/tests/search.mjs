@@ -9,7 +9,7 @@ const until=async(f,exp,n=60)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.s
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
 const {token}=await post('/invites');const c2=await b.newContext();await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const {docs,qs}=JSON.parse(fs.readFileSync(process.env.E2E_FILES+'/search-eval.json','utf8'));const para=t=>({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:t}]}]});const ids=[];
 for(const d of docs){const [title,body]=d.split('\n');ids.push((await post(`/boards/${bid}/cards`,{columnId:todo.id,title,...(body&&{description:para(body)})})).id)}
 await A.request.patch(base+'/api/cards/'+ids[0],{headers:H,data:{assigneeId:2}});

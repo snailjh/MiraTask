@@ -7,14 +7,14 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const me=(await (await A.request.get(base+'/api/me')).json()).user.id;const patch=(u,d)=>A.request.patch(base+'/api'+u,{headers:H,data:d});
 const day=n=>new Date(Date.now()+n*864e5+9*36e5).toISOString().slice(0,10);
 const get=async u=>(await A.request.get(base+'/api'+u)).json();const ids={};
 const add=async(b,col,title,o={})=>{const r=await post(`/boards/${b}/cards`,{columnId:col,title,...(o.parentId&&{parentId:o.parentId})});const {parentId,...f}=o;await patch('/cards/'+r.id,{assigneeId:me,...f});ids[title]=r.id;return r};
 const p1=await add(bid,todo.id,'랜딩 문구',{dueDate:day(4)});await add(bid,doing.id,'결제 오류',{priority:'urgent',dueDate:day(-1)});await add(bid,todo.id,'하위 일',{parentId:p1.id});
-const {id:b2}=await post('/boards',{name:'사내 행사'});const c2=(await get('/boards/'+b2)).columns;await add(b2,c2[0].id,'장소 예약',{dueDate:day(1)});await patch('/cards/'+(await post(`/boards/${b2}/cards`,{columnId:c2[0].id,title:'남의 일'})).id,{assigneeId:null});
-const {id:pr}=await post('/processes',{name:'온보딩'});await patch('/processes/'+pr,{steps:[[1,'서류',[]],[2,'장비',[1]]].map(([id,title,after])=>({id,title,days:2,after,note:'',assigneeId:me}))});const run=await post(`/processes/${pr}/run`,{name:'온보딩 이몽룡',startDate:day(0)});
+const {id:b2}=await post('/boards',{name:'사내 행사', isPublic:true});const c2=(await get('/boards/'+b2)).columns;await add(b2,c2[0].id,'장소 예약',{dueDate:day(1)});await patch('/cards/'+(await post(`/boards/${b2}/cards`,{columnId:c2[0].id,title:'남의 일'})).id,{assigneeId:null});
+const {id:pr}=await post('/processes',{name:'온보딩'});await patch('/processes/'+pr,{steps:[[1,'서류',[]],[2,'장비',[1]]].map(([id,title,after])=>({id,title,days:2,after,note:'',assigneeId:me}))});const run=await post(`/processes/${pr}/run`,{name:'온보딩 이몽룡',startDate:day(0), isPublic:true});
 const col=t=>A.locator(`.column[aria-label="${t}"]`),li=t=>A.locator('li.card',{has:A.locator('.card-title',{hasText:t})}),d=A.locator('.card-panel');
 const inCol=t=>col(t).locator('.card-title').allInnerTexts();
 const drag=async(t,to,shot)=>{const f=await li(t).boundingBox(),g=await A.locator(to).boundingBox();await A.mouse.move(f.x+40,f.y+30);await A.mouse.down();await A.mouse.move(f.x+60,f.y+36,{steps:3});await A.mouse.move(g.x+g.width/2,g.y+Math.min(90,g.height/2),{steps:8});await A.waitForTimeout(120);if(shot)await A.screenshot({path:shot});await A.mouse.up()};

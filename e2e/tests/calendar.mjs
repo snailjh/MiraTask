@@ -10,7 +10,7 @@ try {
   const post = async (path, data) => (await request(page, 'POST', path, data)).json();
   await post('/setup', { name: '김서연', email: 'a@example.com', password: 'password-1' });
   const { user } = await (await request(page, 'GET', '/me')).json();
-  const { id } = await post('/boards', { name: '캘린더 보드' });
+  const { id } = await post('/boards', { name: '캘린더 보드', isPublic:true});
   const { columns: [first] } = await (await request(page, 'GET', '/boards/' + id)).json();
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'));
   const next = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);

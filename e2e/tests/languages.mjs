@@ -15,7 +15,7 @@ try{
  const invite=await req(root,'POST','/invites',{role:'member'});
  await req(separate,'POST','/invites/'+invite.token,{name:'独立ユーザー',email:'member@example.com',password:'password-2'});
  await g.goto(base);await g.waitForFunction(()=>document.documentElement.lang==='ja');
- const {id}=await req(root,'POST','/boards',{name:'프로필 원문 유지'});
+ const {id}=await req(root,'POST','/boards',{name:'프로필 원문 유지', isPublic: true });
  const detail=await req(root,'GET',`/boards/${id}`);
  const card=await req(root,'POST',`/boards/${id}/cards`,{columnId:detail.columns[0].id,title:'저장',description:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'내 계정은 번역하면 안 됩니다. Save 保存'}]}]}});
  await a.goto(base+`/b/${id}/${card.number}`);await b.goto(base+`/b/${id}`);

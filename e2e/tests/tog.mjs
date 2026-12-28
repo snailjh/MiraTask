@@ -42,7 +42,7 @@ await step('단계 창에서 연결 종류 바꾸기',async()=>{
   await A.getByRole('button',{name:'안내문 작성: 끝나야 시작'}).click();await until(dashed,1);await until(stored,[[],[],[2],[]]);
 });
 await step('보드: 함께 시작하는 카드는 앞 단계가 진행 중이어도 시작',async()=>{
-  const r=await req('POST',`/processes/${t.id}/run`,{name:'봄 행사',startDate:'2026-12-14'});
+  const r=await req('POST',`/processes/${t.id}/run`,{name:'봄 행사',startDate:'2026-12-14', isPublic: true });
   const board=await req('GET','/boards/'+r.boardId);
   const byTitle=x=>board.cards.find(c=>c.title===x);
   assert.deepEqual(byTitle('물품 준비').together,[byTitle('안내문 작성').id]);

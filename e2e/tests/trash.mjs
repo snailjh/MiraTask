@@ -10,7 +10,7 @@ const H={'x-mira':'1'};const post=async(u,d)=>(await A.request.post(base+'/api'+
 await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
 // The first account is the 슈퍼관리자, who may do anything; these steps are about everyone else, so it steps down to 관리자.
 {const r=A.request,inv=await (await r.post(base+'/api/invites',{headers:H})).json(),x=await b.newContext();await x.request.post(base+'/api/invites/'+inv.token,{headers:H,data:{name:'운영 담당',email:'boss@example.com',password:'password-9'}});const boss=(await (await x.request.get(base+'/api/me')).json()).user.id;await x.close();await r.patch(base+'/api/users/'+boss,{headers:H,data:{role:'super'}});await r.patch(base+'/api/users/1',{headers:H,data:{role:'admin'}})}
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
 const para=t=>({type:'paragraph',content:[{type:'text',text:t}]});
 await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'긴 본문 카드',description:{type:'doc',content:Array.from({length:60},(_,i)=>para(`${i+1}번째 문단입니다.`))}});
 for(let i=0;i<30;i++)await post(`/boards/${bid}/cards`,{columnId:todo.id,title:`작업 ${i+1}`});for(let i=0;i<4;i++)await post(`/boards/${bid}/cards`,{columnId:doing.id,title:`진행 ${i+1}`});

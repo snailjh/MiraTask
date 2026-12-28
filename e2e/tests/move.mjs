@@ -34,7 +34,7 @@ let boardId, cardNumber;
 try {
   await step('기존 서버: 보드, 카드, 첨부파일을 만든 뒤 관리 → 백업에서 이사용 파일 만들기', async () => {
     await api(A, 'POST', '/setup', root);
-    boardId = (await api(A, 'POST', '/boards', { name: '이사 가는 보드' })).id;
+    boardId = (await api(A, 'POST', '/boards', { name: '이사 가는 보드', isPublic: true })).id;
     const detail = await api(A, 'GET', `/boards/${boardId}`);
     const card = await api(A, 'POST', `/boards/${boardId}/cards`, { title: '함께 옮겨질 카드', columnId: detail.columns[0].id });
     cardNumber = card.number;

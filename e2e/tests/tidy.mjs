@@ -9,7 +9,7 @@ const until=async(f,exp,n=60)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.s
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
 const {token}=await post('/invites');const c2=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const B=await c2.newPage();B.setDefaultTimeout(5000);await B.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const me=(await (await A.request.get(base+'/api/me')).json()).user.id;
 const P=t=>({type:'paragraph',content:[{type:'text',text:t}]});
 const {id:cid,number}=await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현',assigneeId:me});

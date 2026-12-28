@@ -26,7 +26,7 @@ single SQLite file, so a backup is a copy of one folder.
 - **Weekly reports**: a table of the week's work per person, with AI drafts if a model is connected.
 - **Search** by words, and by meaning when an embedding model is available.
 - **Team and permissions**: super administrator, administrators and members, linked by who invited whom; public and
-  private boards; groups that bring their people into private boards; view-only people and groups, who see and comment;
+  private boards, new ones private until made public; groups that bring their people into private boards; view-only people and groups, who see and comment;
   external guests limited to one board.
 - **API**: personal API tokens, read only or read and write, and signed webhooks for card changes; see
   [docs/API.md](docs/API.md).
@@ -77,6 +77,8 @@ git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
 ./install.sh            # or with Node.js 24 or later, as a service
 ```
 
+The scripts speak Korean on a computer set to Korean and English elsewhere; `MIRA_LANG=en` or `MIRA_LANG=ko` chooses.
+
 ### Docker
 
 `./install-docker.sh` checks Docker and Docker Compose 2.24 or later, builds the image from this folder and starts it.
@@ -103,7 +105,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.1.1` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.0` pins
 the released version.
 
 ### Node.js
@@ -162,6 +164,9 @@ screen shows the context actually loaded.
 | `LLM_MODEL` | automatic | The model to prefer when the admin setting is automatic |
 | `EMBED_MODEL` | `text-embedding-bge-m3` | The embedding model, unless the super administrator chooses another under Administration → AI |
 | `LABEL_DELAY` | `60000` | How long a card is left alone before the AI gives it labels, in milliseconds |
+| `UPDATE_CHECK` | on | `off` stops asking GitHub for new releases, twice a day, and the Update tab tells no news |
+| `UPDATE_REPO` | `snailjh/MiraTask` | The GitHub repository, owner/name, whose releases are looked for; for a fork |
+| `UPDATE_URL` | GitHub's API | Where to ask for the newest release instead, in the JSON of GitHub's `releases/latest`; for a mirror |
 | `LLM_TIMING_LOG` | off | `1` logs how long the model took to start answering and to finish; never the prompts or answers |
 | `SMTP_USER`, `SMTP_PASS` | none | Mail account for verification codes, password recovery and notice mail; both turn email verification on. The super administrator can also give one under Administration → Security, which is used instead; its password is kept encrypted with `secrets.key` in the data folder, which backups and moves leave out, so it is given again on another server |
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.zoho.com`, `465` | Mail server. Port 465 uses TLS from the start; others only with `SMTP_SECURE=1` |
@@ -218,6 +223,13 @@ backup folder on another disk again.
 
 Before a new version changes the database, the server backs it up into `DATA_DIR/backups` by itself; these backups
 are kept until you delete them. See [CHANGELOG.md](CHANGELOG.md) for what each version changes.
+
+The server looks for a new release on GitHub twice a day. When one is out, the super administrator sees it on the
+gear of the top bar and under **Administration → Update**, with its release notes. Installed with `git clone` and
+`./install.sh`, the **Update to** button there backs up, takes the code of the release, installs and builds it, and
+lets the service start the new version; if a step fails, the code that runs is put back and the server goes on. With
+Docker, or a folder that is not such a clone, the same screen gives the command to run instead.
+`UPDATE_CHECK=off` asks nothing of GitHub.
 
 Installed with a script, `git pull` and run it again: `./install-docker.sh` or `./install.sh`. It makes a backup
 before the new version starts.

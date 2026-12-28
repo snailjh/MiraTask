@@ -12,7 +12,7 @@ const req=async(p,m,u,d)=>(await p.request.fetch(base+'/api'+u,{method:m,headers
 const code=secret=>{const db=new DatabaseSync(process.env.E2E_DATA+'/mira.db');db.prepare('UPDATE users SET otp_step = -1').run();db.close();return codeAt(fromBase32(secret),stepAt(Date.now()))};
 await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
 const B=await browser();await B.request.post(base+'/api/invites/'+(await req(A,'POST','/invites',{role:'admin'})).token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
-const {id:bid}=await req(B,'POST','/boards',{name:'외주 작업'});
+const {id:bid}=await req(B,'POST','/boards',{name:'외주 작업', isPublic: true });
 const admin=()=>A.getByRole('dialog',{name:'관리'});
 const openAdmin=async tab=>{await A.goto(base);await A.locator('.topbar').waitFor();await A.locator('.topbar').getByRole('button',{name:/^관리/}).click();await admin().getByRole('tab',{name:tab}).click()};
 

@@ -5,7 +5,7 @@ const b=await chromium.launch({channel:'chrome'});const c=await b.newContext({vi
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,900));await A.screenshot({path:'vfail.png'})}};
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});const {token}=await post('/invites');const c2=await b.newContext();await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'j@example.com',password:'password-1'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[k,k2]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[k,k2]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 await post(`/boards/${bid}/cards`,{columnId:k.id,title:'랜딩 문구',assigneeId:1});await post(`/boards/${bid}/cards`,{columnId:k2.id,title:'결제 오류',assigneeId:2});
 const p=A.locator('.ai-summary');
 const watch=()=>A.evaluate(()=>{window.seen=[];const t=Date.now(),e=document.querySelector('.ai-summary');const f=()=>window.seen.push([Date.now()-t,[...e.querySelectorAll('div > :is(p,h4):not(.summary-foot,.muted)')].map(x=>x.innerText).join('\n').trim(),!!e.querySelector('.caret'),e.hasAttribute('data-stale')]);f();new MutationObserver(f).observe(e,{childList:true,subtree:true,characterData:true,attributes:true})});

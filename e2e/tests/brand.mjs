@@ -6,7 +6,7 @@ const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});co
 let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,'\n   ',String(e.message).split('\n').slice(0,8).join('\n    '));await A.screenshot({path:`bfail-${++n}.png`})}};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();const get=async u=>(await A.request.get(base+'/api'+u)).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo,doing,done]}=await get('/boards/'+bid);
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo,doing,done]}=await get('/boards/'+bid);
 await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현',assigneeId:1});await post(`/boards/${bid}/cards`,{columnId:doing.id,title:'랜딩 문구'});await post(`/boards/${bid}/cards`,{columnId:done.id,title:'도메인 연결'});
 // What it compares from: the app's own colors, light or dark with the system. Who has not chosen has the brand's, dark.
 await A.request.fetch(base+'/api/me/settings',{method:'PATCH',headers:H,data:{theme:'auto',palette:'basic'}});

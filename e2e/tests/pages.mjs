@@ -8,7 +8,7 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const me=(await (await A.request.get(base+'/api/me')).json()).user.id;const patch=(u,d)=>A.request.patch(base+'/api'+u,{headers:H,data:d});
 const day=n=>new Date(Date.now()+n*864e5+9*36e5).toISOString().slice(0,10);
 const get=async u=>(await A.request.get(base+'/api'+u)).json();const ids={};

@@ -1,13 +1,37 @@
 #!/usr/bin/env bash
-# Mira Task를 이 폴더에서 바로 실행하도록 설치합니다(Docker 없이, Node.js로).
-#   ./install.sh               설치. 다시 실행하면 업데이트(git pull 뒤에 실행하세요)
-#   ./install.sh --no-service  서비스로 등록하지 않고 빌드만
-#   ./install.sh --uninstall   서비스만 지웁니다. 데이터와 .env는 그대로 둡니다
-#   ./install.sh -y            묻지 않고 기본값으로. 처음 설정의 기본값은 MIRA_PORT, MIRA_LAN(y/n), MIRA_LLM_URL로 줍니다
-# 하는 일: Node 24 확인 → npm ci → 빌드 → .env 만들기(처음 한 번) → 기존 DB 백업 →
-#          서비스 등록(macOS는 launchd, Linux는 systemd) → 응답 확인.
-# 데이터는 .env의 DATA_DIR(기본: 이 폴더의 data)에, 설정은 이 폴더의 .env에 둡니다.
+# Installs Mira Task to run from this folder with Node.js, without Docker. See ./install.sh --help.
+# It speaks Korean where the language of the computer is Korean, and English elsewhere; MIRA_LANG=ko or en chooses.
 set -euo pipefail
+
+case "${MIRA_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in ko*) KO=1 ;; *) KO=0 ;; esac
+# t KOREAN ENGLISH: the one of the language chosen.
+t() { if [ "$KO" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+usage() {
+  if [ "$KO" = 1 ]; then cat <<'HELP'
+Mira Task를 이 폴더에서 바로 실행하도록 설치합니다(Docker 없이, Node.js로).
+  ./install.sh               설치. 다시 실행하면 업데이트(git pull 뒤에 실행하세요)
+  ./install.sh --no-service  서비스로 등록하지 않고 빌드만
+  ./install.sh --uninstall   서비스만 지웁니다. 데이터와 .env는 그대로 둡니다
+  ./install.sh -y            묻지 않고 기본값으로. 처음 설정의 기본값은 MIRA_PORT, MIRA_LAN(y/n), MIRA_LLM_URL로 줍니다
+하는 일: Node 24 확인 → npm ci → 빌드 → .env 만들기(처음 한 번) → 기존 DB 백업 →
+         서비스 등록(macOS는 launchd, Linux는 systemd) → 응답 확인.
+데이터는 .env의 DATA_DIR(기본: 이 폴더의 data)에, 설정은 이 폴더의 .env에 둡니다.
+안내는 컴퓨터의 언어를 따릅니다. MIRA_LANG=ko 또는 MIRA_LANG=en으로 고릅니다.
+HELP
+  else cat <<'HELP'
+Installs Mira Task to run from this folder with Node.js, without Docker.
+  ./install.sh               Install. Run it again to update (after git pull)
+  ./install.sh --no-service  Build only, without registering a service
+  ./install.sh --uninstall   Remove the service only. Data and .env stay
+  ./install.sh -y            Ask nothing and take the defaults. MIRA_PORT, MIRA_LAN (y/n) and MIRA_LLM_URL give
+                             the defaults of the first setup
+What it does: checks for Node 24 → npm ci → build → writes .env (the first time) → backs up the database →
+              registers a service (launchd on macOS, systemd on Linux) → waits for an answer.
+Data goes in DATA_DIR of .env (by default the data folder here), settings in the .env of this folder.
+Messages follow the language of the computer. MIRA_LANG=ko or MIRA_LANG=en chooses.
+HELP
+  fi
+}
 
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NAME="${MIRA_SERVICE:-mira-task}"
@@ -18,15 +42,15 @@ for arg in "$@"; do
     -y|--yes) ASK=0 ;;
     --no-service) SERVICE=0 ;;
     --uninstall) UNINSTALL=1 ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "모르는 옵션입니다: $arg (도움말: ./install.sh --help)"; exit 1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "$(t "모르는 옵션입니다: $arg (도움말: ./install.sh --help)" "Unknown option: $arg (help: ./install.sh --help)")"; exit 1 ;;
   esac
 done
 [ -t 0 ] || ASK=0
 
 say() { printf '\n== %s\n' "$*"; }
-die() { printf '\n설치하지 못했습니다: %s\n' "$*" >&2; exit 1; }
-ask() { # 질문, 기본값 → 답
+die() { printf '\n%s: %s\n' "$(t '설치하지 못했습니다' 'Could not install')" "$*" >&2; exit 1; }
+ask() { # question, default → answer
   local answer=""
   if [ "$ASK" = 1 ]; then read -r -p "$1 [$2]: " answer || true; fi
   printf '%s' "${answer:-$2}"
@@ -44,7 +68,8 @@ case "$OS" in
     else
       UNIT="$HOME/.config/systemd/user/$NAME.service"; SCTL=(systemctl --user)
     fi ;;
-  *) die "이 스크립트는 macOS와 Linux용입니다. Windows에서는 Docker(install-docker.sh)나 WSL을 쓰거나, npm install, npm run build, npm start로 실행하세요." ;;
+  *) die "$(t "이 스크립트는 macOS와 Linux용입니다. Windows에서는 Docker(install-docker.sh)나 WSL을 쓰거나, npm install, npm run build, npm start로 실행하세요." \
+    "This script is for macOS and Linux. On Windows use Docker (install-docker.sh) or WSL, or run npm install, npm run build and npm start.")" ;;
 esac
 
 remove_service() {
@@ -60,46 +85,49 @@ remove_service() {
 }
 
 if [ "$UNINSTALL" = 1 ]; then
-  [ "$KIND" = none ] && die "이 컴퓨터에는 지울 서비스가 없습니다."
+  [ "$KIND" = none ] && die "$(t "이 컴퓨터에는 지울 서비스가 없습니다." "There is no service to remove on this computer.")"
   remove_service
-  echo "서비스 $NAME 을(를) 지웠습니다. 데이터와 .env는 그대로 있습니다: $APP"
+  t "서비스 $NAME 을(를) 지웠습니다. 데이터와 .env는 그대로 있습니다: $APP" "Removed the service $NAME. Data and .env are still in $APP"; echo
   exit 0
 fi
 
-say "Node.js 확인"
+say "$(t "Node.js 확인" "Checking Node.js")"
 NODE="$(command -v node || true)"
-[ -n "$NODE" ] || die "node가 없습니다. Node.js 24 이상을 설치하세요: https://nodejs.org (macOS: brew install node)"
+[ -n "$NODE" ] || die "$(t "node가 없습니다. Node.js 24 이상을 설치하세요" "node is missing. Install Node.js 24 or later"): https://nodejs.org (macOS: brew install node)"
 major="$("$NODE" -p 'process.versions.node.split(".")[0]')"
-[ "$major" -ge 24 ] || die "Node.js 24 이상이 필요합니다. 지금은 $("$NODE" -v)입니다."
-command -v npm >/dev/null || die "npm이 없습니다. Node.js를 다시 설치하세요."
+[ "$major" -ge 24 ] || die "$(t "Node.js 24 이상이 필요합니다. 지금은 $("$NODE" -v)입니다." "Node.js 24 or later is needed. This is $("$NODE" -v).")"
+command -v npm >/dev/null || die "$(t "npm이 없습니다. Node.js를 다시 설치하세요." "npm is missing. Install Node.js again.")"
 echo "node $("$NODE" -v) ($NODE)"
 
 cd "$APP"
-[ -f package.json ] && [ -f server/index.ts ] || die "Mira Task 폴더에서 실행하세요: $APP"
+[ -f package.json ] && [ -f server/index.ts ] || die "$(t "Mira Task 폴더에서 실행하세요" "Run it in the Mira Task folder"): $APP"
 
 if [ ! -f "$ENV_FILE" ]; then
-  say "처음 설정"
-  port="$(ask '포트' "${MIRA_PORT:-4000}")"
-  case "$port" in ''|*[!0-9]*) die "포트는 숫자여야 합니다: $port" ;; esac
-  others="$(ask '같은 네트워크의 다른 컴퓨터에서 바로 접속하게 할까요? 같은 컴퓨터의 프록시나 Cloudflare 터널로만 들어오면 n (y/n)' "${MIRA_LAN:-y}")"
+  say "$(t "처음 설정" "First setup")"
+  port="$(ask "$(t '포트' 'Port')" "${MIRA_PORT:-4000}")"
+  case "$port" in ''|*[!0-9]*) die "$(t "포트는 숫자여야 합니다" "The port has to be a number"): $port" ;; esac
+  others="$(ask "$(t '같은 네트워크의 다른 컴퓨터에서 바로 접속하게 할까요? 같은 컴퓨터의 프록시나 Cloudflare 터널로만 들어오면 n (y/n)' \
+    'Let other computers on the network connect directly? n if people come only through a proxy or a Cloudflare tunnel on this computer (y/n)')" "${MIRA_LAN:-y}")"
   case "$others" in y|Y|yes|예|ㅛ) host=0.0.0.0 ;; *) host=127.0.0.1 ;; esac
-  llm="$(ask 'AI 서버(LM Studio·Ollama의 OpenAI 호환 주소). 없으면 그대로 Enter' "${MIRA_LLM_URL:-http://localhost:1234/v1}")"
+  llm="$(ask "$(t 'AI 서버(LM Studio·Ollama의 OpenAI 호환 주소). 없으면 그대로 Enter' 'AI server (the OpenAI-compatible address of LM Studio or Ollama). Press Enter if there is none')" "${MIRA_LLM_URL:-http://localhost:1234/v1}")"
   umask 077
-  cat > "$ENV_FILE" <<ENV
-# Mira Task 설정. 다른 값은 .env.example과 README의 설정 표를 보세요. 바꾼 뒤에는 ./install.sh를 다시 실행합니다.
-PORT=$port
-HOST=$host
-DATA_DIR=$APP/data
-LLM_URL=$llm
-# 알림 메일과 재설정 링크에 쓸 이 서버의 주소. 비우면 팀이 마지막으로 로그인한 주소를 씁니다.
-# PUBLIC_URL=https://task.example.com
-# 매일 한 번 더 백업할 다른 디스크의 폴더
-# BACKUP_DIR=/mnt/backup/mira
-ENV
+  {
+    t "# Mira Task 설정. 다른 값은 .env.example과 README의 설정 표를 보세요. 바꾼 뒤에는 ./install.sh를 다시 실행합니다." \
+      "# Settings of Mira Task. For the others see .env.example and the settings table of the README. Run ./install.sh again after a change."; echo
+    echo "PORT=$port"
+    echo "HOST=$host"
+    echo "DATA_DIR=$APP/data"
+    echo "LLM_URL=$llm"
+    t "# 알림 메일과 재설정 링크에 쓸 이 서버의 주소. 비우면 팀이 마지막으로 로그인한 주소를 씁니다." \
+      "# The address of this server in notice mail and reset links. Empty, it is where the team last logged in from."; echo
+    echo "# PUBLIC_URL=https://task.example.com"
+    t "# 매일 한 번 더 백업할 다른 디스크의 폴더" "# A folder on another disk for one more backup every day"; echo
+    echo "# BACKUP_DIR=/mnt/backup/mira"
+  } > "$ENV_FILE"
   umask 022
-  echo "만들었습니다: $ENV_FILE"
+  echo "$(t "만들었습니다" "Written"): $ENV_FILE"
 else
-  echo "설정은 그대로 둡니다: $ENV_FILE"
+  echo "$(t "설정은 그대로 둡니다" "Settings kept as they are"): $ENV_FILE"
 fi
 
 PORT="$(setting PORT)"; PORT="${PORT:-4000}"
@@ -107,32 +135,32 @@ HOST="$(setting HOST)"; HOST="${HOST:-127.0.0.1}"
 DATA_DIR="$(setting DATA_DIR)"; DATA_DIR="${DATA_DIR:-$APP/data}"
 case "$DATA_DIR" in /*) ;; *) DATA_DIR="$APP/$DATA_DIR" ;; esac
 
-say "패키지 설치"
+say "$(t "패키지 설치" "Installing packages")"
 npm ci --no-audit --no-fund
 
-say "화면 빌드"
+say "$(t "화면 빌드" "Building the page")"
 npm run build
 
 if [ -f "$DATA_DIR/mira.db" ]; then
-  say "업데이트 전 백업"
+  say "$(t "업데이트 전 백업" "Backing up before the update")"
   node --env-file="$ENV_FILE" server/backup.ts --auto
 fi
 
 if [ "$SERVICE" = 0 ] || [ "$KIND" = none ]; then
-  [ "$KIND" = none ] && [ "$SERVICE" = 1 ] && echo "systemd가 없어 서비스로 등록하지 않았습니다."
-  say "준비되었습니다"
-  echo "실행: cd '$APP' && npm start"
-  echo "주소: http://localhost:$PORT"
+  [ "$KIND" = none ] && [ "$SERVICE" = 1 ] && t "systemd가 없어 서비스로 등록하지 않았습니다." "No service was registered: there is no systemd." && echo
+  say "$(t "준비되었습니다" "Ready")"
+  echo "$(t "실행" "Run"): cd '$APP' && npm start"
+  echo "$(t "주소" "Address"): http://localhost:$PORT"
   exit 0
 fi
 
 mkdir -p "$APP/logs" "$DATA_DIR"
-# root로 설치하면 서비스는 이 폴더의 주인으로 돕니다. 그 사람이 설정을 읽고 데이터를 쓸 수 있어야 합니다.
+# Installed as root, the service runs as the owner of this folder, who has to read the settings and write the data.
 if [ "$KIND" = systemd ] && [ "$(id -u)" = 0 ] && [ "$RUN_AS" != root ]; then
   chown "$RUN_AS" "$ENV_FILE"
   chown -R "$RUN_AS" "$APP/logs" "$DATA_DIR"
 fi
-say "서비스 등록 ($KIND: $NAME)"
+say "$(t "서비스 등록" "Registering the service") ($KIND: $NAME)"
 case "$KIND" in
   launchd)
     mkdir -p "$(dirname "$PLIST")"
@@ -160,10 +188,10 @@ case "$KIND" in
 </plist>
 PLIST
     plutil -lint "$PLIST" >/dev/null
-    # 설정 파일이 바뀌었을 수 있으니 내렸다가 다시 올립니다.
+    # The file may have changed: take the service down and up again.
     launchctl bootout "$DOMAIN/$NAME" 2>/dev/null || true
     for _ in 1 2 3 4 5; do launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null && break; sleep 1; done
-    launchctl print "$DOMAIN/$NAME" >/dev/null 2>&1 || die "launchd에 올리지 못했습니다: $PLIST"
+    launchctl print "$DOMAIN/$NAME" >/dev/null 2>&1 || die "$(t "launchd에 올리지 못했습니다" "launchd did not take it"): $PLIST"
     LOGS="tail -f '$APP/logs/server.log'" ;;
   systemd)
     mkdir -p "$(dirname "$UNIT")"
@@ -191,34 +219,34 @@ PLIST
       LOGS="journalctl -u $NAME -f"
     else
       LOGS="journalctl --user -u $NAME -f"
-      # 로그인하지 않아도 부팅하면 켜지게 합니다. 권한이 없으면 방법만 알려 줍니다.
+      # Start at boot without a login; without the right to, say how.
       if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != yes ]; then
         loginctl enable-linger "$USER" 2>/dev/null \
-          || echo "로그인하지 않아도 부팅할 때 켜지게 하려면: sudo loginctl enable-linger $USER"
+          || echo "$(t "로그인하지 않아도 부팅할 때 켜지게 하려면" "To start at boot without a login"): sudo loginctl enable-linger $USER"
       fi
     fi ;;
 esac
 
-say "응답 확인"
-# 앞 버전이 아니라 방금 빌드한 화면을 내보내는지까지 봅니다.
+say "$(t "응답 확인" "Waiting for an answer")"
+# Down to whether it serves the page just built, not the one before.
 asset="$(grep -o 'assets/index-[^"]*\.js' dist/index.html | head -1)"
 for _ in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 \
     && curl -fsS "http://127.0.0.1:$PORT/" 2>/dev/null | grep -q "$asset"; then
-    echo "Mira Task가 응답합니다."
-    echo "주소: http://localhost:$PORT"
+    t "Mira Task가 응답합니다." "Mira Task answers."; echo
+    echo "$(t "주소" "Address"): http://localhost:$PORT"
     if [ "$HOST" = 0.0.0.0 ]; then
       ip="$( (ipconfig getifaddr en0 || ipconfig getifaddr en1 || hostname -I | awk '{print $1}') 2>/dev/null | head -1 || true)"
-      [ -n "$ip" ] && echo "다른 컴퓨터에서: http://$ip:$PORT"
+      [ -n "$ip" ] && echo "$(t "다른 컴퓨터에서" "From other computers"): http://$ip:$PORT"
     fi
     curl -fsS "http://127.0.0.1:$PORT/api/me" 2>/dev/null | grep -q '"needsSetup":true' \
-      && echo "처음 만드는 계정이 슈퍼관리자가 됩니다. 바로 접속해서 만드세요."
-    echo "로그: $LOGS"
-    echo "지우기: ./install.sh --uninstall (데이터는 남습니다)"
+      && t "처음 만드는 계정이 슈퍼관리자가 됩니다. 바로 접속해서 만드세요." "The first account made is the super administrator. Open it now and make it." && echo
+    echo "$(t "로그" "Logs"): $LOGS"
+    echo "$(t "지우기: ./install.sh --uninstall (데이터는 남습니다)" "Remove: ./install.sh --uninstall (the data stays)")"
     exit 0
   fi
   sleep 1
 done
-echo "30초 안에 응답하지 않습니다. 로그를 보세요: $LOGS" >&2
+echo "$(t "30초 안에 응답하지 않습니다. 로그를 보세요" "No answer within 30 seconds. See the logs"): $LOGS" >&2
 [ "$KIND" = launchd ] && tail -20 "$APP/logs/server.log" >&2 || true
 exit 1

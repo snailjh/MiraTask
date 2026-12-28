@@ -16,9 +16,9 @@ try {
   await call(a, 'POST', '/setup', { name: '김서연', email: 'a@example.com', password: 'password-1' });
   const { token } = await call(a, 'POST', '/invites');
   await call(b, 'POST', '/invites/' + token, { name: '박준호', email: 'b@example.com', password: 'password-2' });
-  const start = await call(a, 'POST', '/boards', { name: '시작' });
-  const older = await call(a, 'POST', '/boards', { name: '먼저 공유' });
-  const newer = await call(a, 'POST', '/boards', { name: '나중 공유' });
+  const start = await call(a, 'POST', '/boards', { name: '시작', isPublic: true });
+  const older = await call(a, 'POST', '/boards', { name: '먼저 공유', isPublic: true });
+  const newer = await call(a, 'POST', '/boards', { name: '나중 공유', isPublic: true });
   await a.goto(base + '/b/' + start.id);
   await b.goto(base + '/b/' + start.id);
   await a.waitForFunction(async () => (await (await fetch('/api/presence')).json()).online.length >= 2);

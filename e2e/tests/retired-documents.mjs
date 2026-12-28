@@ -16,7 +16,7 @@ const req=async(method,path,data)=>{
 try {
  await req('POST','/setup',{name:'관리자',email:'a@example.com',password:'password-1'});
  const me=(await req('GET','/me')).user.id;
- const boardId=(await req('POST','/boards',{name:'이전 문서 보드'})).id;
+ const boardId=(await req('POST','/boards',{name:'이전 문서 보드', isPublic: true })).id;
  const board=await req('GET',`/boards/${boardId}`);
  const card=await req('POST',`/boards/${boardId}/cards`,{title:'보존할 문서',columnId:board.columns[0].id});
  const db=new DatabaseSync(join(process.env.E2E_DATA,'mira.db'));

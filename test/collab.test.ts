@@ -118,7 +118,7 @@ test('a page of a board of documents is written by many at once, and keeps what 
   assert.equal((await boss('PATCH', `/cards/${pageId}`, { description: body, collab: session })).status, 409, 'a late save of the session let go of');
 
   // A card of a board of tasks is written by one at a time, as before.
-  const tasks = (await boss('POST', '/boards', { name: '작업' })).data.id as number;
+  const tasks = (await boss('POST', '/boards', { name: '작업', isPublic: true })).data.id as number;
   const taskColumn = (await boss('GET', `/boards/${tasks}`)).data.columns[0].id;
   const card = (await boss('POST', `/boards/${tasks}/cards`, { columnId: taskColumn, title: '할 일' })).data.id as number;
   assert.equal((await boss('GET', `/cards/${card}/collab`)).status, 400);

@@ -15,7 +15,7 @@ await req('PATCH','/processes/'+t.id,{isRepeated:true,steps:[S(1,'시장 조사'
 // holidays fall on the same steps whenever it runs.
 const NOW=Date.parse('2026-11-11T01:00:00Z');await c.clock.setFixedTime(NOW);
 const day=k=>new Date(NOW+k*864e5+9*36e5).toISOString().slice(0,10);
-const mk=async(name,k)=>{const r=await req('POST',`/processes/${t.id}/run`,{name,startDate:day(k)});return r.boardId};
+const mk=async(name,k)=>{const r=await req('POST',`/processes/${t.id}/run`,{name,startDate:day(k), isPublic: true });return r.boardId};
 const bid=await mk('봄 신제품 출시',-12),fresh=await mk('여름 신제품 출시',3);
 const get=()=>req('GET','/boards/'+bid);let {columns:[todo,doing,done],cards}=await get();cards.sort((a,b)=>a.number-b.number);
 const move=async(i,k)=>{if(cards[i].assigneeId===1)return req('POST',`/cards/${cards[i].id}/move`,{columnId:k.id});const r=await c2.request.post(base+`/api/cards/${cards[i].id}/move`,{headers:H,data:{columnId:k.id}});assert.ok(r.ok(),'move '+r.status()+' '+await r.text())};

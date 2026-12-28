@@ -9,7 +9,7 @@ const t=await req('POST','/processes',{name:'출시'});const S=(id,title,days,af
 await req('PATCH','/processes/'+t.id,{steps:[S(1,'시장 조사',3),S(2,'요구사항 정리',3,[1]),S(3,'디자인 시안',4,[2]),S(4,'홍보 문구',2,[2]),S(5,'개발',6,[3]),S(6,'홍보물 제작',3,[4]),S(7,'출시',1,[5,6])]});
 const {shiftDate:wd,daysApart,workday}=await import(new URL('../../shared/process.ts', import.meta.url));
 const today=new Date(Date.now()+9*36e5).toISOString().slice(0,10),first=wd(today,-6);
-const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'출시',startDate:first});
+const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'출시',startDate:first, isPublic: true });
 const cards=async()=>(await req('GET','/boards/'+boardId)).cards.sort((a,b)=>a.number-b.number);
 const D=async()=>(await cards()).map(c=>[c.dueFrom.slice(0,10),c.dueDate]);
 const settle=async()=>{await A.waitForLoadState('networkidle');await A.waitForTimeout(250)};

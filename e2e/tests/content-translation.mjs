@@ -20,7 +20,7 @@ try{
  const invite=await req(root,'POST','/invites',{role:'member'});
  await req(member,'POST','/invites/'+invite.token,{name:'Member',email:'member@example.com',password:'password-2'});
  await req(root,'PATCH','/me/settings',{language:'en'});
- const id=(await req(root,'POST','/boards',{name:'Shared board'})).id;
+ const id=(await req(root,'POST','/boards',{name:'Shared board', isPublic: true })).id;
  const col=(await req(root,'GET','/boards/'+id)).columns[0].id;
  const card=await req(root,'POST',`/boards/${id}/cards`,{title:'회의 준비',columnId:col,description:body});
  const label=(await req(root,'POST',`/boards/${id}/labels`,{name:'중요 업무',color:'blue'})).id;

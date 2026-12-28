@@ -29,7 +29,7 @@ export function makeWork(x: Core & AccessTools & Reads) {
    * A board with the usual columns. Who made it runs it; a public one the whole team works on, a private one only
    * whom its owners put in. Someone's own board has no members: it is theirs.
    */
-  function addBoard(name: string, userId: number, isOwn = false, isPublic = true, kind: BoardKind = 'tasks'): number {
+  function addBoard(name: string, userId: number, isOwn = false, isPublic = false, kind: BoardKind = 'tasks'): number {
     const id = insert('INSERT INTO boards (name, created_by, created_at, is_public, kind) VALUES (?, ?, ?, ?, ?)', name, userId, now(), Number(!isOwn && isPublic), kind);
     if (!isOwn) run("INSERT INTO board_members (board_id, user_id, role) VALUES (?, ?, 'owner')", id, userId);
     // Pages are not done: one column holds them all, which nobody sees.
@@ -48,7 +48,7 @@ export function makeWork(x: Core & AccessTools & Reads) {
   /**
    * Carries out a process: a board with a card for every step, or, when it goes into a board there is, a card there with
    * a subtask for every step. Who is to do each step is as `assignees` says or else as the template does. `boardId`
-   * says where it goes instead of the template; null makes a board, public unless `isPublic` says not. Once only, unless
+   * says where it goes instead of the template; null makes a board, private unless `isPublic` says not. Once only, unless
    * it is repeated.
    */
   function startProcess(
@@ -66,7 +66,7 @@ export function makeWork(x: Core & AccessTools & Reads) {
       }
       const into = p.boardId === undefined ? process.board_id : p.boardId;
       if (into !== null) return addRun(process, list, p, into, by);
-      const boardId = addBoard(p.name, by, false, p.isPublic ?? true);
+      const boardId = addBoard(p.name, by, false, p.isPublic ?? false);
       // Those who do its steps work on it.
       for (const s of list) {
         if (s.assigneeId !== null && get('SELECT 1 FROM users WHERE id = ? AND active = 1', s.assigneeId)) run('INSERT OR IGNORE INTO board_members (board_id, user_id) VALUES (?, ?)', boardId, s.assigneeId);

@@ -9,7 +9,7 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp)=>{let v;for(let i=0;i<40;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현'});
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현'});
 /** The code the app shows now. The step used last is forgotten, as if half a minute had passed. */
 const code=secret=>{const db=new DatabaseSync(process.env.E2E_DATA+'/mira.db');db.prepare('UPDATE users SET otp_step = -1').run();db.close();return codeAt(fromBase32(secret),stepAt(Date.now()))};
 const dlg=A.locator('.account-dialog'),otp=dlg.locator('.otp-settings');let secret;

@@ -10,7 +10,7 @@ const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
 // The first account is the 슈퍼관리자, who may do anything; these steps are about everyone else, so it steps down to 관리자.
 {const r=A.request,inv=await (await r.post(base+'/api/invites',{headers:H})).json(),x=await b.newContext();await x.request.post(base+'/api/invites/'+inv.token,{headers:H,data:{name:'운영 담당',email:'boss@example.com',password:'password-9'}});const boss=(await (await x.request.get(base+'/api/me')).json()).user.id;await x.close();await r.patch(base+'/api/users/'+boss,{headers:H,data:{role:'super'}});await r.patch(base+'/api/users/1',{headers:H,data:{role:'admin'}})}
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const me=(await (await A.request.get(base+'/api/me')).json()).user.id;const patch=(u,d)=>A.request.patch(base+'/api'+u,{headers:H,data:d});
 const day=n=>new Date(Date.now()+n*864e5+9*36e5).toISOString().slice(0,10);
 const add=(title,more={})=>post(`/boards/${bid}/cards`,{columnId:todo.id,title,assigneeId:null,...more});const li=t=>A.locator('li.card',{hasText:t}),d=A.locator('.card-panel'),o=A.locator('.overview');

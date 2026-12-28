@@ -7,7 +7,7 @@ const req=async(m,u,d)=>{const r=await A.request.fetch(base+'/api'+u,{method:m,h
 await req('POST','/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
 const t=await req('POST','/processes',{name:'출시'});const S=(id,title,days,after=[])=>({id,title,note:'',assigneeId:1,days,after});
 await req('PATCH','/processes/'+t.id,{steps:[S(1,'시장 조사',4),S(2,'요구사항 정리',3,[1]),S(3,'디자인',3,[2])]});
-const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'출시',startDate:'2026-12-21'});
+const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'출시',startDate:'2026-12-21', isPublic: true });
 const D=async()=>(await req('GET','/boards/'+boardId)).cards.sort((a,b)=>a.number-b.number).map(c=>[c.dueFrom.slice(0,10),c.dueDate]);
 await step('성탄절과 새해 첫날을 건너뜀',async()=>{assert.deepEqual(await D(),[['2026-12-21','2026-12-24'],['2026-12-28','2026-12-30'],['2026-12-31','2027-01-05']])});
 await step('일정: 공휴일도 흐리게',async()=>{await A.goto(base+`/b/${boardId}/process`);await A.getByRole('button',{name:'일정',exact:true}).click();await A.locator('.gantt li').nth(2).waitFor();await A.waitForTimeout(400);assert.equal(await A.locator('.gantt-back [title=성탄절]').count(),1,'shaded, and named on the chart');await A.screenshot({path:'ho1.png'})});

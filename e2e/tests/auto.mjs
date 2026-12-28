@@ -10,7 +10,7 @@ const idle=()=>A.locator('.ai-summary[aria-busy=false]').waitFor(),busy=()=>A.lo
 /** What the server itself asked the AI: the batch. */
 const served=async()=>(await (await fetch('http://localhost:4666/log')).json()).filter(x=>/이제 요약을 쓰세요/.test(x.prompt));
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const {id:x}=await post(`/boards/${bid}/cards`,{columnId:k.id,title:'랜딩 문구',assigneeId:1});await post(`/boards/${bid}/cards`,{columnId:k.id,title:'결제 오류',assigneeId:1});
 const box=A.locator('.ai-summary'),foot=box.locator('.summary-foot'),btn=foot.locator('button');
 await step('요약이 없으면 처음 한 번은 저절로',async()=>{await A.goto(base+'/b/'+bid);await busy();await idle();assert.equal(asks.length,1);assert.match(await box.innerText(),/전체 상황/);assert.equal((await btn.innerText()).trim(),'다시 요약');assert.match(await foot.innerText(),/방금 요약 · 3시간마다 새로 요약합니다|방금 요약/);await A.screenshot({path:'auto-first.png'})});

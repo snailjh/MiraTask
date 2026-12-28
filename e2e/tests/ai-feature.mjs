@@ -16,7 +16,7 @@ try {
  await req(root,'POST','/setup',{name:'슈퍼관리자',email:'root@example.com',password:'password-1'});
  const invite=await req(root,'POST','/invites',{role:'member'});
  await req(member,'POST','/invites/'+invite.token,{name:'일반멤버',email:'member@example.com',password:'password-2'});
- const id=(await req(root,'POST','/boards',{name:'AI 설정 확인'})).id;
+ const id=(await req(root,'POST','/boards',{name:'AI 설정 확인', isPublic: true })).id;
  const detail=await req(root,'GET',`/boards/${id}`);
  const card=await req(root,'POST',`/boards/${id}/cards`,{title:'일반 작업',columnId:detail.columns[0].id});
  await a.goto(base+`/b/${id}/${card.number}`);await b.goto(base+`/b/${id}`);

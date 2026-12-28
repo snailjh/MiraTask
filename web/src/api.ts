@@ -4,7 +4,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery } from '@tanstack/
 import { useEffect } from 'react';
 import { setCompanyHolidays, setKoreanHolidays } from '../../shared/holidays.ts';
 import type { RichNode } from '../../shared/richText.ts';
-import type { AiFeature, AiModels, AiServer, Assignment, AuditEntry, Features, PendingInvite, Storage, BackupPlace, BatchRun, BatchSchedule, BoardItem, BoardDetail, Card, CardDetail, CardNote, Group, Guide, Holiday, Me, Notice, Process, ReportNote, SearchHit, ServerEvent, SimilarHits, SystemLink, ReportItems, User, Version, WorkReportSettings } from '../../shared/types.ts';
+import type { AiFeature, UpdateStatus, AiModels, AiServer, Assignment, AuditEntry, Features, PendingInvite, Storage, BackupPlace, BatchRun, BatchSchedule, BoardItem, BoardDetail, Card, CardDetail, CardNote, Group, Guide, Holiday, Me, Notice, Process, ReportNote, SearchHit, ServerEvent, SimilarHits, SystemLink, ReportItems, User, Version, WorkReportSettings } from '../../shared/types.ts';
 import { toast } from './ui.tsx';
 import { setDraft } from './agentDrafts.ts';
 import type { Tutorial } from '../../shared/tutorial.ts';
@@ -120,6 +120,14 @@ export const useGuide = (boardId: number) =>
 /** Only for admins. Also asked for now and then, as one that fails should not go unnoticed. */
 export const useBackups = (isAdmin = true) =>
   useQuery({ queryKey: ['backups'], queryFn: () => api<BackupPlace[]>('GET', '/backups'), enabled: isAdmin, refetchInterval: 30 * 60_000 });
+/** Only for 슈퍼관리자s: the newest release on GitHub and how this server takes it; asked often while it is put in place. */
+export const useUpdate = (isSuper = true) =>
+  useQuery({
+    queryKey: ['update'],
+    queryFn: () => api<UpdateStatus>('GET', '/update'),
+    enabled: isSuper,
+    refetchInterval: (q) => (q.state.data?.applying && !q.state.data.applying.error ? 2000 : 30 * 60_000),
+  });
 /** Only for admins: what the attached files take, and the room left. Asked now and then, as a full disk stops uploads. */
 export const useStorage = (isAdmin = true) =>
   useQuery({ queryKey: ['storage'], queryFn: () => api<Storage>('GET', '/storage'), enabled: isAdmin, refetchInterval: 30 * 60_000 });

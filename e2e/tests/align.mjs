@@ -11,7 +11,7 @@ const step = async (t, f) => { try { await f(); console.log('ok  ', t) } catch (
 const until = async (f, exp, tries = 60) => { let v; for (let i = 0; i < tries; i++) { v = await f(); if (JSON.stringify(v) === JSON.stringify(exp)) return; await new Promise((r) => setTimeout(r, 100)); } assert.deepEqual(v, exp); };
 const api = async (method, path, data) => { const res = await A.request.fetch(base + '/api' + path, { method, data, headers: H }); assert.ok(res.ok()); return res.json(); };
 await api('POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
-const { id: boardId } = await api('POST', '/boards', { name: '기술 문서', kind: 'docs' });
+const { id: boardId } = await api('POST', '/boards', { name: '기술 문서', kind: 'docs', isPublic: true });
 const columnId = (await api('GET', `/boards/${boardId}`)).columns[0].id;
 const page = await api('POST', `/boards/${boardId}/cards`, { columnId, title: '정렬' });
 const p = (text) => ({ type: 'paragraph', content: [{ type: 'text', text }] });

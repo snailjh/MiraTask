@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage();
   const post = async (path, data) => (await page.request.post(base + '/api' + path, { headers: { 'x-mira': '1' }, data })).json();
   await post('/setup', { name: '김서연', email: 'a@example.com', password: 'password-1' });
-  const { id } = await post('/boards', { name: '번호 목록' });
+  const { id } = await post('/boards', { name: '번호 목록', isPublic:true});
   const { columns: [first] } = await (await page.request.get(base + '/api/boards/' + id)).json();
   const { number } = await post('/boards/' + id + '/cards', { columnId: first.id, title: '번호 입력' });
   await page.goto(base + '/b/' + id + '/' + number);

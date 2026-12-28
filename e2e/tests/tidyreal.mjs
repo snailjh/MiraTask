@@ -8,7 +8,7 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp,n=40,ms=100)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,ms))}assert.deepEqual(v,exp)};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'마케팅'});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'마케팅', isPublic:true});const {columns:[todo]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const me=(await (await A.request.get(base+'/api/me')).json()).user.id;
 const doc=text=>({type:'doc',content:text.split('\n').map(l=>l?{type:'paragraph',content:[{type:'text',text:l}]}:{type:'paragraph'})});
 const samples={

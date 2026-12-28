@@ -4,7 +4,7 @@ const base='http://localhost:4555',H={'x-mira':'1'};
 const b=await chromium.launch({channel:'chrome'});const c=await b.newContext({viewport:{width:1280,height:860},locale:'ko-KR'});const A=await c.newPage();A.setDefaultTimeout(5000);A.on('pageerror',e=>console.log('PAGE '+e));
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,700));await A.screenshot({path:'qfail.png'})}};
-await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});const {id:bid}=await post('/boards',{name:'웹사이트 개편'});
+await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});
 const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+bid)).json();const {id,number}=await post(`/boards/${bid}/cards`,{columnId:k.id,title:'랜딩 페이지',assigneeId:1});
 const d=A.locator('.card-panel');
 await step('빈 카드: 제목과 +',async()=>{await A.goto(`${base}/b/${bid}/${number}`);await d.getByLabel('라벨 추가',{exact:true}).waitFor();assert.deepEqual(await d.locator('.part-head').allInnerTexts(),['하위 작업','첨부파일']);await A.screenshot({path:'q1.png'})});

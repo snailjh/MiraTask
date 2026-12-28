@@ -12,7 +12,7 @@ LABEL org.opencontainers.image.title="Mira Task" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/snailjh/MiraTask"
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/data HOST=0.0.0.0
+ENV NODE_ENV=production DATA_DIR=/data HOST=0.0.0.0 MIRA_INSTALL=docker
 COPY package.json package-lock.json LICENSE ./
 RUN npm ci --omit=dev && mkdir /data && chown node:node /data
 COPY server ./server

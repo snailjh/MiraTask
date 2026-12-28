@@ -1,10 +1,22 @@
 # Changelog
 
 What changed in each version of Mira Task. A release is made by tagging the version of `package.json`, such as
-`v0.1.1`; the part of this file under that version becomes its release notes.
+`v0.2.0`; the part of this file under that version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+- From 0.1.1, update by hand once: `git pull && ./install.sh`, or `./install-docker.sh` with Docker. After that the
+  Update tab tells of the next release, and on a `git clone` installed with `install.sh` its button puts it in place.
+- Administration → Update: the server looks for a new release on GitHub twice a day, and the super administrator sees
+  it on the gear of the top bar, once as a message, with its release notes. A server installed with `git clone` and
+  `install.sh` takes it with a button: a backup, the code of the release, the packages and the page, then the
+  service starts the new version, and a step that fails puts the code that runs back. Docker and other installs are
+  told the command. `UPDATE_CHECK=off` asks nothing of GitHub; `UPDATE_REPO` and `UPDATE_URL` point elsewhere.
+- A new Kanban board, docs board or process is private until made public: who made it works on it, and for a process
+  those who do its steps too. Before, it was public. Boards already made stay as they are.
+- `install.sh` and `install-docker.sh` speak English, or Korean on a computer set to Korean; `MIRA_LANG` chooses.
 - Administration → Calendar sync turns Naver, Google and iCloud on or off one by one; Naver moved there from
   Features. Google and iCloud are on unless turned off. A service turned off takes no new connections, and calendars
   already connected go on.

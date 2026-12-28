@@ -77,7 +77,7 @@ test('account language persists independently and summaries cannot be overwritte
   for(const language of [...LANGUAGE_IDS,'auto']){assert.equal((await root('PATCH','/me/settings',{language})).status,200);assert.equal((await json(root('GET','/me'))).settings.language,language)}
   assert.equal((await root('PATCH','/me/settings',{language:'xx'})).status,400);
   assert.deepEqual((await json(member('GET','/me'))).settings,{});
-  const {id}=await json(root('POST','/boards',{name:'원문 유지'}));
+  const {id}=await json(root('POST','/boards',{name:'원문 유지', isPublic: true }));
   const path=`/boards/${id}/summaries/board`;
   await root('GET',path);
   await root('PUT',path,{facts:'data',text:'한국어 요약',language:'ko'});

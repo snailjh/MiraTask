@@ -10,7 +10,7 @@ const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.s
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 const get=async u=>(await A.request.get(base+'/api'+u)).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'모델 평가'});const {columns:[todo]}=await get('/boards/'+bid);const me=(await get('/me')).user.id;
+const {id:bid}=await post('/boards',{name:'모델 평가', isPublic:true});const {columns:[todo]}=await get('/boards/'+bid);const me=(await get('/me')).user.id;
 const F1='$$\\Large 2 \\times \\frac{\\text{정밀도} \\times \\text{재현율}}{\\text{정밀도} + \\text{재현율}}$$';
 const P=t=>({type:'paragraph',content:[{type:'text',text:t}]});
 const {id:cid,number}=await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'F1 점수',assigneeId:me});

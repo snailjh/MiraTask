@@ -39,7 +39,7 @@ test('super admins persist AI availability, block AI routes and network, and pre
    assert.equal((await person('PATCH', '/ai/feature', { enabled: false })).status, 403);
   }
   assert.equal((await root('PATCH', '/ai/feature', { enabled: 'no' })).status, 400);
-  const board = (await root('POST', '/boards', { name: '일반 업무' })).data.id;
+  const board = (await root('POST', '/boards', { name: '일반 업무', isPublic: true })).data.id;
   const detail = (await root('GET', `/boards/${board}`)).data;
   const card = (await root('POST', `/boards/${board}/cards`, { title: '기능 확인', columnId: detail.columns[0].id })).data.id;
   const changed = await root('PATCH', '/ai/feature', { enabled: false });
@@ -130,7 +130,7 @@ test('the 슈퍼관리자 turns each part of the AI on or off, and only that par
   assert.deepEqual(Object.values(all), Object.values(all).map(() => true), 'all on until turned off');
   assert.equal((await member('PATCH', '/ai/features', { chat: false })).status, 403);
   assert.equal((await root('PATCH', '/ai/features', { dancing: false })).status, 400);
-  const board = (await root('POST', '/boards', { name: '일반 업무' })).data.id;
+  const board = (await root('POST', '/boards', { name: '일반 업무', isPublic: true })).data.id;
 
   const off = await root('PATCH', '/ai/features', { chat: false, process: false, labels: false, guides: false, agents: false, search: false, translation: false });
   assert.equal(off.status, 200);
@@ -191,7 +191,7 @@ test('someone turns the AI summaries off for themselves only: their summaries re
   await root('POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
   const invite = await root('POST', '/invites', { role: 'member' });
   await member('POST', '/invites/' + invite.data.token, { name: '팀원', email: 'member@example.com', password: 'password-2' });
-  const board = (await root('POST', '/boards', { name: '일반 업무' })).data.id;
+  const board = (await root('POST', '/boards', { name: '일반 업무', isPublic: true })).data.id;
   assert.equal((await member('PATCH', '/me/settings', { aiSummaries: 'no' })).status, 400);
   assert.equal((await member('PATCH', '/me/settings', { aiSummaries: false })).data.aiSummaries, false);
   const me = (await member('GET', '/me')).data;

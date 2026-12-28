@@ -6,7 +6,7 @@ const errs=[];A.on('pageerror',e=>errs.push('PAGE '+e));A.on('console',m=>m.type
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,600));await A.screenshot({path:`agfail-${++n}.png`})}};
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const admin=()=>A.getByRole('dialog',{name:'관리'});
 const openAgents=async()=>{await A.goto(base+'/b/'+bid);await A.locator('.topbar').getByRole('button',{name:/^관리/}).click();await admin().getByRole('tab',{name:'AI 에이전트'}).click()};
 await step('관리 → AI 에이전트에서 이름만으로 추가하면 미라 얼굴이 깜빡임',async()=>{await openAgents();const d=admin();assert.equal(await d.locator('.agent-list li').count(),0);

@@ -13,7 +13,7 @@ const api = async (method, path, data) => { const res = await A.request.fetch(ba
 const until = async (f, exp, n = 60) => { let v; for (let i = 0; i < n; i++) { v = await f(); if (JSON.stringify(v) === JSON.stringify(exp)) return; await A.waitForTimeout(100) } assert.deepEqual(v, exp) };
 await api('POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
 const me = (await api('GET', '/me')).user.id;
-const { id: boardId } = await api('POST', '/boards', { name: '팀 업무' });
+const { id: boardId } = await api('POST', '/boards', { name: '팀 업무', isPublic: true });
 const columnId = (await api('GET', `/boards/${boardId}`)).columns[0].id;
 const card = await api('POST', `/boards/${boardId}/cards`, { columnId, title: '붙여넣기', assigneeId: me });
 await api('PATCH', `/cards/${card.id}`, { description: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '위' }] }] } });

@@ -27,7 +27,7 @@ await m.post('/invites/' + token, { name: '박준호', email: 'b@example.com', p
 const mateId = (await m.get('/me')).user.id;
 // The first account is the 슈퍼관리자, who may do anything; these steps are about everyone else, so it steps down to 관리자.
 {const r=A.request,inv=await (await r.post(base+'/api/invites',{headers:H})).json(),x=await b.newContext();await x.request.post(base+'/api/invites/'+inv.token,{headers:H,data:{name:'운영 담당',email:'boss@example.com',password:'password-9'}});const boss=(await (await x.request.get(base+'/api/me')).json()).user.id;await x.close();await r.patch(base+'/api/users/'+boss,{headers:H,data:{role:'super'}});await r.patch(base+'/api/users/1',{headers:H,data:{role:'admin'}})}
-const { id: bid } = await a.post('/boards', { name: '웹사이트 개편' });
+const { id: bid } = await a.post('/boards', { name: '웹사이트 개편', isPublic:true});
 const { columns: [todo] } = await a.get('/boards/' + bid);
 const doc = (t) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: t }] }] });
 const card = await a.post(`/boards/${bid}/cards`, { columnId: todo.id, title: '보고서', description: doc('3분기 실적을 정리한다') });

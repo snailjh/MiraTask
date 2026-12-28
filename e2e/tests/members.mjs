@@ -10,7 +10,7 @@ const until=async(f,exp)=>{let v;for(let i=0;i<40;i++){v=await f();if(JSON.strin
 const req=async(P,m,u,d)=>(await P.request.fetch(base+'/api'+u,{method:m,headers:H,data:d})).json();
 await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
 const {token}=await req(A,'POST','/invites');await B.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
-const {id:bid}=await req(A,'POST','/boards',{name:'웹사이트 개편'});
+const {id:bid}=await req(A,'POST','/boards',{name:'웹사이트 개편', isPublic: true });
 await req(A,'PATCH',`/boards/${bid}/guide`,{text:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'배포는 화요일에만 합니다.'}]}]}});
 
 const menu=async P=>{await P.locator('.strip').getByRole('button',{name:'보드 메뉴'}).click();const items=await P.locator('.menu').last().locator('a, button').allInnerTexts();await P.keyboard.press('Escape');return items.map(t=>t.trim()).filter(Boolean)};
@@ -54,8 +54,8 @@ await step('오너: 비공개로 바꾸고, 사람을 오너로',async()=>{await
  assert.equal((await B.request.post(base+'/api/invites',{headers:H,data:{boardId:bid}})).status(),403,'일반멤버 오너는 초대하지 않음')});
 await step('보드 초대 링크: 그 보드만',async()=>{const {token}=await req(A,'POST','/invites',{boardId:bid});const C=await open();await C.goto(base+'/invite/'+token);await C.getByText('웹사이트 개편 보드에서 함께 일합니다.',{exact:false}).waitFor();await C.screenshot({path:'m4-join.png'});
  await C.getByLabel('이름').fill('외주 디자이너');await C.getByLabel('이메일').fill('c@example.com');await C.getByLabel('비밀번호').fill('password-3');await C.getByText('계정 만들기').click();await C.waitForURL(/\/b\/\d+/);
- await req(A,'POST','/boards',{name:'공개 보드'});const boards=(await req(C,'GET','/boards')).filter(x=>!x.isPersonal).map(x=>x.name);assert.deepEqual(boards,['웹사이트 개편'],'공개 보드도 보이지 않음')});
-await step('담당자 목록은 보드 멤버만',async()=>{const {columns}=await req(A,'GET',`/boards/${bid}`);const outsider=await req(A,'POST','/boards',{name:'다른 보드'});
+ await req(A,'POST','/boards',{name:'공개 보드', isPublic: true });const boards=(await req(C,'GET','/boards')).filter(x=>!x.isPersonal).map(x=>x.name);assert.deepEqual(boards,['웹사이트 개편'],'공개 보드도 보이지 않음')});
+await step('담당자 목록은 보드 멤버만',async()=>{const {columns}=await req(A,'GET',`/boards/${bid}`);const outsider=await req(A,'POST','/boards',{name:'다른 보드', isPublic: true });
  const card=await req(A,'POST',`/boards/${bid}/cards`,{columnId:columns[0].id,title:'로고 시안'});await A.goto(base+`/b/${bid}/${card.number}`);const sel=A.locator('.card-panel').getByLabel('담당자',{exact:true});await sel.waitFor();
  const names=(await sel.locator('option').allInnerTexts()).map(t=>t.trim());assert.deepEqual(names.toSorted(),['김서연 (나)','담당자 미지정','박준호','외주 디자이너'].toSorted());
  await req(A,'PUT',`/boards/${bid}/members/users/2`,{role:'member'});});
@@ -109,10 +109,10 @@ await step('팀원 표: 사람 옆에 그 사람의 그룹',async()=>{const g=aw
  const tags=name=>table.locator('tbody tr',{hasText:name}).locator('.group-tag').allInnerTexts();await until(()=>tags('박준호'),['퍼블리싱팀']);assert.deepEqual(await tags('김서연'),[]);
  await A.mouse.move(0,0);await A.waitForTimeout(150);await A.locator('dialog.team-dialog').screenshot({path:'m11-group-tags.png'});await A.keyboard.press('Escape')});
 await step('보던 보드가 지워지거나 권한이 빠지면 내 작업으로, 이유를 알림',async()=>{const me=(await req(B,'GET','/me')).user.id;const at=()=>B.locator('.picker-name').innerText();
- const {id:x}=await req(A,'POST','/boards',{name:'잠깐 보드'});await req(A,'PUT',`/boards/${x}/public`,{isPublic:false});await req(A,'PUT',`/boards/${x}/members/users/${me}`,{role:'member'});
+ const {id:x}=await req(A,'POST','/boards',{name:'잠깐 보드', isPublic: true });await req(A,'PUT',`/boards/${x}/public`,{isPublic:false});await req(A,'PUT',`/boards/${x}/members/users/${me}`,{role:'member'});
  await B.goto(base+`/b/${x}`);await until(at,'잠깐 보드');await req(A,'DELETE',`/boards/${x}/members/users/${me}`);
  await B.getByText('이 보드를 볼 권한이 없습니다. 필요하면 보드 오너에게 멤버로 넣어 달라고 하세요. 내 작업으로 돌아왔습니다.').waitFor();await until(at,'내 작업');
- const {id:y}=await req(A,'POST','/boards',{name:'지울 보드'});await B.goto(base+`/b/${y}`);await until(at,'지울 보드');await req(A,'DELETE',`/boards/${y}`);
+ const {id:y}=await req(A,'POST','/boards',{name:'지울 보드', isPublic: true });await B.goto(base+`/b/${y}`);await until(at,'지울 보드');await req(A,'DELETE',`/boards/${y}`);
  await B.getByText('보드가 삭제되었습니다. 내 작업으로 돌아왔습니다.').waitFor();await until(at,'내 작업');
  await B.goto(base+`/b/${y}`);await until(at,'내 작업');assert.equal(await B.getByText('보드를 열 수 없습니다').count(),0,'오류 화면 없이');await B.goto(base);await until(at,'내 작업')});
 console.log('errors',errs);await b.close();

@@ -83,7 +83,7 @@ test('personal calendar summary facts stay with their owner and exclude task eve
   await call('POST', '/setup', admin);
   const other = await joiner(client, call)(member);
   const board = (await call('GET', '/boards')).data.find((item: BoardItem) => item.isPersonal);
-  const shared = await call('POST', '/boards', { name: '공유 보드' });
+  const shared = await call('POST', '/boards', { name: '공유 보드', isPublic: true });
   assert.equal((await call('GET', '/boards/' + board.id + '/calendar-summary')).data.facts, '');
   const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const end = new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
@@ -127,7 +127,7 @@ test('answers go compressed to a browser that takes it, but not the stream of ev
   const { app, client } = setup();
   const call = client();
   await call('POST', '/setup', admin);
-  const board = (await call('POST', '/boards', { name: '큰 보드' })).data;
+  const board = (await call('POST', '/boards', { name: '큰 보드', isPublic: true })).data;
   const column = (await call('GET', '/boards/' + board.id)).data.columns[0].id;
   for (let i = 0; i < 30; i++) await call('POST', `/boards/${board.id}/cards`, { columnId: column, title: `카드 ${i} 결제 오류 랜딩 문구` });
   const login = await app.request('/api/login', {
@@ -317,8 +317,8 @@ test('a public board is worked on by the whole team, a private one by whom its o
   const other = await join({ name: '다른 팀원', email: 'o@example.com', password: 'password-4' }, undefined, boss.call);
 
   // 일반멤버 have their own board, and make no others.
-  assert.equal((await mate.call('POST', '/boards', { name: '내 것' })).status, 403);
-  const boardId = (await boss.call('POST', '/boards', { name: '제품' })).data.id as number;
+  assert.equal((await mate.call('POST', '/boards', { name: '내 것', isPublic: true })).status, 403);
+  const boardId = (await boss.call('POST', '/boards', { name: '제품', isPublic: true })).data.id as number;
   const detail = async (who = boss.call) => (await who('GET', `/boards/${boardId}`)).data as BoardDetail;
   const { columns } = await detail();
   assert.equal((await detail()).board.isPublic, true, 'public unless said');
@@ -369,7 +369,7 @@ test('a public board is worked on by the whole team, a private one by whom its o
   assert.equal((await mate.call('POST', '/invites', {})).status, 403, 'nor into the team');
   const guest = await join({ name: '외주', email: 'g@example.com', password: 'password-5' }, { boardId }, boss.call);
   assert.deepEqual(guest.shown, { kind: 'join', to: '제품', isBoard: true });
-  const sales = (await boss.call('POST', '/boards', { name: '영업' })).data.id as number;
+  const sales = (await boss.call('POST', '/boards', { name: '영업', isPublic: true })).data.id as number;
   assert.deepEqual(((await guest.call('GET', '/boards')).data as BoardItem[]).filter((b) => !b.isPersonal).map((b) => b.id), [boardId], 'not the other public boards');
   assert.equal((await guest.call('GET', '/me')).data.user.isGuest, true);
 
@@ -572,7 +572,7 @@ test('subadministrators cannot change sharing of another creator private board e
   assert.equal((await call('PUT', `${path}/members/users/${mate.id}`, { role: 'member' })).status, 200);
   const own = (await other.call('POST', '/boards', { name: '내 비공개', isPublic: false })).data.id;
   assert.equal((await other.call('PUT', `/boards/${own}/members/users/${mate.id}`, { role: 'owner' })).status, 200, 'own board remains editable');
-  const publicId = (await creator.call('POST', '/boards', { name: '공개' })).data.id;
+  const publicId = (await creator.call('POST', '/boards', { name: '공개', isPublic: true })).data.id;
   await creator.call('PUT', `/boards/${publicId}/members/users/${other.id}`, { role: 'owner' });
   assert.equal((await other.call('PUT', `/boards/${publicId}/members/users/${mate.id}`, { role: 'owner' })).status, 200, 'public board behavior is unchanged');
 });
@@ -612,7 +612,7 @@ test('who brings someone in looks after them, as in a family tree of 슈퍼관�
   const boardId = (await boss2.call('POST', '/boards', { name: '외주', isPublic: false })).data.id as number;
   const guest = await join({ name: '외주', email: 'g@example.com', password: 'password-6' }, { boardId }, boss2.call);
   assert.deepEqual([(await users()).get(guest.id)!.isGuest, (await users()).get(guest.id)!.invitedBy, (await users()).get(guest.id)!.role], [true, boss2.id, 'member']);
-  const team = (await boss2.call('POST', '/boards', { name: '팀' })).data.id as number;
+  const team = (await boss2.call('POST', '/boards', { name: '팀', isPublic: true })).data.id as number;
   assert.equal((await guest.call('GET', `/boards/${team}`)).status, 404);
   assert.equal((await boss2.call('PATCH', `/users/${guest.id}`, { isGuest: false })).status, 200);
   assert.equal((await guest.call('GET', `/boards/${team}`)).status, 200);
@@ -721,7 +721,7 @@ async function withBoard() {
   const { db, app, client, filesDir } = setup();
   const call = client();
   await call('POST', '/setup', admin);
-  const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
   const board = async () => (await call('GET', `/boards/${boardId}`)).data as BoardDetail;
   const [todo, doing] = (await board()).columns;
   const add = async (title: string, columnId = todo.id) =>
@@ -881,7 +881,7 @@ test('API tokens let other programs do the work of their owner, only read if so 
   const { client, app, db } = setup();
   const call = client();
   await call('POST', '/setup', admin);
-  const boardId = (await call('POST', '/boards', { name: '연동' })).data.id as number;
+  const boardId = (await call('POST', '/boards', { name: '연동', isPublic: true })).data.id as number;
   const columnId = (await call('GET', `/boards/${boardId}`)).data.columns[0].id as number;
 
   const made = await call('POST', '/me/tokens', { name: 'CI', canWrite: false, days: 30 });
@@ -933,7 +933,7 @@ test('webhooks tell an address of what changes on a board, signed, and are given
   await call('POST', '/setup', admin);
   const join = joiner(client, call);
   const mate = await join(member);
-  const boardId = (await call('POST', '/boards', { name: '연동' })).data.id as number;
+  const boardId = (await call('POST', '/boards', { name: '연동', isPublic: true })).data.id as number;
   const { columns } = (await call('GET', `/boards/${boardId}`)).data as BoardDetail;
   await call('PUT', `/boards/${boardId}/members/users/${mate.id}`, { role: 'owner' });
   const sent: { url: string; headers: Headers; body: any; raw: string }[] = [];
@@ -1333,7 +1333,7 @@ test('invite, password reset and deactivation', async () => {
   assert.equal((await client()('POST', `/invites/${reset}`, { password: 'again-again' })).status, 404);
 
   await boss('PATCH', `/users/${user.id}`, { role: 'admin' }); // who makes boards and brings people in
-  const own = (await other('POST', '/boards', { name: '외주' })).data.id;
+  const own = (await other('POST', '/boards', { name: '외주', isPublic: true })).data.id;
   const theirs = (await other('POST', '/invites', { boardId: own })).data.token;
   assert.equal((await client()('GET', `/invites/${theirs}`)).status, 200);
   await boss('PATCH', `/users/${user.id}`, { active: false });
@@ -1387,12 +1387,12 @@ test('who may bring people in: links to join are written down, listed and taken 
   const mate = client();
   await mate('POST', `/invites/${(await boss('POST', '/invites', { role: 'admin' })).data.token}`, member);
   const mateId = (await mate('GET', '/me')).data.user.id;
-  const board = (await mate('POST', '/boards', { name: '외주' })).data.id;
+  const board = (await mate('POST', '/boards', { name: '외주', isPublic: true })).data.id;
   const forBoard = (await mate('POST', '/invites', { boardId: board })).data.token;
   const guest = client();
   await guest('POST', `/invites/${forBoard}`, { name: '협력사', email: 'guest@example.com', password: 'password-3' });
   // Brought into one board: they make no boards, and bring in nobody.
-  assert.equal((await guest('POST', '/boards', { name: '내 보드' })).status, 403);
+  assert.equal((await guest('POST', '/boards', { name: '내 보드', isPublic: true })).status, 403);
   assert.equal((await guest('POST', '/invites', { boardId: board })).status, 403);
   assert.equal((await guest('GET', '/invites')).status, 403);
 
@@ -1606,7 +1606,7 @@ test('cards are numbered per board and keep their order when moved', async () =>
   await call('DELETE', `/cards/${c.id}`);
   assert.equal((await add('D')).number, 4, 'numbers are never reused');
 
-  const otherBoard = (await call('POST', '/boards', { name: '다른 보드' })).data.id;
+  const otherBoard = (await call('POST', '/boards', { name: '다른 보드', isPublic: true })).data.id;
   const otherColumn = ((await call('GET', `/boards/${otherBoard}`)).data as BoardDetail).columns[0];
   assert.equal((await call('POST', `/cards/${a.id}/move`, { columnId: otherColumn.id })).status, 400);
   assert.equal((await call('POST', `/boards/${boardId}/cards`, { columnId: otherColumn.id, title: 'X' })).status, 400);
@@ -1670,7 +1670,7 @@ test('card fields, labels, body and comments', async () => {
 
 test('search looks through titles, bodies and comments of every board', async () => {
   const { db, call, boardId, board, doing, add } = await withBoard();
-  const other = (await call('POST', '/boards', { name: '영업' })).data.id;
+  const other = (await call('POST', '/boards', { name: '영업', isPublic: true })).data.id;
   const column = ((await call('GET', `/boards/${other}`)).data as BoardDetail).columns[0].id;
   const description = toRichText('첫 줄\n결제 로그를 100% 확인한다', [{ text: 'API 점검', done: false }]);
   const a = await add('회의 준비');
@@ -1716,7 +1716,7 @@ test('my own board also has what I do on other boards, and moves it there', asyn
   const { db, call, boardId, board, todo, doing, add } = await withBoard();
   const done = (await board()).columns[2];
   const me = (await call('GET', '/me')).data.user.id;
-  const other = (await call('POST', '/boards', { name: '다른 보드' })).data.id;
+  const other = (await call('POST', '/boards', { name: '다른 보드', isPublic: true })).data.id;
   const [first] = ((await call('GET', `/boards/${other}`)).data as BoardDetail).columns;
   const label = (await call('POST', `/boards/${other}/labels`, { name: '급함', color: 'red' })).data.id;
   const a = await add('가');
@@ -1926,7 +1926,7 @@ test('the AI writes what the whole team reads in the language of the team, which
     const text = system.includes('## What this board does') ? '## Rules and decisions\n- Corners are 4px (#1)' : system.includes('## 이 보드가 하는 일') ? '## 정해진 규칙과 결정\n- 모서리는 4px (#1)' : '- 뽑은 내용';
     res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   }, [{ id: 'test-model', state: 'loaded' }]);
-  const boardId = (await call('POST', '/boards', { name: 'Product' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: 'Product', isPublic: true })).data.id;
   const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
   await call('POST', `/boards/${boardId}/cards`, { columnId, title: 'Button shape', description: toRichText('Corners are 4px', []) });
   const guide = async () => (await call('GET', `/boards/${boardId}/guide`)).data as Guide;
@@ -1968,7 +1968,7 @@ test('the AI writes a guide for a board from all of its cards, on record for adm
   }, [{ id: 'test-model', state: 'loaded' }]);
   // Of the guide, and not Mira answering in a comment.
   const asked = () => requests.filter((r) => r.messages && !r.messages[0].content.includes('당신의 이름은'));
-  const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
   const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
   const add = async (title: string, text: string) =>
     (await call('POST', `/boards/${boardId}/cards`, { columnId, title, description: toRichText(text, []) })).data.id as number;
@@ -2043,7 +2043,7 @@ test('search finds cards by meaning while the model is there', async () => {
     const data = (request.input as string[]).map((text, index) => ({ index, embedding: [...topics.map((t) => Number(t.test(text))), 0.2] }));
     res.end(JSON.stringify({ data: data.reverse() }));
   });
-  const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
   const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
   const add = async (title: string) => (await call('POST', `/boards/${boardId}/cards`, { columnId, title })).data.id as number;
   const similar = async (q: string, more = {}) => (await call('GET', `/search/similar?${new URLSearchParams({ q, ...more })}`)).data as SearchHit[];
@@ -2101,7 +2101,7 @@ test('subtasks are cards inside a card, one level deep', async () => {
   assert.deepEqual(await subtasks(a.id), ['a1', 'a2', 'B']);
   assert.equal(await setParent(one.id, null), 200);
   assert.deepEqual(await top(todo.id), ['A', 'a1']);
-  const other = (await call('POST', '/boards', { name: '다른 보드' })).data.id;
+  const other = (await call('POST', '/boards', { name: '다른 보드', isPublic: true })).data.id;
   const column = ((await call('GET', `/boards/${other}`)).data as BoardDetail).columns[0].id;
   const far = (await call('POST', `/boards/${other}/cards`, { columnId: column, title: 'far' })).data.id;
   assert.equal(await setParent(far, a.id), 400, 'both are on one board');
@@ -2397,7 +2397,7 @@ test('a body from before versions were kept is the first version', async () => {
     return (await res.json()) as any;
   };
   await call('POST', '/setup', admin);
-  const boardId = (await call('POST', '/boards', { name: 'B' })).id;
+  const boardId = (await call('POST', '/boards', { name: 'B', isPublic: true })).id;
   const columnId = (await call('GET', `/boards/${boardId}`)).columns[0].id;
   const { id } = await call('POST', `/boards/${boardId}/cards`, { columnId, title: 'A', description: toRichText('옛 글', []) });
   db.exec('DELETE FROM card_versions');
@@ -2545,6 +2545,17 @@ test('a process may make a private board, for who makes it and who does its step
   assert.equal(((await call('GET', `/boards/${boardId}`)).data as BoardDetail).board.isPublic, false);
   assert.equal((await mate.call('GET', `/boards/${boardId}`)).status, 200, 'who does a step');
   assert.equal((await other.call('GET', `/boards/${boardId}`)).status, 404, 'nobody else');
+  // Private is what a new board, a board of documents and a process are unless said otherwise.
+  const { id: again } = (await call('POST', '/processes', { name: '분기 점검' })).data;
+  await call('PATCH', `/processes/${again}`, { steps: [step(1, 1, [], { assigneeId: mate.id })] });
+  const { boardId: run } = (await call('POST', `/processes/${again}/run`, { name: '1분기', startDate: '2026-01-05' })).data;
+  const tasks = (await call('POST', '/boards', { name: '새 칸반' })).data.id as number;
+  const docs = (await call('POST', '/boards', { name: '새 문서', kind: 'docs' })).data.id as number;
+  for (const made of [run, tasks, docs]) {
+    assert.equal(((await call('GET', `/boards/${made}`)).data as BoardDetail).board.isPublic, false);
+    assert.equal((await other.call('GET', `/boards/${made}`)).status, 404);
+  }
+  assert.equal((await mate.call('GET', `/boards/${run}`)).status, 200, 'who does a step of the process');
 });
 
 test('new processes and templates use the same creation roles as new boards', async (t) => {
@@ -2553,7 +2564,7 @@ test('new processes and templates use the same creation roles as new boards', as
   const mate = client();
   await mate('POST', '/invites/' + invite.data.token, member);
   const id = (await mate('GET', '/me')).data.user.id;
-  assert.equal((await mate('POST', '/boards', { name: '차단' })).status, 403);
+  assert.equal((await mate('POST', '/boards', { name: '차단', isPublic: true })).status, 403);
   assert.equal((await mate('POST', '/processes', { name: '차단' })).status, 403);
   const process = await call('POST', '/processes', { name: '권한 검사' });
   assert.equal(process.status, 201);
@@ -2564,7 +2575,7 @@ test('new processes and templates use the same creation roles as new boards', as
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM process_runs').get()?.count, 0);
   await call('PATCH', '/users/' + id, { role: 'admin' });
-  assert.equal((await mate('POST', '/boards', { name: '허용' })).status, 201);
+  assert.equal((await mate('POST', '/boards', { name: '허용', isPublic: true })).status, 201);
   const mine = await mate('POST', '/processes', { name: '허용' });
   assert.equal(mine.status, 201);
   await mate('PATCH', '/processes/' + mine.data.id, { steps: [step(1, 1)], boardId, repeat: { every: 'day', on: 1 } });
@@ -2590,7 +2601,7 @@ test('a process becomes cards that wait for each other', async () => {
   const { id } = (await call('POST', '/processes', { name: '온보딩' })).data;
   const list = async () => ((await call('GET', '/processes')).data as Process[])[0];
   const save = (patch: object) => call('PATCH', `/processes/${id}`, patch);
-  const start = (name = '1회차') => call('POST', `/processes/${id}/run`, { name, startDate: '2026-01-02' });
+  const start = (name = '1회차') => call('POST', `/processes/${id}/run`, { name, startDate: '2026-01-02', isPublic: true });
   const news = async () => ((await mate('GET', '/notices')).data as Notice[]).filter((n) => !n.isRead).map((n) => [n.kind, n.cardTitle]);
 
   assert.equal((await start()).status, 400, 'no steps');
@@ -2679,7 +2690,7 @@ test('the process of a board can be changed while it is carried out', async () =
   const { id } = (await call('POST', '/processes', { name: '온보딩' })).data;
   const me = (await call('GET', '/me')).data.user.id;
   await call('PATCH', `/processes/${id}`, { steps: [step(1, 1, [], { assigneeId: me }), step(2, 2, [1], { assigneeId: mateId }), step(3, 1, [2], { assigneeId: me })] });
-  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: '1회차', startDate: '2026-01-05' })).data; // a Monday
+  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: '1회차', startDate: '2026-01-05', isPublic: true })).data; // a Monday
   const data = async () => (await call('GET', `/boards/${own}`)).data as BoardDetail;
   const cards = async () => (await data()).cards.filter((c) => c.process).sort((a, b) => a.process!.step - b.process!.step);
   const show = async () => {
@@ -2734,7 +2745,7 @@ test('a step that begins together with another one waits only for what that one 
   const template = [step(1, 1), step(2, 4, [1]), { ...step(3, 1, [2]), together: [2, 9] }, step(4, 1, [3])].map((s) => ({ ...s, assigneeId: me }));
   assert.equal((await call('PATCH', `/processes/${id}`, { steps: template })).status, 200);
   assert.deepEqual(((await call('GET', '/processes')).data as Process[])[0].steps[2].together, [2], 'only of those it comes after');
-  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'R', startDate: '2026-01-05' })).data; // a Monday
+  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'R', startDate: '2026-01-05', isPublic: true })).data; // a Monday
   const data = async () => (await call('GET', `/boards/${own}`)).data as BoardDetail;
   const cards = async () => (await data()).cards.sort((x, y) => x.process!.step - y.process!.step);
   const [a, b, c, d] = await cards();
@@ -2766,7 +2777,7 @@ test('when the due date of a step changes, the later steps follow', async () => 
   const me = (await call('GET', '/me')).data.user.id; // who runs the process has the steps
   // 1 and 2 at the same time, 3 after both, 4 after 3
   await call('PATCH', `/processes/${id}`, { steps: [step(1, 1), step(2, 3), step(3, 2, [1, 2]), step(4, 1, [3])].map((s) => ({ ...s, assigneeId: me })) });
-  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'R', startDate: '2026-01-05' })).data; // a Monday
+  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'R', startDate: '2026-01-05', isPublic: true })).data; // a Monday
   const data = async () => (await call('GET', `/boards/${own}`)).data as BoardDetail;
   const cards = async () => (await data()).cards.sort((x, y) => x.process!.step - y.process!.step);
   const show = async () => (await cards()).map((c) => `${c.dueFrom!.slice(8, 10)}-${c.dueDate?.slice(8)}`);
@@ -2795,7 +2806,7 @@ test('a step of a process can be given its own first and last day', async () => 
   const me = (await call('GET', '/me')).data.user.id; // who runs the process has the steps
   // 2 and 3 at the same time after 1, and 4 after both
   await call('PATCH', `/processes/${id}`, { steps: [step(1, 1), step(2, 4, [1]), step(3, 1, [1]), step(4, 1, [2, 3])].map((s) => ({ ...s, assigneeId: me })) });
-  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'R', startDate: '2026-01-05' })).data; // a Monday
+  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'R', startDate: '2026-01-05', isPublic: true })).data; // a Monday
   const data = async () => (await call('GET', `/boards/${own}`)).data as BoardDetail;
   const cards = async () => (await data()).cards.sort((x, y) => x.process!.step - y.process!.step);
   const show = async () => (await cards()).map((c) => `${c.dueFrom!.slice(8, 10)}-${c.dueDate!.slice(8)}${c.process!.slack ? `+${c.process!.slack}` : ''}`).join(' ');
@@ -2838,7 +2849,7 @@ test('a card moves to another board with all that belongs to it', async () => {
   const a = await add('가', doing.id);
   const sub = (await call('POST', `/boards/${boardId}/cards`, { columnId: doing.id, title: '하위', parentId: a.id })).data;
   const label = async (b: number, name: string) => (await call('POST', `/boards/${b}/labels`, { name, color: 'red' })).data.id;
-  const other = (await call('POST', '/boards', { name: '다른 보드' })).data.id;
+  const other = (await call('POST', '/boards', { name: '다른 보드', isPublic: true })).data.id;
   await call('PATCH', `/cards/${a.id}`, { labelIds: [await label(boardId, '급함'), await label(boardId, '새로')] });
   const urgent = await label(other, '급함');
   await call('POST', `/cards/${a.id}/comments`, { body: '댓글' });
@@ -2862,7 +2873,7 @@ test('a card moves to another board with all that belongs to it', async () => {
   assert.deepEqual((await board()).cards.map((x) => [x.title, x.parentId]), [['하위', null]], 'a card of its own');
   const { id } = (await call('POST', '/processes', { name: 'P' })).data;
   await call('PATCH', `/processes/${id}`, { steps: [step(1, 1)] });
-  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'P', startDate: '2026-01-05' })).data;
+  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'P', startDate: '2026-01-05', isPublic: true })).data;
   const [s1] = ((await call('GET', `/boards/${own}`)).data as BoardDetail).cards;
   assert.equal((await call('POST', `/cards/${s1.id}/board`, { boardId })).status, 400);
 });
@@ -2901,7 +2912,7 @@ test('the list of boards counts open cards and tells the boards of processes', a
   // Deleting the board of a process leaves its template, which can then be used again.
   const { id: pid } = (await call('POST', '/processes', { name: '온보딩' })).data;
   await call('PATCH', `/processes/${pid}`, { steps: [{ id: 1, title: '서류', note: '', assigneeId: null, days: 1, after: [] }] });
-  const start = () => call('POST', `/processes/${pid}/run`, { name: '온보딩', startDate: '2026-01-02' });
+  const start = () => call('POST', `/processes/${pid}/run`, { name: '온보딩', startDate: '2026-01-02', isPublic: true });
   const own = (await start()).data.boardId;
   const made = ((await call('GET', '/boards')).data as BoardItem[]).find((b) => b.id === own)!;
   assert.deepEqual([made.isProcess, made.cards, made.openCards], [true, 1, 1]);
@@ -3018,7 +3029,7 @@ test('a summary is written when someone asks, and by the batch for who looks at 
     res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   }, [{ id: 'test-model', state: 'loaded' }]);
   const asked = () => requests.filter((r) => r.messages?.[0]?.content.includes('칸반 보드를 보고'));
-  const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
   const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
   await call('POST', `/boards/${boardId}/cards`, { columnId, title: '버튼 모양', description: toRichText('모서리는 4px로 통일', []) });
   const summary = async (who = call) => (await who('GET', `/boards/${boardId}/summaries/board`)).data as StoredSummary;
@@ -3082,7 +3093,7 @@ test('the batch also puts the weekly report in two lines, for the board and for 
     res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   }, [{ id: 'test-model', state: 'loaded' }]);
   const asked = () => requests.filter((r) => r.messages?.[0]?.content.includes('주간 보고를 짧게'));
-  const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
   const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
   const card = (await call('POST', `/boards/${boardId}/cards`, { columnId, title: '버튼 모양' })).data;
   await call('PATCH', `/cards/${card.id}`, { dueDate: localDay() });
@@ -3177,7 +3188,7 @@ test('an AI called by name in a comment answers there, as a comment of its own',
   }, [{ id: 'test-model', state: 'loaded' }]);
   try {
     const mira = client(); // logged out: nobody logs in as it
-    const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+    const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
     const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
     const card = (await call('POST', `/boards/${boardId}/cards`, { columnId, title: '결제 오류', description: toRichText('간헐적으로 실패합니다.', []) })).data;
     const comments = async () => ((await call('GET', `/cards/${card.id}`)).data.comments as { userId: number; body: string }[]);
@@ -3383,7 +3394,7 @@ test('the admins point the AI at LM Studio on another computer, which is checked
 test('a question about a board tells when each thing was said and changed, for what came after an answer', async () => {
   const llm = await fakeLlm((_request, res) => res.end(chunk({ content: '있습니다' }) + chunk({}, 'stop') + 'data: [DONE]\n\n'), [{ id: 'here', type: 'llm', state: 'loaded' }]);
   try {
-    const { id: boardId } = (await llm.call('POST', '/boards', { name: '연구' })).data;
+    const { id: boardId } = (await llm.call('POST', '/boards', { name: '연구', isPublic: true })).data;
     const board = (await llm.call('GET', `/boards/${boardId}`)).data as BoardDetail;
     const card = (await llm.call('POST', `/boards/${boardId}/cards`, { columnId: board.columns[1].id, title: '과제 기획·검토' })).data;
     const before = new Date(Date.now() - 60 * 60_000).toISOString();
@@ -3497,7 +3508,7 @@ test('the own board tells of what its owner has left to others', async () => {
   const b = await unowned('나');
   assert.deepEqual((await given(call)).map((x) => [x.title, x.assigneeId]), [['나', null], ['가', null]], 'someone has to be found');
   // A page of a board of documents is nobody's work: it is not among what has to be given to someone.
-  const docs = (await call('POST', '/boards', { name: '기술 문서', kind: 'docs' })).data.id as number;
+  const docs = (await call('POST', '/boards', { name: '기술 문서', kind: 'docs', isPublic: true })).data.id as number;
   const docsColumn = (await call('GET', `/boards/${docs}`)).data.columns[0].id;
   await call('POST', `/boards/${docs}/cards`, { columnId: docsColumn, title: '설치 안내' });
   assert.deepEqual((await given(call)).map((x) => x.title), ['나', '가'], 'no page in it');
@@ -3624,7 +3635,7 @@ test('the first plan of a process stays once it is under way, and the day a card
   const me = (await call('GET', '/me')).data.user.id; // who runs the process has the steps
   const step = (id: number, days: number, after: number[]) => ({ id, title: `S${id}`, note: '', assigneeId: me, days, after });
   await call('PATCH', `/processes/${id}`, { steps: [step(1, 1, []), step(2, 2, [1])] });
-  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'P', startDate: '2026-01-05' })).data; // a Monday
+  const { boardId: own } = (await call('POST', `/processes/${id}/run`, { name: 'P', startDate: '2026-01-05', isPublic: true })).data; // a Monday
   const data = async () => (await call('GET', `/boards/${own}`)).data as BoardDetail;
   const cards = async () => (await data()).cards.sort((a, b) => a.number - b.number);
   const plans = async () => (await cards()).map((c) => [c.process!.planned.from, c.process!.planned.to].map((d) => d!.slice(8)).join('-'));
@@ -3713,7 +3724,7 @@ test('cards that nobody gives a label get one from the AI, which uses the ones t
     20,
   );
   try {
-    const boardId = (await llm.call('POST', '/boards', { name: 'B' })).data.id;
+    const boardId = (await llm.call('POST', '/boards', { name: 'B', isPublic: true })).data.id;
     const board = async () => (await llm.call('GET', `/boards/${boardId}`)).data as BoardDetail;
     const todo = (await board()).columns[0];
     const error = (await llm.call('POST', `/boards/${boardId}/labels`, { name: '오류', color: 'red' })).data.id;
@@ -3874,7 +3885,7 @@ test('admins write down days off of the company, which processes leave out like 
   // Friday the 2nd, then Monday the 5th is a day off.
   const { id } = (await call('POST', '/processes', { name: '연초' })).data;
   await call('PATCH', `/processes/${id}`, { steps: [step(1, 1), step(2, 1, [1])] });
-  const { boardId } = (await call('POST', `/processes/${id}/run`, { name: '1회차', startDate: '2026-01-02' })).data;
+  const { boardId } = (await call('POST', `/processes/${id}/run`, { name: '1회차', startDate: '2026-01-02', isPublic: true })).data;
   const dues = async () => ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).cards.map((c) => c.dueDate);
   assert.deepEqual(await dues(), ['2026-01-02', '2026-01-06']);
 
@@ -3985,9 +3996,9 @@ test('a card is worked on only by who it is given to', async () => {
   await call('PATCH', `/processes/${process}`, { steps: [step(1, 1)] });
   assert.equal((await mate('PATCH', `/processes/${process}`, { name: 'Q' })).status, 403);
   assert.equal((await mate('DELETE', `/processes/${process}`)).status, 403);
-  assert.equal((await mate('POST', `/processes/${process}/run`, { name: 'R', startDate: '2026-01-05' })).status, 403, 'an 일반멤버 makes no boards');
+  assert.equal((await mate('POST', `/processes/${process}/run`, { name: 'R', startDate: '2026-01-05', isPublic: true })).status, 403, 'an 일반멤버 makes no boards');
   await boss('PATCH', `/users/${mateId}`, { role: 'admin' });
-  const { boardId: run } = (await mate('POST', `/processes/${process}/run`, { name: 'R', startDate: '2026-01-05' })).data;
+  const { boardId: run } = (await mate('POST', `/processes/${process}/run`, { name: 'R', startDate: '2026-01-05', isPublic: true })).data;
   const [s1] = ((await mate('GET', `/boards/${run}`)).data as BoardDetail).cards;
   const change = (who: typeof call) => who('POST', `/boards/${run}/process`, { steps: [{ id: s1.id, days: 2 }], remove: [] });
   assert.equal((await change(call)).status, 403);
@@ -4027,7 +4038,7 @@ test('a team keeps one 주간업무 setting, and the ㆍ of cards come from the 
   const path = `/boards/${boardId}/work-report`;
   assert.deepEqual((await call('GET', path)).data, { sources: [], weeks: [1, 1], order: [], dates: {} });
 
-  const other = (await call('POST', '/boards', { name: '다른 보드' })).data.id;
+  const other = (await call('POST', '/boards', { name: '다른 보드', isPublic: true })).data.id;
   const secret = (await mate('POST', '/boards', { name: '동료만 보는 보드', isPublic: false })).data.id;
   const own = ((await call('GET', '/boards')).data as { id: number; isPersonal: boolean }[]).find((b) => b.isPersonal)!.id;
   const settings = (sources: number[]) => ({ sources: sources.map((id) => ({ boardId: id, onlyOurs: true })), weeks: [1, 2], order: ['c1', 'b2'], dates: { [`c1@2026-12-14`]: '계속', [`c1i0@2026-12-14`]: '12/16' } });
@@ -4140,7 +4151,7 @@ test('a process can run by itself on a day of every month, for who made it, into
   assert.equal(app.repeats.runDue(day), 0);
   // Made by hand on its day: that time is done.
   db.prepare('UPDATE processes SET next_run = ? WHERE id = ?').run(day, id);
-  const byHand = (await call('POST', `/processes/${id}/run`, { name: '손으로', startDate: day })).data;
+  const byHand = (await call('POST', `/processes/${id}/run`, { name: '손으로', startDate: day, isPublic: true })).data;
   assert.ok(byHand.boardId);
   assert.ok((await template()).nextRun! > day);
   assert.equal(app.repeats.runDue(day), 0, 'not twice that day');
@@ -4176,7 +4187,7 @@ test('a process can run by itself on a day of every month, for who made it, into
 
   // Into a board there is: a card for the whole, with a subtask for each step, dated as planned.
   await save({ steps: [step(1, 1, [], { title: '신청서 받기', assigneeId: mateId }), step(2, 2, [1], { title: '승인', note: '팀장 확인' })] });
-  const team = (await call('POST', '/boards', { name: '인사팀' })).data.id;
+  const team = (await call('POST', '/boards', { name: '인사팀', isPublic: true })).data.id;
   assert.equal((await mate('PATCH', `/processes/${id}`, { boardId: team })).status, 403);
   const mine = ((await mate('GET', '/boards')).data as { id: number; isPersonal: boolean }[]).find((b) => b.isPersonal)!.id;
   assert.equal((await save({ boardId: mine })).status, 404, 'not the own board of someone else');
@@ -4193,7 +4204,7 @@ test('a process can run by itself on a day of every month, for who made it, into
   runs = (await template()).runs;
   assert.deepEqual([runs[0].boardId, runs[0].cardNumber, runs[0].cards, runs[0].done], [team, whole.number, 2, 0]);
   // Made by hand, it can go elsewhere than the template says.
-  const made = (await call('POST', `/processes/${id}/run`, { name: '임시', startDate: '2027-03-08', boardId: null })).data;
+  const made = (await call('POST', `/processes/${id}/run`, { name: '임시', startDate: '2027-03-08', boardId: null, isPublic: true })).data;
   assert.equal(made.cardNumber, undefined);
   assert.notEqual(made.boardId, team);
 
@@ -4232,7 +4243,7 @@ test('a board closed once its work is over is read and searched, changed by nobo
   // Its owners close it; nobody else does. Not one's own board, nor a board of documents.
   assert.equal((await mate.call('POST', `/boards/${boardId}/close`, {})).status, 403);
   assert.equal((await call('POST', `/boards/${await ownOf(call)}/close`, {})).status, 400);
-  const docs = (await call('POST', '/boards', { name: '위키', kind: 'docs' })).data.id as number;
+  const docs = (await call('POST', '/boards', { name: '위키', kind: 'docs', isPublic: true })).data.id as number;
   assert.equal((await call('POST', `/boards/${docs}/close`, {})).status, 400);
   assert.deepEqual((await call('POST', `/boards/${boardId}/close`, {})).data, { moved: 0 });
   assert.equal((await call('POST', `/boards/${boardId}/close`, {})).status, 409);
@@ -4250,7 +4261,7 @@ test('a board closed once its work is over is read and searched, changed by nobo
   assert.equal((await call('POST', `/boards/${boardId}/cards`, { columnId: todo, title: '새 일' })).status, 403);
   assert.equal((await mate.call('POST', `/cards/${given}/comments`, { body: '아직 남았어요' })).status, 403);
   assert.equal((await call('POST', `/boards/${boardId}/labels`, { name: '급함', color: 'red' })).status, 403);
-  const elsewhere = (await call('POST', '/boards', { name: '다음 분기' })).data.id as number;
+  const elsewhere = (await call('POST', '/boards', { name: '다음 분기', isPublic: true })).data.id as number;
   const there = (await call('POST', `/boards/${elsewhere}/cards`, { columnId: (await call('GET', `/boards/${elsewhere}`)).data.columns[0].id, title: '옮길 일' })).data.id as number;
   assert.equal((await call('POST', `/cards/${there}/board`, { boardId })).status, 403, 'nothing goes into it');
   // Still found, and still told of on its own.
@@ -4269,7 +4280,7 @@ test('a board closed once its work is over is read and searched, changed by nobo
   assert.deepEqual(((await call('GET', `/boards/${elsewhere}`)).data as BoardDetail).cards.map((c) => c.id).toSorted(), [given, loose, there].toSorted());
   assert.deepEqual(await mine(), ['남은 일'], 'it goes on, so it is in 내 작업 again');
   // A board closed takes nothing in when it is closed, and a board of documents takes no cards that were work.
-  const other = (await call('POST', '/boards', { name: '또 다른 일' })).data.id as number;
+  const other = (await call('POST', '/boards', { name: '또 다른 일', isPublic: true })).data.id as number;
   assert.equal((await call('POST', `/boards/${other}/close`, { moveTo: boardId })).status, 403);
   assert.equal((await call('POST', `/boards/${other}/close`, { moveTo: docs })).status, 404);
 });
@@ -4296,7 +4307,7 @@ test('the record of a board for its result page: every card linked, who did what
   assert.match(facts, /본문: 세션 저장소를 바꿨다/);
   assert.match(facts, /토큰 만료는 30분으로 정했습니다/);
   // Not of a board of documents, nor of one the user does not see.
-  const docs = (await call('POST', '/boards', { name: '위키', kind: 'docs' })).data.id as number;
+  const docs = (await call('POST', '/boards', { name: '위키', kind: 'docs', isPublic: true })).data.id as number;
   assert.equal((await call('GET', `/boards/${docs}/result-facts`)).status, 400);
   const hidden = (await call('POST', '/boards', { name: '비밀', isPublic: false })).data.id as number;
   assert.equal((await mate.call('GET', `/boards/${hidden}/result-facts`)).status, 404);
@@ -4336,7 +4347,7 @@ test('who only looks at a board starts no process into it', async () => {
   await call('PUT', `/boards/${boardId}/members/users/${boss.id}`, { role: 'viewer' });
   assert.equal((await boss.call('GET', `/boards/${boardId}`)).status, 200, 'they see it');
   const processId = (await boss.call('POST', '/processes', { name: '월간 점검' })).data.id as number;
-  assert.equal((await boss.call('POST', `/processes/${processId}/run`, { name: '12월 점검', startDate: '2026-12-01', boardId })).status, 403);
+  assert.equal((await boss.call('POST', `/processes/${processId}/run`, { name: '12월 점검', startDate: '2026-12-01', boardId, isPublic: true })).status, 403);
   assert.equal((await boss.call('PATCH', `/processes/${processId}`, { boardId })).status, 403);
   assert.equal(((await call('GET', `/boards/${boardId}`)).data as BoardDetail).cards.length, 0);
   // Put in as a member, they may.
@@ -4619,7 +4630,7 @@ test('the 슈퍼관리자 chooses the embedding model among those on the server,
     assert.match(refused.data.error, /임베딩을 만들 수 없습니다/);
     assert.equal((await call('GET', '/ai/models')).data.embedModel, 'text-embedding-bge-m3');
 
-    const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+    const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
     const columnId = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns[0].id;
     await call('POST', `/boards/${boardId}/cards`, { columnId, title: '결제 실패' });
     await new Promise((done) => setTimeout(done, 1800));
@@ -4701,7 +4712,7 @@ test('a board that does not open says whether it was deleted or the user is no l
   const join = joiner(client, call);
   const mate = await join(member);
   const mateId = (await mate.call('GET', '/me')).data.user.id as number;
-  const shut = (await call('POST', '/boards', { name: '비밀' })).data.id;
+  const shut = (await call('POST', '/boards', { name: '비밀', isPublic: true })).data.id;
   await call('PUT', `/boards/${shut}/public`, { isPublic: false });
   const refused = await mate.call('GET', `/boards/${shut}`);
   assert.equal(refused.status, 404);
@@ -4830,7 +4841,7 @@ test('links on the top bar: a 슈퍼관리자 keeps them for the team, a 서브�
   const lead = await join({ name: '팀장', email: 'lead@example.com', password: 'password-3' }, { role: 'admin' });
   const other = await join({ name: '다른 팀장', email: 'other@example.com', password: 'password-4' }, { role: 'admin' });
   const mate = await join(member, undefined, lead.call);
-  const outsider = await join({ name: '외주', email: 'out@example.com', password: 'password-5' }, { boardId: (await lead.call('POST', '/boards', { name: '외주 보드' })).data.id }, lead.call);
+  const outsider = await join({ name: '외주', email: 'out@example.com', password: 'password-5' }, { boardId: (await lead.call('POST', '/boards', { name: '외주 보드', isPublic: true })).data.id }, lead.call);
   const names = async (who: typeof call) => ((await who('GET', '/links')).data as SystemLink[]).map((l) => `${l.isTeamWide ? '팀' : l.ownerName}:${l.name}${l.canEdit ? '*' : ''}`);
 
   assert.equal((await call('POST', '/links', { name: '그룹웨어', url: 'https://gw.example.com' })).status, 200);
@@ -4866,7 +4877,7 @@ test('a label in flight is discarded and recomputed when the title changes', { t
     res.end(chunk({ content: '수리' }, 'stop'));
   }, [{ id: 'small', type: 'llm', state: 'loaded' }], 20);
   try {
-    const id = (await llm.call('POST', '/boards', { name: 'B' })).data.id;
+    const id = (await llm.call('POST', '/boards', { name: 'B', isPublic: true })).data.id;
     const board = async () => (await llm.call('GET', '/boards/' + id)).data as BoardDetail;
     const card = (await llm.call('POST', '/boards/' + id + '/cards', { columnId: (await board()).columns[0].id, title: '예산 정리' })).data;
     const response = await pending;
@@ -4883,7 +4894,7 @@ test('someone puts boards among their favorites, which are theirs alone, and tak
   const { client, call, boardId } = await withBoard();
   const jun = client();
   await jun('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
-  const other = (await call('POST', '/boards', { name: '문서', kind: 'docs' })).data.id as number;
+  const other = (await call('POST', '/boards', { name: '문서', kind: 'docs', isPublic: true })).data.id as number;
   const hidden = (await call('POST', '/boards', { name: '비밀', isPublic: false })).data.id as number;
   const starred = async (who: typeof call) => ((await who('GET', '/boards')).data as BoardItem[]).filter((b) => b.starredAt).map((b) => b.id);
   assert.deepEqual(await starred(call), []);
@@ -4907,7 +4918,7 @@ test('someone puts pages of a board of documents among their favorites, theirs a
   const { client, call, boardId } = await withBoard();
   const jun = client();
   await jun('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
-  const docs = (await call('POST', '/boards', { name: '기술 문서', kind: 'docs' })).data.id as number;
+  const docs = (await call('POST', '/boards', { name: '기술 문서', kind: 'docs', isPublic: true })).data.id as number;
   const columnId = (await call('GET', `/boards/${docs}`)).data.columns[0].id;
   const page = async (title: string) => (await call('POST', `/boards/${docs}/cards`, { columnId, title })).data.id as number;
   const [setup, backup] = [await page('설치 안내'), await page('백업')];
@@ -5048,7 +5059,7 @@ test('알림 메일: on a weekday morning, to who chose it, the notices not read
   const me = (await call('GET', '/me')).data;
   assert.equal(me.canMailNotices, true);
   assert.equal((await client()('GET', '/me')).data.canMailNotices, undefined, 'not before logging in');
-  const boardId = (await call('POST', '/boards', { name: '제품' })).data.id;
+  const boardId = (await call('POST', '/boards', { name: '제품', isPublic: true })).data.id;
   const [todo] = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).columns;
   const card = (await call('POST', `/boards/${boardId}/cards`, { columnId: todo.id, title: '견적서' })).data;
   const tell = (at: Date, kind = 'comment') =>

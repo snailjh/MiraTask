@@ -6,6 +6,7 @@ import { compress } from 'hono/compress';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { Backups } from './backup.ts';
+import { type Updater, updateRoutes } from './update.ts';
 import { type Env, fail, INSIDE, wordingOf } from './core.ts';
 import { makeCtx } from './ctx.ts';
 import type { Db } from './db.ts';
@@ -63,7 +64,7 @@ const PAGE_POLICY = [
 ].join('; ');
 
 /** `filesDir` is where attached files are kept. `mail`: what sends the codes that show an address is someone's. */
-export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?: Backups, mail: Mailer | null = mailFromEnv(), oidc: Oidc | null = oidcFromEnv(), onMoveIn?: OnMoveIn, makeMailer?: MakeMailer) {
+export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?: Backups, mail: Mailer | null = mailFromEnv(), oidc: Oidc | null = oidcFromEnv(), onMoveIn?: OnMoveIn, makeMailer?: MakeMailer, updater?: Updater) {
   const app = new Hono<Env>();
   let aiController = new AbortController();
   const offAtStart = (() => {
@@ -254,6 +255,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   directChatRoutes(app, x);
   const syncCalendars = calendarSyncRoutes(app, x, dirname(filesDir));
   summaryRoutes(app, x, summaries);
+  updateRoutes(app, x, updater);
 
   app.all('/api/*', () => {
     throw fail(404, '없는 주소입니다.');

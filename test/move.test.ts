@@ -50,7 +50,7 @@ test('a whole server moves to a new one in one locked file, history, files and l
   const old = server();
   const boss = old.client();
   await boss('POST', '/setup', admin);
-  const boardId = (await boss('POST', '/boards', { name: '이사할 보드' })).data.id;
+  const boardId = (await boss('POST', '/boards', { name: '이사할 보드', isPublic: true })).data.id;
   const [todo] = (await boss('GET', `/boards/${boardId}`)).data.columns;
   const card = (await boss('POST', `/boards/${boardId}/cards`, { columnId: todo.id, title: '옮겨질 카드' })).data;
   await boss('PATCH', `/cards/${card.id}`, { title: '옮겨질 카드 (고침)' });

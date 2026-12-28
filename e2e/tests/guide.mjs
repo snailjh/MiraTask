@@ -9,7 +9,7 @@ const until=async(f,exp,n=60)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.s
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
 const {token}=await post('/invites');const c2=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[todo,doing]}=await (await A.request.get(base+'/api/boards/'+bid)).json();
 const doc=t=>({type:'doc',content:t.split('\n').map(x=>({type:'paragraph',content:[{type:'text',text:x}]}))});
 const add=async(title,t,p={},k=todo)=>{const r=await post(`/boards/${bid}/cards`,{columnId:k.id,title,description:doc(t)});if(Object.keys(p).length)await A.request.patch(base+'/api/cards/'+r.id,{headers:H,data:p});return r};
 const pay=await add('[버그] 사파리 결제 후 빈 화면','재현: 아이폰 사파리에서 카드 결제 후 돌아오면 빈 화면\n기기: iPhone 15, iOS 17\n기대: 주문 완료 화면',{assigneeId:2,priority:'high'},doing);

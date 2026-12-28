@@ -8,7 +8,7 @@ const A = await (await b.newContext({ viewport: { width: 1400, height: 880 } }))
 const errs = []; A.on('pageerror', (e) => errs.push(e.stack));
 const api = async (method, path, data) => { const res = await A.request.fetch(base + '/api' + path, { method, data, headers: H }); assert.ok(res.ok()); return res.json(); };
 await api('POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
-const { id: boardId } = await api('POST', '/boards', { name: '기술 문서', kind: 'docs' });
+const { id: boardId } = await api('POST', '/boards', { name: '기술 문서', kind: 'docs', isPublic: true });
 const columnId = (await api('GET', `/boards/${boardId}`)).columns[0].id;
 const page = await api('POST', `/boards/${boardId}/cards`, { columnId, title: '붙여넣기' });
 await api('PATCH', `/cards/${page.id}`, { description: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '위' }] }] } });

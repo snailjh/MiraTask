@@ -38,6 +38,9 @@ await step('보드 선택 → 새 문서 보드: 이름을 넣으면 문서 보�
   await A.getByLabel('문서 보드 이름').press('Enter');
   await A.locator('.docs-home').getByRole('heading', { name: '개발 위키' }).waitFor();
   boardId = Number(A.url().match(/\/b\/(\d+)/)[1]);
+  // A new board is private: the team works on this one.
+  assert.equal((await api(A, 'GET', `/boards/${boardId}`)).board.isPublic, false);
+  await api(A, 'PUT', `/boards/${boardId}/public`, { isPublic: true });
   // The tree starts at its narrowest, which is that of a new board of work, of three columns. Boards of work keep theirs apart.
   const width = () => A.locator('.docs-tree').evaluate((x) => Math.round(x.getBoundingClientRect().width));
   assert.equal(await width(), 586);

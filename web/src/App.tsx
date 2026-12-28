@@ -3,7 +3,7 @@ import { TranslationActivity } from './ContentTranslation.tsx';
 import { Bell, CalendarDays, CircleQuestionMark, LogOut, Search, Settings, UserRound, Users } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { isAdmin as isAdminRole, isSuper as isSuperRole, type User } from '../../shared/types.ts';
-import { isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial } from './api.ts';
+import { isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial, useUpdate } from './api.ts';
 import { AuthScreen, InviteScreen } from './Auth.tsx';
 import { AnnouncementBar } from './Announcement.tsx';
 import { backupTrouble } from './backupTrouble.ts';
@@ -21,7 +21,7 @@ import { cardPath, linkTo, navigate, useRoute } from './router.ts';
 import { SearchDialog } from './SearchDialog.tsx';
 import { adopt } from './settings.ts';
 import './theme.ts';
-import { Avatar, Menu } from './ui.tsx';
+import { Avatar, Menu, toast } from './ui.tsx';
 import { Guard } from './Guard.tsx';
 import { prepareDiagrams } from './livenote/diagram.ts';
 
@@ -133,6 +133,15 @@ function Shell({ user }: { user: User }) {
   const backups = useBackups(isSuper).data;
   const hasTrouble = needsOtp || backups?.some((p) => (p.error || p.last) && backupTrouble(p)) || (storage && isLowOnSpace(storage));
   const trouble = needsOtp ? tr("관리: 2단계 인증을 켜야 합니다") : tr("관리: 확인할 것이 있습니다");
+  // A new release, which the 슈퍼관리자 is told of once in this browser, and which the gear shows until it is put in place.
+  const update = useUpdate(isSuper).data;
+  const news = update?.isNewer && update.latest ? update.latest.version : null;
+  useEffect(() => {
+    if (!news || localStorage.getItem('mira-update-told') === news) return;
+    localStorage.setItem('mira-update-told', news);
+    toast(tr("Mira Task {0}이(가) 나왔습니다. 관리 › 업데이트에서 업데이트합니다.", { 0: news }));
+  }, [news]);
+  const adminTip = hasTrouble ? trouble : news ? tr("관리: 새 버전 {0}이(가) 나왔습니다", { 0: news }) : tr("관리");
   const [accountTab, setAccountTab] = useState<'security' | undefined>();
 
   const logout = async () => {
@@ -178,9 +187,9 @@ function Shell({ user }: { user: User }) {
             <Users size={18} />
           </button>
           {isAdminRole(user) && (
-            <button className="bell" data-trouble={hasTrouble || undefined} aria-label={hasTrouble ? trouble : tr("관리")} data-tip={hasTrouble ? trouble : tr("관리")} onClick={() => setAdminOpen(true)}>
+            <button className="bell" data-trouble={hasTrouble || undefined} aria-label={adminTip} data-tip={adminTip} onClick={() => setAdminOpen(true)}>
               <Settings size={18} />
-              {hasTrouble && <b className="count is-new">!</b>}
+              {hasTrouble ? <b className="count is-new">!</b> : news && <b className="count is-news" aria-hidden="true">↑</b>}
             </button>
           )}
           <hr />

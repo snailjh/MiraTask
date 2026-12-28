@@ -654,7 +654,31 @@ export type AuditAction =
   | 'jira-import' // detail: the project, and how many issues
   | 'group-add' // detail: its name
   | 'group-rename' // detail: its name before, and now
-  | 'group-delete'; // detail: its name
+  | 'group-delete' // detail: its name
+  | 'update'; // put a new release in place: detail is the version before and after
+
+/** What putting a new release in place is doing. */
+export type UpdateStep = 'backup' | 'download' | 'build' | 'restart';
+
+/** The newest release of Mira Task on GitHub, for the 슈퍼관리자, and how this server takes it. */
+export interface UpdateStatus {
+  /** The version running. */
+  current: string;
+  /** Off where UPDATE_CHECK=off. */
+  checks: boolean;
+  latest: { version: string; url: string; notes: string; publishedAt: string | null } | null;
+  /** That `latest` is after `current`. */
+  isNewer: boolean;
+  checkedAt: string | null;
+  /** That GitHub could not be asked the last time. */
+  failed: boolean;
+  /** By the button; by install-docker.sh again; or by hand, as `reason` says why. */
+  how: 'button' | 'docker' | 'manual';
+  /** Not a git clone, cloned from another repository, files changed in the folder, or not run as a service. */
+  reason: 'git' | 'remote' | 'changed' | 'service' | null;
+  /** Under way, or stopped by `error`, which is what the program said. */
+  applying: { version: string; step: UpdateStep; startedAt: string; error: string | null } | null;
+}
 
 /** That this server was moved in from another, for the 슈퍼관리자 to look over what a new server sets by itself. */
 export interface MoveNotice {

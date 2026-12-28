@@ -70,7 +70,7 @@ export function boardRoutes(app: App, x: Ctx) {
   app.post('/api/boards', async (c) => {
     if (!isAdmin(c.get('user'))) throw fail(403, NO_BOARDS);
     const { name, isPublic, kind } = await body(c, z.object({ name: text(60), isPublic: z.boolean().optional(), bodyEditor: z.literal('rich-text').optional(), kind: z.enum(BOARD_KINDS).optional() }));
-    const id = tx(db, () => addBoard(name, c.get('user').id, false, isPublic ?? true, kind));
+    const id = tx(db, () => addBoard(name, c.get('user').id, false, isPublic ?? false, kind));
     emit({ type: 'boards' });
     return c.json({ id }, 201);
   });

@@ -11,7 +11,7 @@ let failed = 0;
 const step = async (t, f) => { try { await f(); console.log('ok  ', t) } catch (e) { failed++; console.log('FAIL', t, '\n   ', String(e.message).replace(/\s*\n\s*/g, ' | ')); await p.screenshot({ path: `restore-fail-${failed}.png` }) } };
 const req = async (method, path, data) => { const res = await ctx.request.fetch(base + '/api' + path, { method, data, headers: H }); assert.ok(res.ok(), `${method} ${path}: ${res.status()}`); return res.json().catch(() => null); };
 await req('POST', '/setup', { name: '슈퍼관리자', email: 'root@example.com', password: 'password-1' });
-const id = (await req('POST', '/boards', { name: '되살릴 보드' })).id;
+const id = (await req('POST', '/boards', { name: '되살릴 보드', isPublic: true })).id;
 const [todo] = (await req('GET', `/boards/${id}`)).columns;
 const parent = await req('POST', `/boards/${id}/cards`, { title: '부모 카드', columnId: todo.id });
 await req('POST', `/boards/${id}/cards`, { title: '자식 카드', columnId: todo.id, parentId: parent.id });

@@ -8,7 +8,7 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp)=>{let v;for(let i=0;i<40;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
 const H={'x-mira':'1'};const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing]=bd.columns;
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing]=bd.columns;
 for(const t of ['가','나','다','라'])await post(`/boards/${bid}/cards`,{columnId:todo.id,title:t});
 const parent=await post(`/boards/${bid}/cards`,{columnId:doing.id,title:'부모'});
 await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'하위',parentId:parent.id});

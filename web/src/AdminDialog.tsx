@@ -1,5 +1,5 @@
 import { getLanguage, t as tr, messages } from './i18n.ts';
-import { BookText, Bot, CalendarDays, CalendarOff, CalendarSync, DatabaseBackup, Import, Megaphone, Settings, ShieldCheck, Sparkles, ToggleRight, X, type LucideIcon } from 'lucide-react';
+import { BookText, Bot, CalendarDays, CircleArrowUp, CalendarOff, CalendarSync, DatabaseBackup, Import, Megaphone, Settings, ShieldCheck, Sparkles, ToggleRight, X, type LucideIcon } from 'lucide-react';
 import { syncMinutes, type CalendarSyncSettings } from '../../shared/calendar.ts';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { backupTrouble } from './backupTrouble.ts';
@@ -10,7 +10,8 @@ import { JiraImport } from './JiraImport.tsx';
 import { ConfluenceImport } from './ConfluenceImport.tsx';
 import { MovedIn, MoveOut } from './Move.tsx';
 import { AnnouncementEditor } from './Announcement.tsx';
-import { api, isLowOnSpace, queryClient, useAction, useAiEnabled, useAiServer, useAudit, useTeamAi, useBackups, useBatch, useFeatures, useHolidays, useInvites, useMe, useModels, useStorage, useUsers } from './api.ts';
+import { UpdatePanel } from './Update.tsx';
+import { api, isLowOnSpace, queryClient, useAction, useAiEnabled, useAiServer, useAudit, useTeamAi, useBackups, useBatch, useFeatures, useHolidays, useInvites, useMe, useModels, useStorage, useUpdate, useUsers } from './api.ts';
 import { useQuery } from '@tanstack/react-query';
 import { DateField } from './Calendar.tsx';
 import { Progress } from './StepParts.tsx';
@@ -97,23 +98,23 @@ const STATUS: Record<BatchRun['status'], [string, string]> = messages({
 
 /** For admins: the backups, the days off of the company, which model the AI is, how often it writes the board guides, and what came of it. */
 /** The parts of the admin dialog, each on a tab of its own, in the order of the list down its left. */
-const TABS = messages([['notice', '공지'], ['features', '기능'], ['holidays', '회사 휴일'], ['calendar', '캘린더 동기화'], ['ai', 'AI 설정'], ['agents', 'AI 에이전트'], ['guides', '보드 지침서'], ['backup', '백업과 이사'], ['import', '가져오기'], ['security', '보안과 기록']] as const);
+const TABS = messages([['notice', '공지'], ['features', '기능'], ['update', '업데이트'], ['holidays', '회사 휴일'], ['calendar', '캘린더 동기화'], ['ai', 'AI 설정'], ['agents', 'AI 에이전트'], ['guides', '보드 지침서'], ['backup', '백업과 이사'], ['import', '가져오기'], ['security', '보안과 기록']] as const);
 type Tab = (typeof TABS)[number][0];
 /** The tabs under one heading, which goes away when none of them is there for whoever looks. */
 const GROUP_NAMES = messages({ general: '일반', schedule: '일정', ai: 'AI', data: '데이터', security: '보안' });
 const GROUPS: readonly { name: keyof typeof GROUP_NAMES; tabs: readonly Tab[] }[] = [
-  { name: 'general', tabs: ['notice', 'features'] },
+  { name: 'general', tabs: ['notice', 'features', 'update'] },
   { name: 'schedule', tabs: ['holidays', 'calendar'] },
   { name: 'ai', tabs: ['ai', 'agents', 'guides'] },
   { name: 'data', tabs: ['backup', 'import'] },
   { name: 'security', tabs: ['security'] },
 ];
 const TAB_ICONS: Record<Tab, LucideIcon> = {
-  notice: Megaphone, features: ToggleRight, holidays: CalendarOff, calendar: CalendarSync, ai: Sparkles,
+  notice: Megaphone, features: ToggleRight, update: CircleArrowUp, holidays: CalendarOff, calendar: CalendarSync, ai: Sparkles,
   agents: Bot, guides: BookText, backup: DatabaseBackup, import: Import, security: ShieldCheck,
 };
 /** The settings of the system, which only 슈퍼관리자s change. */
-const SUPER_TABS: readonly Tab[] = ['backup', 'notice', 'features', 'ai', 'agents', 'calendar'];
+const SUPER_TABS: readonly Tab[] = ['backup', 'notice', 'features', 'update', 'ai', 'agents', 'calendar'];
 
 function CalendarSettings() {
   const key = ['calendar-sync-settings'];
@@ -149,9 +150,13 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
   const tabsHere = TABS.filter(([id]) => (isSuper || !SUPER_TABS.includes(id)) && (id !== 'agents' || agentsOn) && (id !== 'guides' || guidesOn));
   const storage = useStorage(!needsOtp && isSuper).data;
   const hasTrouble = useBackups(!needsOtp && isSuper).data?.some((p) => (p.error || p.last) && backupTrouble(p)) || (storage && isLowOnSpace(storage));
+  const hasUpdate = !!useUpdate(!needsOtp && isSuper).data?.isNewer;
   const [selectedTab, setTab] = useState<Tab | null>(null);
   // Until one is picked, it opens where something needs a look, as the ! on the top bar said.
-  const tab = tabsHere.find(([id]) => id === selectedTab)?.[0] ?? (hasTrouble && tabsHere.some(([id]) => id === 'backup') ? 'backup' : tabsHere[0][0]);
+  const opensOn = hasTrouble && tabsHere.some(([id]) => id === 'backup') ? 'backup' : hasUpdate && tabsHere.some(([id]) => id === 'update') ? 'update' : null;
+  // It stays there when what needed the look is done, such as the update it was opened for.
+  useEffect(() => { if (opensOn) setTab((now) => now ?? opensOn); }, [opensOn]);
+  const tab = tabsHere.find(([id]) => id === selectedTab)?.[0] ?? opensOn ?? tabsHere[0][0];
   const names = new Map<Tab, string>(tabsHere);
   const tabs = useRef<HTMLDivElement>(null);
   /** The arrow keys go from tab to tab, as in any tab list. */
@@ -186,6 +191,7 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
                       <button key={id} id={`admin-tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="admin-panel" tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>
                         <Icon size={16} aria-hidden="true" />{names.get(id)}
                         {id === 'backup' && hasTrouble && <span className="tab-alert" title={tr("확인할 것이 있습니다")} />}
+                        {id === 'update' && hasUpdate && <span className="tab-alert is-news" title={tr("새 버전이 나왔습니다")} />}
                       </button>
                     );
                   })}
@@ -222,6 +228,7 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
             )}
             {tab === 'notice' && <AnnouncementEditor />}
             {tab === 'features' && <Features />}
+            {tab === 'update' && <UpdatePanel />}
             {tab === 'holidays' && <Holidays />}
             {tab === 'calendar' && <CalendarSettings />}
             {tab === 'ai' && (
@@ -687,6 +694,7 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
       const [boards, cards, files] = e.detail.split(' ');
       return tr("{0} 다른 서버로 옮길 이사용 파일을 만들었습니다. 보드 {1}개, 카드 {2}개, 파일 {3}개.", { 0: actor, 1: boards, 2: cards, 3: files });
     }
+    case 'update': return tr("{0} 새 버전으로 업데이트를 시작했습니다: {1}", { 0: actor, 1: e.detail });
     case 'backup-place': return e.detail ? tr("{0} 다른 디스크 백업 폴더를 {1}로 정했습니다.", { 0: actor, 1: e.detail }) : tr("{0} 다른 디스크 백업을 그만 쓰게 했습니다.", { 0: actor });
     case 'ai-enabled': return tr("{0} AI 기능을 {1}했습니다.", { 0: actor, 1: e.detail === 'on' ? tr("활성화") : tr("비활성화") });
     case 'ai-feature': {

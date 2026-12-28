@@ -10,7 +10,7 @@ await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'
 const {token}=await req(A,'POST','/invites');const c2=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});const B=await c2.newPage();B.setDefaultTimeout(5000);B.on('pageerror',e=>errs.push('PAGE '+e));
 await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
 const mate=(await (await c2.request.get(base+'/api/me')).json()).user.id;
-const {id:bid}=await req(A,'POST','/boards',{name:'웹사이트 개편'});const bd=await req(A,'GET','/boards/'+bid);const [todo,doing,done]=bd.columns;
+const {id:bid}=await req(A,'POST','/boards',{name:'웹사이트 개편', isPublic: true });const bd=await req(A,'GET','/boards/'+bid);const [todo,doing,done]=bd.columns;
 
 // Days around today, as the app counts them: weeks start on Monday.
 const day=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');

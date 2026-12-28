@@ -17,7 +17,7 @@ try{
  const joined=await roleUser.request.post(base+'/api/invites/'+invitation.token,{headers:{'x-mira':'1'},data:{name:'관리자',email:'role@example.com',password:'password-2'}});
  assert.ok(joined.ok());await roleUser.close();
  await req('PATCH','/me/settings',{language:'en',autoTranslate:!manual});
- const board=(await req('POST','/boards',{name:'Translation check'})).id;
+ const board=(await req('POST','/boards',{name:'Translation check', isPublic: true })).id;
  const col=(await req('GET','/boards/'+board)).columns[0].id;
  const body={type:'doc',content:[
   {type:'heading',attrs:{level:2},content:[{type:'text',text:'회의 자료 준비'}]},

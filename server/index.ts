@@ -1,12 +1,13 @@
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { createApp } from './app.ts';
+import { createApp, VERSION } from './app.ts';
 import { mkdirSync } from 'node:fs';
 import { Backups, makeBackup } from './backup.ts';
 import { llmFromEnv } from './llm.ts';
 import { isBehind, openDb } from './db.ts';
 import { noteMoveIn, settleMoveIn } from './move.ts';
+import { updaterFromEnv } from './update.ts';
 
 const port = Number(process.env.PORT ?? 4000);
 // Only this computer by default: Cloudflare's tunnel runs here, and others on the network would come in by plain HTTP.
@@ -27,12 +28,18 @@ if (isBehind(join(dataDir, 'mira.db'))) {
 const db = openDb(join(dataDir, 'mira.db'));
 if (moved) noteMoveIn(db, moved.manifest);
 const backups = new Backups(dataDir);
+// A new release put in place by the button: the service manager starts it when this one stops.
+const updater = updaterFromEnv(dataDir, VERSION, () => {
+  console.log('새 버전을 받았습니다. 서버를 다시 시작합니다.');
+  shutdown();
+});
 // Stopping is all it takes: launchd and Docker start the server again, which then puts what came in in place.
 const app = createApp(db, join(dataDir, 'files'), llmFromEnv(), backups, undefined, undefined, () => {
   console.log('다른 서버의 자료를 받았습니다. 서버를 다시 시작합니다.');
   shutdown();
-});
+}, undefined, updater);
 backups.start();
+updater.start();
 app.repeats.start();
 app.noticeMail.start();
 const refreshCalendars = () => void app.syncCalendars().catch(() => console.error('캘린더 자동 동기화 실패'));

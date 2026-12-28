@@ -9,7 +9,7 @@ const until=async(f,exp)=>{let v;for(let i=0;i<40;i++){v=await f();if(JSON.strin
 const H={'x-mira':'1'};const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();
 await A.request.post(base+'/api/setup',{headers:H,data:{name:'김서연',email:'a@example.com',password:'password-1'}});
 const {token}=await post('/invites');const c2=await b.newContext();await c2.request.post(base+'/api/invites/'+token,{headers:H,data:{name:'박준호',email:'b@example.com',password:'password-2'}});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const bd=await (await A.request.get(base+'/api/boards/'+bid)).json();const [todo,doing,done]=bd.columns;
 await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'랜딩 페이지 문구 정리'});await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현',description:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'결제 요청이 간헐적으로 실패합니다.'}]}]}});await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'이미지 최적화'});
 
 await post(`/boards/${bid}/cards`,{columnId:doing.id,title:'검색 기능 설계',assigneeId:1});await post(`/boards/${bid}/cards`,{columnId:done.id,title:'도메인 연결'});for(const [t,c] of [['로그 수집',done],['재현 스크립트',doing],['수정 배포',todo]])await post(`/boards/${bid}/cards`,{columnId:c.id,title:t,parentId:2,assigneeId:1});

@@ -17,7 +17,7 @@ try{
  const invite=await req(root,'POST','/invites',{role:'member'});
  await req(member,'POST','/invites/'+invite.token,{name:'Member',email:'member@example.com',password:'password-2'});
  await req(root,'PATCH','/me/settings',{language:'en'});
- const board=(await req(root,'POST','/boards',{name:'Manual translation'})).id;
+ const board=(await req(root,'POST','/boards',{name:'Manual translation', isPublic: true })).id;
  const col=(await req(root,'GET','/boards/'+board)).columns[0].id;
  const card=await req(root,'POST',`/boards/${board}/cards`,{title:'회의 준비',description:body,columnId:col});
  const other=await req(root,'POST',`/boards/${board}/cards`,{title:'다른 작업',description:body,columnId:col});

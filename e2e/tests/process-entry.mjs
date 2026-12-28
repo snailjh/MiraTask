@@ -12,7 +12,7 @@ try {
     return response.json();
   };
   await call('POST', '/setup', { name: '김서연', email: 'a@example.com', password: 'password-1' });
-  const { id } = await call('POST', '/boards', { name: '작업' });
+  const { id } = await call('POST', '/boards', { name: '작업', isPublic: true });
   const template = await call('POST', '/processes', { name: '기존 승인 절차' });
   await call('PATCH', '/processes/' + template.id, { steps: [{ id: 1, title: '검토', days: 1, after: [], assigneeId: null, note: '' }] });
   await page.goto(base + '/b/' + id);

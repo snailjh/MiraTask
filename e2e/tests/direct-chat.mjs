@@ -16,7 +16,7 @@ try {
   await call(a, 'POST', '/setup', { name: '김서연', email: 'a@example.com', password: 'password-1' });
   const { token } = await call(a, 'POST', '/invites');
   await call(b, 'POST', '/invites/' + token, { name: '박준호', email: 'b@example.com', password: 'password-2' });
-  const { id } = await call(a, 'POST', '/boards', { name: '채팅 확인' });
+  const { id } = await call(a, 'POST', '/boards', { name: '채팅 확인', isPublic: true });
   await a.goto(base + '/b/' + id); await b.goto(base + '/b/' + id);
   assert.equal(await a.locator('.top-end [data-tip="실시간 채팅"]').count(), 0);
   for (const page of [a, b]) await page.evaluate(() => {

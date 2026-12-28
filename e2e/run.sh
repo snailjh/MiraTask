@@ -75,7 +75,7 @@ for t in "${tests[@]}"; do
   # The Jira that the bookmarklet reads.
   if [ "$t" = jiraexport ]; then node e2e/fake-jira.mjs & smtp="$smtp $!"; fi
   if [ "$t" = confluence ]; then node e2e/fake-confluence.mjs & smtp="$smtp $!"; fi
-  (cd "$WORK/app" && TUTORIAL=$(tutorial_env "$t") AI_SETUP_CHECK=off LABEL_DELAY=$(label_delay "$t") LLM_URL=$llm PORT=$PORT DATA_DIR="$WORK/data" exec env "${mail[@]}" node server/index.ts) > "$OUT/$t.server.log" 2>&1 &
+  (cd "$WORK/app" && TUTORIAL=$(tutorial_env "$t") AI_SETUP_CHECK=off UPDATE_CHECK=off LABEL_DELAY=$(label_delay "$t") LLM_URL=$llm PORT=$PORT DATA_DIR="$WORK/data" exec env "${mail[@]}" node server/index.ts) > "$OUT/$t.server.log" 2>&1 &
   server=$!
   for _ in $(seq 1 50); do curl -sf "localhost:$PORT/api/me" >/dev/null && break; sleep 0.2; done
   (cd "$OUT" && env "${env[@]}" node --import "$ROOT/e2e/korean-ui.mjs" "$ROOT/e2e/tests/$t.mjs") > "$OUT/$t.txt" 2>&1

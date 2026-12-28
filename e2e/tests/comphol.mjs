@@ -33,7 +33,7 @@ await step('프로세스 일정이 그날을 건너뛰고 공정표에 흐리게
   await A.keyboard.press('Escape');
   const t=await req('POST','/processes',{name:'행사'});
   await req('PATCH','/processes/'+t.id,{steps:[{id:1,title:'준비',note:'',assigneeId:1,days:2,after:[]}]});
-  const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'행사',startDate:before});
+  const {boardId}=await req('POST',`/processes/${t.id}/run`,{name:'행사',startDate:before, isPublic: true });
   const [card]=(await req('GET','/boards/'+boardId)).cards;
   assert.notEqual(card.dueDate,off);assert.ok(card.dueDate>off,'the second day is after the day off');
   await A.goto(base+`/b/${boardId}/process`);await A.getByRole('button',{name:'일정',exact:true}).click();

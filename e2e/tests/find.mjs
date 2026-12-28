@@ -7,7 +7,7 @@ let n=0;const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){con
 const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();const get=async u=>(await A.request.get(base+'/api'+u)).json();
 await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});
-const {id:bid}=await post('/boards',{name:'웹사이트 개편'});const {id:b2}=await post('/boards',{name:'사내 행사'});await post('/boards',{name:'영업 파이프라인'});
+const {id:bid}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {id:b2}=await post('/boards',{name:'사내 행사', isPublic:true});await post('/boards',{name:'영업 파이프라인', isPublic:true});
 const {columns:[todo,,done]}=await get('/boards/'+bid);
 const {id:cid,number}=await post(`/boards/${bid}/cards`,{columnId:todo.id,title:'결제 오류 재현'});await post(`/boards/${bid}/cards`,{columnId:done.id,title:'결제 화면 정리'});
 const picker=A.getByLabel(/^보드: /),opts=A.locator('#picker-items [role=option]'),names=()=>opts.locator('b').allInnerTexts();

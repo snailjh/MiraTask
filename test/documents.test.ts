@@ -28,7 +28,7 @@ test('retiring document boards restores task editing while retaining protected o
   await a('POST', '/setup', { name: '관리자', email: 'a@example.com', password: 'password-1' });
   const invite = await json(await a('POST', '/invites'));
   await stranger('POST', '/invites/' + invite.token, { name: '외부 팀원', email: 'b@example.com', password: 'password-2' });
-  assert.equal((await a('POST', '/boards', { name: '폐기된 종류', bodyEditor: 'rhwp' })).status, 400);
+  assert.equal((await a('POST', '/boards', { name: '폐기된 종류', bodyEditor: 'rhwp', isPublic: true })).status, 400);
   const boardId = (await json(await a('POST', '/boards', { name: '기존 문서', isPublic: false }))).id;
   const detail = await json(await a('GET', `/boards/${boardId}`));
   const card = await json(await a('POST', `/boards/${boardId}/cards`, { columnId: detail.columns[0].id, title: '보존할 내용' }));

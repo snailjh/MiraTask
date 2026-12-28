@@ -5,7 +5,7 @@ const b=await chromium.launch({channel:'chrome'});const c=await b.newContext({vi
 const post=async(u,d)=>(await A.request.post(base+'/api'+u,{headers:H,data:d})).json();let n=0;
 const step=async(t,f)=>{try{await f();console.log('ok  ',t)}catch(e){console.log('FAIL',t,String(e.message).slice(0,700));await A.screenshot({path:`pufail${++n}.png`})}};
 const until=async(f,exp,n=40)=>{let v;for(let i=0;i<n;i++){v=await f();if(JSON.stringify(v)===JSON.stringify(exp))return;await new Promise(r=>setTimeout(r,75))}assert.deepEqual(v,exp)};
-await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});const {id}=await post('/boards',{name:'웹사이트 개편'});const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+id)).json();for(const t of ['랜딩 문구','결제 오류'])await post(`/boards/${id}/cards`,{columnId:k.id,title:t,assigneeId:1});
+await post('/setup',{name:'김서연',email:'a@example.com',password:'password-1'});const {id}=await post('/boards',{name:'웹사이트 개편', isPublic:true});const {columns:[k]}=await (await A.request.get(base+'/api/boards/'+id)).json();for(const t of ['랜딩 문구','결제 오류'])await post(`/boards/${id}/cards`,{columnId:k.id,title:t,assigneeId:1});
 const x=async()=>(await A.locator('.splitter').boundingBox()).x,P=()=>A.locator('.workspace').getAttribute('data-pushed'),L=A.getByRole('button',{name:'보드 접기'}),R=A.getByRole('button',{name:'오른쪽 화면 접기'}),B=A.locator('.split-line[data-back]');
 const drag=async(x0,dx)=>{await A.mouse.move(x0,690);await A.mouse.down();await A.mouse.move(x0+Math.sign(dx)*4,690);await A.mouse.move(x0+dx,690,{steps:5});await A.mouse.up()};
 await A.goto(base+'/b/'+id);await A.locator('.overview').waitFor();const x0=await x();

@@ -15,7 +15,7 @@ const mate=(await (await c2.request.get(base+'/api/me')).json()).user.id;
 
 // The team board has only its own people; the other board everyone.
 const {id:bid}=await req(A,'POST','/boards',{name:'데이터·성과관리실',isPublic:false});const bd=await req(A,'GET','/boards/'+bid);const [todo,doing,done]=bd.columns;
-const {id:other}=await req(A,'POST','/boards',{name:'연구 지원'});const od=await req(A,'GET','/boards/'+other);
+const {id:other}=await req(A,'POST','/boards',{name:'연구 지원', isPublic: true });const od=await req(A,'GET','/boards/'+other);
 
 const day=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
 const now=new Date();const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
