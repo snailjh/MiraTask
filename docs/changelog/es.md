@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-29
+
+- Al cerrar sesión aparece enseguida la pantalla de inicio de sesión, no una página vacía hasta que la página vuelve a cargar.
+- La pantalla ya no se queda en blanco cuando aparece un mensaje al cerrarse una ventana, como justo después de crear un proceso.
+
 ## [0.2.19] - 2026-12-29
 
 - Quien viene de fuera, invitado a un solo tablero, ya no ve la lista de procesos; los demás ven las plantillas, pero de lo que está en curso solo lo de los tableros que pueden ver.

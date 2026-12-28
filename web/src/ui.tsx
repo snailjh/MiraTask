@@ -73,9 +73,11 @@ export function Toasts() {
   );
   const ref = useRef<HTMLDivElement>(null);
   const host = useTopHost();
-  // A popover opened last sits above any open dialog.
+  // A popover opened last sits above any open dialog. Not while the dialog it is in has just gone, before the host
+  // follows: shown there once it has.
   useEffect(() => {
     const el = ref.current!;
+    if (!el.isConnected) return;
     if (el.matches(':popover-open')) el.hidePopover();
     if (list.length) el.showPopover();
   }, [list, host]);

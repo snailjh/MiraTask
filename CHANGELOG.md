@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-29
+
+- Logging out shows the login screen at once, not an empty page until the page has loaded anew.
+- The screen no longer goes blank when a message comes up as a window closes, as right after making a process.
+
 ## [0.2.19] - 2026-12-29
 
 - Someone in from outside, brought into one board, no longer sees the list of processes; anyone else sees the templates, but of what is run only what is on boards they can see.

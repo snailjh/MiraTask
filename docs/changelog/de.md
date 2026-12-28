@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-29
+
+- Nach dem Abmelden erscheint sofort die Anmeldeseite, keine leere Seite, bis die Seite neu geladen ist.
+- Der Bildschirm wird nicht mehr leer, wenn eine Meldung erscheint, während sich ein Fenster schließt, etwa gleich nach dem Anlegen eines Prozesses.
+
 ## [0.2.19] - 2026-12-29
 
 - Wer von außen nur in ein Board geholt wurde, sieht die Liste der Prozesse nicht mehr; alle anderen sehen die Vorlagen, von den laufenden aber nur die auf Boards, die sie sehen.

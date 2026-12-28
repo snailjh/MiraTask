@@ -2,8 +2,8 @@ import { t as tr, getLanguage, subscribeLanguage } from './i18n.ts';
 import { TranslationActivity } from './ContentTranslation.tsx';
 import { Bell, CalendarDays, CircleQuestionMark, LogOut, Search, Settings, UserRound, Users } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { isAdmin as isAdminRole, isSuper as isSuperRole, type User } from '../../shared/types.ts';
-import { isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial, useUpdate } from './api.ts';
+import { isAdmin as isAdminRole, isSuper as isSuperRole, type Me, type User } from '../../shared/types.ts';
+import { api, isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial, useUpdate } from './api.ts';
 import { AuthScreen, InviteScreen } from './Auth.tsx';
 import { AnnouncementBars } from './Announcement.tsx';
 import { backupTrouble } from './backupTrouble.ts';
@@ -146,7 +146,11 @@ function Shell({ user }: { user: User }) {
 
   const logout = async () => {
     await action.mutateAsync({ method: 'POST', path: '/logout' });
+    // The login screen at once, as the server answers now, and not an empty page while the page is loaded anew behind
+    // it, so that nothing of the account stays in it.
+    const out = await api<Me>('GET', '/me').catch(() => null);
     queryClient.clear();
+    if (out) queryClient.setQueryData(['me'], out);
     location.assign('/');
   };
 

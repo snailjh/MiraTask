@@ -75,7 +75,7 @@ export function NewVersionBar() {
   const host = useTopHost();
   useEffect(() => {
     const el = ref.current;
-    if (!isNew || !el) return;
+    if (!isNew || !el?.isConnected) return;
     if (el.matches(':popover-open')) el.hidePopover();
     el.showPopover();
   }, [isNew, host]);

@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-29
+
+- Se déconnecter affiche aussitôt l’écran de connexion, et non une page vide le temps que la page se recharge.
+- L’écran ne devient plus blanc quand un message s’affiche au moment où une fenêtre se ferme, comme juste après la création d’un processus.
+
 ## [0.2.19] - 2026-12-29
 
 - Une personne de l’extérieur, invitée dans un seul tableau, ne voit plus la liste des processus ; les autres voient les modèles, mais des processus en cours seulement ceux des tableaux qu’ils voient.
