@@ -3214,6 +3214,9 @@ test('an AI called by name in a comment answers there, as a comment of its own',
     assert.match(request.messages[1].content, /## 본문\n간헐적으로 실패합니다\./);
     assert.match(request.messages[1].content, /# 질문 \(관리자님이 지금 물은 것\)\n이 작업 검토해봐$/);
     assert.match(request.messages[0].content, /당신의 이름은 Mira입니다/);
+    // Asked how it stands, it says so first, in the words for where the card is now, which a small model copies.
+    assert.match(request.messages[0].content, /작업 상태나 진행 상황을 물으면 첫 줄에 '아직 시작 전입니다\.'라고 쓰세요/);
+    assert.doesNotMatch(request.messages[0].content, /이미 끝난 일입니다/);
     assert.match(request.messages[1].content, /# 이 카드\n- #1 결제 오류 \| 시작 전 \| 담당 관리자\(지금 물은 사람\)/);
     assert.match(request.messages[0].content, /'나\(AI\)'로 적힌 말은 당신\(AI\)이 전에 쓴 답입니다/);
     assert.match(request.messages[1].content, /## 진척\n시작 전 · 마감 없음 · 마감이 없어 일정으로는 늦었는지 알 수 없음 · 진척을 알 수 있는 하위 작업, 체크리스트, 댓글 없음\n/, 'calling it is no progress');

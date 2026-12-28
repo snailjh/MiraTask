@@ -35,8 +35,9 @@ export async function checkVersion(): Promise<void> {
   if (now && now !== own) markNewVersion();
 }
 
-// A part this page loads only when needed could not be found: it belonged to an older version.
-addEventListener('vite:preloadError', () => markNewVersion());
+// A part this page loads only when needed could not be found: it belonged to an older version, which is said by the same
+// rule, once a version just put in place holds. Where it went back meanwhile, the part is there again and nothing is new.
+addEventListener('vite:preloadError', () => void checkVersion());
 
 /** Whether the server has a newer version than this page. */
 export const useNewVersion = () =>

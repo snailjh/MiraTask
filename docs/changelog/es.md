@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-29
+
+- Una IA llamada en un comentario y preguntada por el estado de una tarjeta dice primero si no ha empezado, está en curso o está terminada, y luego el plazo y el avance; una tarjeta terminada no se da por retrasada aunque su plazo haya pasado.
+- La barra que pide recargar ya no aparece mientras se vigila una nueva versión porque faltaba en el servidor una parte de la página antigua: también entonces espera a que la nueva versión supere la comprobación. La barra de progreso muestra el paso en curso con tres puntos en lugar de una luz que se mueve.
+
 ## [0.2.14] - 2026-12-29
 
 - El icono de la pestaña (favicon) se ha vuelto a dibujar a partir del logotipo actual de la barra superior: el tablero flota más cerca sobre la cabeza de Mira.

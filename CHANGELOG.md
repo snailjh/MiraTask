@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-29
+
+- An AI called in a comment and asked how a card stands says first whether it is not started, in progress or done, and then how it goes; a card that is done is not called late for a due date it passed.
+- The bar asking to reload no longer shows while a new version is watched because a part of the old page was gone from the server: that too waits until the new version holds. The progress bar shows the step under way with three dots instead of a moving light.
+
 ## [0.2.14] - 2026-12-29
 
 - The tab icon is drawn again from the mark on the top bar as it is now, with the board closer over Mira's head.

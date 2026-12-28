@@ -1202,11 +1202,12 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .update-progress { margin: 14px 0; }
 .update-bar { position: relative; height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden; }
 .update-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); transition: width 0.8s ease; }
-/* The step under way, as a light that runs across its share of the bar. */
-.update-bar > i { position: absolute; top: 0; bottom: 0; overflow: hidden; }
-.update-bar > i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--accent-soft), var(--accent), var(--accent-soft), transparent); animation: update-run 1.6s ease-in-out infinite; }
-@keyframes update-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@media (prefers-reduced-motion: reduce) { .update-bar > i::after { animation: none; inset: 0; width: 100%; opacity: 0.4; } }
+/* After the step under way, dots that come one after another. */
+.dots i { font-style: normal; animation: dot 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 20% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
 .update-progress[data-state='done'] .update-bar > span { background: light-dark(#00a652, #3cbf74); }
 .update-progress[data-state='failed'] .update-bar > span { background: var(--danger); }
 .update-progress .update-steps { flex-wrap: wrap; }

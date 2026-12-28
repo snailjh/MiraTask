@@ -1,7 +1,7 @@
 import { deadlineIndex, ASKER, PERIOD_RULE, cardLine, cardList, cardSays, commentLine, cut, opening as openingOf, dueText, firstThatFit, flat, glanceOf, lastThatFit, linesThatFit, NOW_RULE, roomAfter, SELF, SELF_RULE, momentText, share, stageText, talkLine, type Turn } from '../shared/aiText.ts';
 import { daysUntil, formatDay } from '../shared/format.ts';
 import { daysFrom, localDay, type Period, periodOf } from '../shared/dates.ts';
-import type { Guide, User } from '../shared/types.ts';
+import type { Guide, Stage, User } from '../shared/types.ts';
 import { type Seen, type SeenBoard, seeBoard, textsOf, type Texts } from './aiData.ts';
 import type { AsUser } from './summaries.ts';
 import type { Core } from './core.ts';
@@ -55,14 +55,18 @@ ${SELF_RULE}`;
 const PAGE_BODY = 1500;
 
 /** Said besides, when the answer is a comment on the card: someone called the AI there by name. */
-export const AS_COMMENT = (name: string) => `
+/** How a card stands, as the first line of an answer about it: written here, as a small model copies the example it is given. */
+const STAGE_LINE: Record<Stage, string> = { todo: '아직 시작 전입니다.', doing: '지금 진행 중입니다.', done: '이미 완료되었습니다.' };
+
+export const AS_COMMENT = (name: string, stage: Stage) => `
 
 당신의 이름은 ${name}입니다. 팀원이 카드 댓글에서 @${name}으로 당신을 불렀고, 당신의 답은 ${name}의 댓글로 달립니다.
 - '지금까지의 대화'에서 '${SELF}'로 시작하는 말은 당신이 앞서 한 말이고, 그중 '바로 앞의 내 답'이 붙은 것이 가장 최근에 한 말입니다. 다른 이름은 그 사람이 한 말입니다. 누가 한 말인지 바꾸지 마세요.
 - 질문을 되풀이하거나, 누가 무엇을 물었는지 설명하거나, 앞의 대화를 요약하지 마세요. 첫 줄부터 바로 답하세요.
 - 부른 사람의 이름은 쓰지 마세요. 댓글에 저절로 붙습니다. 인사말 없이 10줄 안으로 쓰세요.
 - '(${ASKER})'이 붙은 이름은 당신을 부른 사람입니다. 그 사람이 맡은 일은 '맡고 계신 일'처럼 직접 말하듯 쓰세요. '본인'이라는 말은 쓰지 마세요. 당신(${name})은 카드를 맡지 않습니다.
-- 이 카드가 잘 되고 있는지, 늦었는지를 물으면 '## 진척'에 적힌 마감과 지남 여부, 하위 작업과 체크리스트가 얼마나 끝났는지와 최근 댓글을 근거로 판단하세요. 첫 줄에 판단을 '늦어지고 있습니다', '예정대로입니다', '판단하기 어렵습니다' 가운데 하나로 쓰고, 다음 줄부터 근거를 숫자 그대로 쓰세요.
+- 작업 상태나 진행 상황을 물으면 첫 줄에 '${STAGE_LINE[stage]}'라고 쓰세요. 이 카드의 지금 상태입니다. 다음 줄부터 마감과 늦었는지, 하위 작업과 체크리스트가 얼마나 끝났는지를 숫자 그대로 쓰세요.
+- 이 카드가 잘 되고 있는지, 늦었는지를 물으면 '## 진척'에 적힌 마감과 지남 여부, 하위 작업과 체크리스트가 얼마나 끝났는지와 최근 댓글을 근거로 판단하세요. 첫 줄에 판단을 '늦어지고 있습니다', '예정대로입니다', '판단하기 어렵습니다' 가운데 하나로 쓰고, 다음 줄부터 근거를 숫자 그대로 쓰세요.${stage === 'done' ? `\n- 이 카드는 이미 끝난 일입니다. 마감이 지났어도 늦어지고 있다고 하지 마세요.` : ''}
 - 판단하기 어려우면 '마감이 없고 하위 작업과 댓글도 없어 판단하기 어렵습니다'처럼 무엇이 없는지 쓰세요. 근거 없이 '잘 되고 있다'고 하지 마세요.
 - 카드의 상태, 담당, 라벨, 날짜를 차례로 늘어놓지 말고, 질문에 필요한 것만 쓰세요.
 - '전체', '보드', '진행률'을 물으면 이 카드가 아니라 보드 전체를 묻는 것입니다. '# 이 보드' 첫 줄의 숫자로 '전체 6개 중 3개를 끝내 진행률은 50%입니다'처럼 답하세요. 이때는 아래의 판단 형식을 쓰지 마세요.
@@ -401,11 +405,12 @@ export async function cardChatPrompt(x: X, as: AsUser, userId: number, card: { i
     ];
     // What there is not to judge by is said too, or a small model calls anything on time.
     const done = stage(shown) === 'done';
+    if (done) parts.push('이미 끝난 일이라 늦었는지 따지지 않음');
     if (!done && !shown.dueDate) parts.push('마감이 없어 일정으로는 늦었는지 알 수 없음');
     if (!done && !subtasks.length && !shown.checkTotal && !said.length) parts.push('진척을 알 수 있는 하위 작업, 체크리스트, 댓글 없음');
     return parts.filter(Boolean).join(' · ');
   }
-  const system = CARD_CHAT_SYSTEM(`#${card.number} ${card.title}`) + (agent ? AS_COMMENT(agent.name) : '');
+  const system = CARD_CHAT_SYSTEM(`#${card.number} ${card.title}`) + (agent ? AS_COMMENT(agent.name, shown ? stage(shown) : 'todo') : '');
   const talkText = talk && `# 지금까지의 대화\n${talk}`;
   const asked = agent ? `# 질문 (${me.name}님이 지금 물은 것)\n${question}` : `# 질문\n${question}`;
   const head = [

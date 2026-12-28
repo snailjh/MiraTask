@@ -60,6 +60,9 @@ function ReleaseOf({ latest, heading }: { latest: NonNullable<UpdateStatus['late
   </>;
 }
 
+/** Three dots that come one after another, after the step under way. */
+const Dots = () => <span className="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>;
+
 /** Minutes and seconds, as 2분 05초. */
 const clock = (ms: number) => {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -98,12 +101,11 @@ function UpdateProgress({ data, asked, unreachable }: { data: UpdateStatus; aske
   return <div className="update-progress" data-state={failed ? 'failed' : phase === 'done' ? 'done' : 'moving'}>
     <div className="update-bar" role="progressbar" aria-label={tr("업데이트 진행")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(filled)}>
       <span style={{ width: `${filled}%` }} />
-      {moving && <i style={{ left: `${filled}%`, width: `${phase === 'verify' ? WEIGHTS.verify * (1 - watched) : WEIGHTS[phase]}%` }} />}
     </div>
     <ol className="update-steps" aria-label={tr("업데이트 단계")}>
       {ORDER.map((p, i) => {
         const state = i < at || phase === 'done' ? 'done' : i > at ? 'waiting' : failed ? 'failed' : 'now';
-        return <li key={p} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{PHASES[p]}</li>;
+        return <li key={p} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{PHASES[p]}{state === 'now' && <Dots />}</li>;
       })}
     </ol>
     {moving && <p role="status">

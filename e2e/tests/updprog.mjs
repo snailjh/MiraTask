@@ -56,7 +56,7 @@ const dialog = p.getByRole('dialog', { name: '관리' });
 await dialog.getByRole('tab', { name: '업데이트' }).click();
 const progress = dialog.locator('.update-progress');
 const bar = dialog.getByRole('progressbar', { name: '업데이트 진행' });
-const now = () => dialog.locator('.update-steps [aria-current=step]').innerText();
+const now = async () => (await dialog.locator('.update-steps [aria-current=step]').innerText()).replace(/\.+$/, '');
 const filled = async () => Number(await bar.getAttribute('aria-valuenow'));
 const reloadBar = p.locator('.new-version');
 
@@ -66,18 +66,18 @@ await step('업데이트 버튼을 누르면 진행 막대와 단계가 나오�
   await dialog.getByRole('button', { name: '업데이트 시작' }).click();
   await progress.waitFor();
   assert.equal(await now(), '백업');
-  assert.deepEqual(await dialog.locator('.update-steps li').allInnerTexts(), ['백업', '새 버전 받기', '설치와 빌드', '다시 시작', '새 버전 확인', '완료']);
+  assert.deepEqual((await dialog.locator('.update-steps li').allInnerTexts()).map((t) => t.replace(/\.+$/, '')), ['백업', '새 버전 받기', '설치와 빌드', '다시 시작', '새 버전 확인', '완료']);
   assert.match(await progress.innerText(), /업데이트하고 있습니다.*지났습니다/s);
   const atBackup = await filled();
   phase = 'build';
-  await p.waitForFunction(() => document.querySelector('.update-steps [aria-current=step]')?.textContent === '설치와 빌드');
+  await p.waitForFunction(() => document.querySelector('.update-steps [aria-current=step]')?.textContent.replace(/\.+$/, '') === '설치와 빌드');
   assert.ok(await filled() > atBackup, '빌드에서 더 참');
   await p.screenshot({ path: 'updprog-build.png' });
 });
 
 await step('다시 시작하며 서버가 끊겨도 막대는 다시 시작 단계에 머묾', async () => {
   phase = 'restart';
-  await p.waitForFunction(() => document.querySelector('.update-steps [aria-current=step]')?.textContent === '다시 시작');
+  await p.waitForFunction(() => document.querySelector('.update-steps [aria-current=step]')?.textContent.replace(/\.+$/, '') === '다시 시작');
   phase = 'down';
   await p.waitForTimeout(5000);
   assert.equal(await now(), '다시 시작');
@@ -88,13 +88,17 @@ await step('다시 시작하며 서버가 끊겨도 막대는 다시 시작 단�
 await step('새 버전이 켜지고 지켜보는 동안에는 남은 시간이 나오고, 새로고침 막대는 아직 안 뜸', async () => {
   await newPage();
   phase = 'starting';
-  await p.waitForFunction(() => document.querySelector('.update-steps [aria-current=step]')?.textContent === '새 버전 확인');
+  await p.waitForFunction(() => document.querySelector('.update-steps [aria-current=step]')?.textContent.replace(/\.+$/, '') === '새 버전 확인');
   assert.match(await progress.innerText(), /새 버전이 켜지고 있습니다/);
   answeredAt = new Date(Date.now() - 20_000).toISOString();
   phase = 'watched';
   await dialog.getByText(/지켜보고 있습니다\. \d+초 남았습니다/).waitFor();
   const first = await filled();
+  assert.equal(await dialog.locator('.update-steps [aria-current=step] .dots').count(), 1, '지금 단계 뒤에 점점점');
+  assert.equal(await dialog.locator('.update-bar > i').count(), 0, '막대에 움직이는 빛은 없음');
   await reconnect();
+  // A part of the old page that is gone from the server waits for the same moment too.
+  await p.evaluate(() => window.dispatchEvent(new Event('vite:preloadError')));
   await p.waitForTimeout(3500);
   assert.equal(await reloadBar.count(), 0, '지켜보는 동안에는 새로고침을 묻지 않음');
   assert.ok(await filled() > first, '지켜보는 동안에도 차오름');

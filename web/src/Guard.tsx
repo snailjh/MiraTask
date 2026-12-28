@@ -3,7 +3,7 @@ import { Component, type ReactNode, Suspense, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { queryClient } from './api.ts';
 import { t as tr } from './i18n.ts';
-import { isOldPart, markNewVersion, useNewVersion } from './newVersion.ts';
+import { checkVersion, isOldPart, useNewVersion } from './newVersion.ts';
 import { useTopHost } from './ui.tsx';
 
 type Props = {
@@ -26,7 +26,7 @@ export class Guard extends Component<Props, { error: unknown }> {
 
   componentDidCatch(error: unknown, info: { componentStack?: string | null }) {
     console.error(error, info.componentStack);
-    if (isOldPart(error)) markNewVersion();
+    if (isOldPart(error)) void checkVersion();
   }
 
   /** Tries the part again with what the server says now: what it had read, kept for the parts no longer on the page, may be what it could not show. */

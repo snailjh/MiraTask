@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-29
+
+- Une IA appelée dans un commentaire et interrogée sur l'état d'une carte dit d'abord si elle n'est pas commencée, en cours ou terminée, puis l'échéance et l'avancement ; une carte terminée n'est pas dite en retard même si son échéance est passée.
+- La barre qui invite à recharger n'apparaît plus pendant la surveillance d'une nouvelle version parce qu'une partie de l'ancienne page manquait sur le serveur : là aussi, elle attend que la nouvelle version soit validée. La barre de progression montre l'étape en cours par trois points au lieu d'une lumière mobile.
+
 ## [0.2.14] - 2026-12-29
 
 - L'icône d'onglet (favicon) est redessinée d'après le logo actuel de la barre du haut : le tableau flotte plus près au-dessus de la tête de Mira.

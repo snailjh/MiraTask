@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-29
+
+- Eine in einem Kommentar gerufene KI nennt auf die Frage nach dem Stand einer Karte zuerst, ob sie noch nicht begonnen, in Arbeit oder erledigt ist, und dann Frist und Fortschritt; eine erledigte Karte gilt nicht als verspätet, auch wenn ihre Frist vorbei ist.
+- Die Leiste zum Neuladen erscheint nicht mehr während der Beobachtung einer neuen Version, nur weil ein Teil der alten Seite auf dem Server fehlte: auch dann erst, wenn die neue Version die Prüfung bestanden hat. Der Fortschrittsbalken zeigt den laufenden Schritt mit drei Punkten statt eines wandernden Lichts.
+
 ## [0.2.14] - 2026-12-29
 
 - Das Tab-Symbol (Favicon) ist neu nach dem heutigen Logo der oberen Leiste gezeichnet: Die Tafel schwebt näher über Miras Kopf.
