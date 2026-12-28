@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-29
+
+- La **configuración de la cuenta** tiene una pestaña **Sonido**: una campana cuando alguien pide hablar o te menciona, y para los mensajes si lo eliges, con tres sonidos y un volumen. Se elige en cada equipo y suena una sola vez para todas las pestañas abiertas.
+
 ## [0.2.10] - 2026-12-28
 
 - Tras el botón **Actualización**, se vigila el primer arranque de la nueva versión: debe responder como esa versión en tres minutos y seguir funcionando un minuto. Si no, vuelve sola la versión anterior, con su código, su página y sus paquetes, y la base de datos si la nueva versión la había cambiado; **Administración → Actualización** indica el motivo.

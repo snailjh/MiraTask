@@ -7,6 +7,7 @@ import { formatTime } from './format.ts';
 import { MentionText } from './MentionText.tsx';
 import { linkTo, navigate } from './router.ts';
 import { notifyDesktop } from './desktopNotices.ts';
+import { ring } from './sounds.ts';
 import { Avatar, Dialog, toast } from './ui.tsx';
 
 const WHAT = messages({ comment: '댓글에서 언급했습니다', body: '본문에서 언급했습니다', assigned: '담당자로 지정했습니다', reply: '내 요청에 답글을 남겼습니다', ready: '앞 단계를 끝냈습니다. 시작할 차례입니다' });
@@ -102,6 +103,9 @@ export function useNoticeAlerts() {
     latest.current = Math.max(known ?? 0, notices[0]?.id ?? 0);
     if (known === null) return;
     const news = unread.filter((n) => n.id > known);
+    // A bell for a mention, once for those that came in together.
+    const mention = news.find((n) => n.kind === 'comment' || n.kind === 'body');
+    if (mention) ring('mention', `notice-${mention.id}`);
     if (news.length > 3) {
       toast(tr("새 알림이 {0}개 있습니다.", { 0: news.length }));
       notifyDesktop({ title: tr("새 알림이 {0}개 있습니다.", { 0: news.length }), tag: `notices-${latest.current}` });

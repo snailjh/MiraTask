@@ -1,5 +1,6 @@
 import { getLanguage, t as tr } from './i18n.ts';
 import { notifyDesktop } from './desktopNotices.ts';
+import { ring } from './sounds.ts';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, LinkHorizontal, MessageCircle, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -78,10 +79,12 @@ export function DirectChatProvider({ me, children }: { me: User; children: React
         const open = () => { select(item.id); reveal(); };
         if (item.to === me.id && item.state === 'pending' && !received.current.has('request-' + item.id)) {
           notifyDesktop({ title: tr("{0}님이 대화를 요청했습니다.", { 0: other }), tag: 'request-' + item.id, onClick: open });
+          ring('request', 'request-' + item.id);
         }
         for (const message of item.messages) {
           if (message.senderId === me.id || received.current.has('message-' + message.id)) continue;
           notifyDesktop({ title: tr("{0}님의 메시지", { 0: other }), body: message.text, tag: 'message-' + message.id, onClick: open });
+          ring('message', 'message-' + message.id);
         }
       }
     }

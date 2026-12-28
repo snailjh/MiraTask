@@ -11,6 +11,7 @@ import { api, queryClient, useAction, useAiEnabled, useMe, useTeamAi } from './a
 import { CodeInput, ResendCode } from './CodeInput.tsx';
 import { formatDay, formatTime } from './format.ts';
 import { setSetting, useSetting } from './settings.ts';
+import { SoundSettings } from './SoundSettings.tsx';
 import { setPalette, setTheme, type Palette, type Theme } from './theme.ts';
 import { Avatar, ConfirmButton, Dialog, toast } from './ui.tsx';
 import { toPortrait } from './uploads.ts';
@@ -18,7 +19,7 @@ import { toPortrait } from './uploads.ts';
 const THEMES: [Theme, string][] = messages([['auto', '시스템 설정'], ['light', '라이트'], ['dark', '다크']]);
 const PALETTES: [Palette, string][] = messages([['basic', '기본'], ['brand', 'Mira 브랜드']]);
 /** The parts of the dialog, each on a tab of its own, as it grew too long to scroll through. */
-const TABS = messages([['profile', '프로필'], ['look', '화면'], ['security', '보안']] as const);
+const TABS = messages([['profile', '프로필'], ['look', '화면'], ['sound', '소리'], ['security', '보안']] as const);
 type Tab = (typeof TABS)[number][0];
 
 /** Lets people change their own picture, name, email, colors, password and two-step login. */
@@ -156,6 +157,7 @@ export function AccountDialog({ me, tab: first = 'profile', onClose }: { me: Use
       </div>
       <small>{tr("색 테마와 화면 모드는 계정에 저장되어 다른 컴퓨터에서도 그대로입니다.")}</small>
       </>)}
+      {tab === 'sound' && <SoundSettings />}
       {tab === 'security' && (
           <>
       <h3>{tr("비밀번호 바꾸기")}</h3>

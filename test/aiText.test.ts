@@ -25,10 +25,11 @@ test('the AI reads what it said itself apart from what people said, and who asks
 });
 
 test('due dates are counted, and stages are told in the same words everywhere', () => {
-  assert.match(dueText(inDays(3), false)!, /^마감 \d+월 \d+일 \(.\), 3일 남음$/);
+  // With the year where the day is in another one, as three days from the end of December are.
+  assert.match(dueText(inDays(3), false)!, /^마감 (?:\d+년 )?\d+월 \d+일 \(.\), 3일 남음$/);
   assert.match(dueText(inDays(0), false)!, /, 오늘$/);
   assert.match(dueText(inDays(-2), false)!, /, 2일 지남$/);
-  assert.match(dueText(inDays(-2), true)!, /^마감 \d+월 \d+일 \(.\)$/, 'what is done is not late any more');
+  assert.match(dueText(inDays(-2), true)!, /^마감 (?:\d+년 )?\d+월 \d+일 \(.\)$/, 'what is done is not late any more');
   assert.equal(dueText(null, false), null);
   const columns = [{ id: 1, name: '할 일', isDone: false }, { id: 2, name: '검토', isDone: false }, { id: 3, name: '완료', isDone: true }] as Column[];
   assert.deepEqual([1, 2, 3].map((id) => stageText(columns, id)), ['시작 전', '진행 중(검토 컬럼)', '완료']);

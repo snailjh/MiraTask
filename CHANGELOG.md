@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-29
+
+- **Account settings** have a **Sound** tab: a bell when someone asks to talk or mentions you, and for chat messages
+  if chosen, with three sounds and a volume. It is chosen on each computer, and rings once for all the tabs open.
+
 ## [0.2.10] - 2026-12-28
 
 - After the **Update** button, the first start of the new version is watched: it has to answer as that version within

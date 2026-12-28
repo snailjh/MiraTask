@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-29
+
+- Les **paramètres du compte** ont un onglet **Son** : une cloche quand quelqu'un demande à discuter ou vous mentionne, et pour les messages si vous le choisissez, avec trois sons et un volume. Il se choisit sur chaque ordinateur et ne sonne qu'une fois pour tous les onglets ouverts.
+
 ## [0.2.10] - 2026-12-28
 
 - Après le bouton **Mise à jour**, le premier démarrage de la nouvelle version est surveillé : elle doit répondre comme cette version en moins de trois minutes, puis tourner une minute. Sinon, la version précédente revient d'elle-même, avec son code, sa page et ses paquets, et la base de données si la nouvelle version l'avait modifiée ; **Administration → Mise à jour** en donne la raison.

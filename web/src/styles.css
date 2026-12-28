@@ -1740,6 +1740,9 @@ textarea.editable[readonly] { cursor: default; }
 .portrait small { width: 100%; }
 .account-dialog h3 { margin: 24px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; }
 .account-dialog .segments { width: fit-content; margin: 12px 0 6px; }
+.sound-volume { display: flex; align-items: center; gap: 10px; }
+.sound-volume input[type='range'] { width: 220px; }
+.sound-volume output { min-width: 3.2em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .account-dialog form { display: grid; gap: 12px; margin-top: 14px; }
 .account-dialog label { display: grid; gap: 4px; font-weight: 600; }
 .account-dialog .button { justify-self: start; }
