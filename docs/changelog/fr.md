@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-29
+
+- Dans un tableau du texte, la ligne entre deux colonnes peut être tirée pour élargir ou rétrécir une colonne, sur les cartes et sur les pages d'un tableau de documents ; la largeur est conservée.
+
 ## [0.2.15] - 2026-12-29
 
 - Une IA appelée dans un commentaire et interrogée sur l'état d'une carte dit d'abord si elle n'est pas commencée, en cours ou terminée, puis l'échéance et l'avancement ; une carte terminée n'est pas dite en retard même si son échéance est passée.

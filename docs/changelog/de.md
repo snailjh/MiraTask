@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-29
+
+- In einer Tabelle im Text lässt sich die Linie zwischen zwei Spalten ziehen, um eine Spalte breiter oder schmaler zu machen, auf Karten und auf Seiten einer Dokumententafel; die Breite bleibt erhalten.
+
 ## [0.2.15] - 2026-12-29
 
 - Eine in einem Kommentar gerufene KI nennt auf die Frage nach dem Stand einer Karte zuerst, ob sie noch nicht begonnen, in Arbeit oder erledigt ist, und dann Frist und Fortschritt; eine erledigte Karte gilt nicht als verspätet, auch wenn ihre Frist vorbei ist.

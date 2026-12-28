@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-29
+
+- En una tabla del cuerpo, la línea entre dos columnas se puede arrastrar para ensanchar o estrechar una columna, en tarjetas y en páginas de un tablero de documentos; el ancho se guarda.
+
 ## [0.2.15] - 2026-12-29
 
 - Una IA llamada en un comentario y preguntada por el estado de una tarjeta dice primero si no ha empezado, está en curso o está terminada, y luego el plazo y el avance; una tarjeta terminada no se da por retrasada aunque su plazo haya pasado.

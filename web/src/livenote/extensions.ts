@@ -2,7 +2,8 @@ import { BlockMath, InlineMath } from '@tiptap/extension-mathematics';
 import { Node as BlockNode, Extension, Mark } from '@tiptap/core';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
-import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
+import { Table, TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
+import { columnResizing } from '@tiptap/pm/tables';
 import { LABEL_COLORS } from '../../../shared/types.ts';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -204,6 +205,20 @@ const fill = {
 const FilledCell = TableCell.extend({ addAttributes() { return { ...this.parent?.(), ...fill }; } });
 const FilledHeader = TableHeader.extend({ addAttributes() { return { ...this.parent?.(), ...fill }; } });
 
+/**
+ * A line between columns can be dragged to make a column wider or narrower; the width is kept with the body. Also in an
+ * editor that becomes editable only later, as a page written by many does once it has its document, which the table of
+ * tiptap leaves without: the dragging itself is only where the editor can be changed.
+ */
+const SizedTable = Table.extend({
+  addProseMirrorPlugins() {
+    const own = this.parent?.() ?? [];
+    if (this.editor.isEditable) return own;
+    const { handleWidth, cellMinWidth, lastColumnResizable } = this.options;
+    return [columnResizing({ handleWidth, cellMinWidth, defaultCellMinWidth: cellMinWidth, View: null, lastColumnResizable }), ...own];
+  },
+}).configure({ renderWrapper: true, resizable: true, cellMinWidth: 60 });
+
 /** Cells that hold only a color code are painted with that color. */
 function swatches(doc: PmNode): DecorationSet {
   const found: Decoration[] = [];
@@ -280,7 +295,8 @@ export const bodyExtensions = [
   TaskList,
   TaskItem.configure({ nested: true }),
   TextAlign,
-  TableKit.configure({ table: { renderWrapper: true }, tableCell: false, tableHeader: false }),
+  SizedTable,
+  TableKit.configure({ table: false, tableCell: false, tableHeader: false }),
   FilledCell,
   FilledHeader,
   TextColor,

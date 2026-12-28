@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-29
+
+- In a table in a body, the line between two columns can be dragged to make a column wider or narrower, on cards and on pages of a board of documents; the width is kept.
+
 ## [0.2.15] - 2026-12-29
 
 - An AI called in a comment and asked how a card stands says first whether it is not started, in progress or done, and then how it goes; a card that is done is not called late for a due date it passed.

@@ -1442,6 +1442,9 @@ textarea.editable[readonly] { cursor: default; }
 .tiptap [data-highlight] { padding: 1px 0; border-radius: 3px; background: var(--tint); box-decoration-break: clone; }
 .tiptap :is(th, td)[data-fill] { background: var(--tint); }
 .tiptap .selectedCell { background: var(--accent-soft); }
+/* The line between two columns, which can be dragged: shown where the mouse is on it, and while it is dragged. */
+.tiptap .column-resize-handle { position: absolute; top: -1px; right: -2px; bottom: -1px; width: 3px; background: var(--accent); pointer-events: none; z-index: 1; }
+.tiptap.resize-cursor, .tiptap.resize-cursor * { cursor: col-resize; }
 .tiptap blockquote { margin-inline: 0; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); }
 .tiptap [data-type='taskList'] li { display: flex; align-items: flex-start; gap: 9px; padding: 2px 0; }
 .tiptap [data-type='taskList'] label { display: flex; align-items: center; height: 1.7em; }
