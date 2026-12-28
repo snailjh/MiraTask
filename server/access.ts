@@ -94,11 +94,16 @@ export function makeAccess(x: Core) {
    */
   const deleted = () => fail(404, '보드가 삭제되었습니다.');
   const shut = () => fail(404, '이 보드를 볼 권한이 없습니다. 필요하면 보드 오너에게 멤버로 넣어 달라고 하세요.');
-  /** A board the user works on, or the own board of someone, which is looked at as isPrivate says. */
+  /**
+   * A board the user works on, or the own board of someone, which is looked at as isPrivate says: only by who was given
+   * something on it, as no more of it is theirs to see, not even whose it is.
+   */
   const boardRow = (c: Context<Env>) => {
     const b = rowOf('boards', Number(c.req.param('id')) || 0);
     if (!b) throw deleted();
-    if (!b.personal_of && !seesBoard(b.id, c.get('user').id)) throw b.tutorial_of ? deleted() : shut();
+    const me = c.get('user').id;
+    if (!b.personal_of && !seesBoard(b.id, me)) throw b.tutorial_of ? deleted() : shut();
+    if (b.personal_of && b.personal_of !== me && !get(`SELECT 1 FROM cards c WHERE c.board_id = ? AND ${givenTo(me).sql} LIMIT 1`, b.id, ...givenTo(me).args)) throw shut();
     return b;
   };
   /** A 슈퍼관리자, who may do anything on a team board. */
@@ -151,7 +156,12 @@ export function makeAccess(x: Core) {
     return part;
   };
   const columnRow = (c: Context<Env>) => partRow(c, 'columns', COLUMN_GONE);
-  const labelRow = (c: Context<Env>) => partRow(c, 'labels', LABEL_GONE);
+  /** A label, of a board that the user works on, as workBoardRow says: not one they only look at, nor a closed one. */
+  const labelRow = (c: Context<Env>) => {
+    const l = partRow(c, 'labels', LABEL_GONE);
+    if (viewsOnly(l.board_id, c.get('user').id)) throw fail(403, lookOnly(l.board_id));
+    return l;
+  };
 
   const held = (card: Pick<CardRow, 'assignee_id' | 'created_by'>) => ({ assigneeId: card.assignee_id, createdBy: card.created_by });
   const isGivenTo = (id: number | null, userId: number) => id !== null && !!get('SELECT 1 FROM cards WHERE id = ? AND assignee_id = ?', id, userId);
@@ -228,6 +238,7 @@ export function makeAccess(x: Core) {
   const ownRunBoardRow = (c: Context<Env>) => {
     const b = openBoardRow(c);
     if (!owns(b, c.get('user').id)) throw fail(403, '프로세스의 흐름은 보드 오너만 고칠 수 있습니다.');
+    if (isClosed(b.id)) throw fail(403, CLOSED);
     return b;
   };
   const versionRow = (c: Context<Env>, act: CardAct) => {

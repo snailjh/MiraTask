@@ -7,6 +7,17 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-29
+
+- An import reaches only the cards still on its board: one moved since to another board is no longer changed by going on with the import, as by its attachments.
+- The process of a closed board can no longer be changed, by its owners neither.
+- A request to the AI always says which part of the AI it is for, so that a part turned off is never asked.
+- A viewer of a board, and anyone on a closed board, can no longer change or delete its labels.
+- Turning on two-step login ends the account's other logins, made with the password alone: where admins have to use it, they could otherwise do admin work.
+- Someone else's own board opens only to who was given something on it; to anyone else it is not there, not even whose it is.
+- A login waiting for the code from the app or for a new password, and a password mailed for one login, end when the password, two-step login or the account changes.
+- A file still on its way when its login ends, as when the account is turned off, is not kept.
+
 ## [0.2.21] - 2026-12-29
 
 - An account an SSO login takes over also loses the logins elsewhere linked to it before: only the login of whose address it is stays linked.

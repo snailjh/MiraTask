@@ -55,6 +55,6 @@ export const aiRequest = z.object({
   system: z.string().max(10_000),
   prompt: z.string().min(1).max(60_000),
   deep: z.boolean().default(false),
-  /** The part of the AI that asks, which is refused while the 슈퍼관리자 has it off. */
-  feature: z.enum(['summaries', 'writing', 'process', 'reportDrafts']).optional(),
+  /** The part of the AI that asks, which is refused while the 슈퍼관리자 has it off: always said, so none goes unchecked. */
+  feature: z.enum(['summaries', 'writing', 'process', 'reportDrafts']),
 });

@@ -4,6 +4,17 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-29
+
+- Une importation n’atteint que les cartes encore sur son tableau : une carte déplacée depuis vers un autre tableau n’est plus modifiée en poursuivant l’importation, comme par ses pièces jointes.
+- Le processus d’un tableau fermé ne peut plus être modifié, pas même par ses propriétaires.
+- Une requête à l’IA dit toujours à quelle partie de l’IA elle s’adresse, pour qu’une partie désactivée ne soit jamais sollicitée.
+- Un lecteur d’un tableau, et personne sur un tableau fermé, ne peut plus modifier ni supprimer ses étiquettes.
+- Activer la double authentification met fin aux autres connexions du compte, faites avec le seul mot de passe : là où les administrateurs doivent l’utiliser, ils auraient sinon pu faire un travail d’administration.
+- Le tableau personnel de quelqu’un d’autre ne s’ouvre qu’à qui s’y est vu confier quelque chose ; pour les autres il n’est pas là, pas même à qui il est.
+- Une connexion qui attend le code de l’application ou un nouveau mot de passe, et un mot de passe envoyé par mail pour une connexion, prennent fin quand le mot de passe, la double authentification ou le compte change.
+- Un fichier encore en cours d’envoi quand sa connexion prend fin, comme quand le compte est désactivé, n’est pas gardé.
+
 ## [0.2.21] - 2026-12-29
 
 - Un compte repris par une connexion SSO perd aussi les autres connexions qui lui étaient liées : seule reste liée la connexion de la personne à qui appartient l’adresse.

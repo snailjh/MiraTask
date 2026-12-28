@@ -182,7 +182,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
 
   app.post('/api/ai', async (c) => {
     const { feature, ...request } = await body(c, aiRequest);
-    if (feature && !aiOn(llm, feature)) throw fail(403, AI_FEATURE_OFF);
+    if (!aiOn(llm, feature)) throw fail(403, AI_FEATURE_OFF);
     return answer(c, request);
   });
 

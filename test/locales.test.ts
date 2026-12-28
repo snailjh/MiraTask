@@ -87,7 +87,7 @@ test('account language persists independently and summaries cannot be overwritte
   assert.equal((await json(root('GET',path,undefined,'en'))).text,null,'stale request must not overwrite new-language cache');
   await root('PUT',path,{facts:'data',text:'English summary',language:'en'},'en');
   assert.equal((await json(root('GET',path,undefined,'en'))).text,'English summary');
-  const answer=await root('POST','/ai',{system:'Return 답: and a structured table.',prompt:'Summarize',deep:false},'fr');
+  const answer=await root('POST','/ai',{system:'Return 답: and a structured table.',prompt:'Summarize',deep:false,feature:'summaries'},'fr');
   assert.equal(answer.status,200);await answer.text();
   assert.match(seen.at(-1).messages[0].content,/Response language: French/);
   assert.match(seen.at(-1).messages[0].content,/Preserve all existing user-authored names/);

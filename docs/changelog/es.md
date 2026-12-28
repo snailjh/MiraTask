@@ -4,6 +4,17 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-29
+
+- Una importación solo llega a las tarjetas que siguen en su tablero: una movida después a otro tablero ya no cambia al continuar la importación, como con sus adjuntos.
+- El proceso de un tablero cerrado ya no se puede cambiar, tampoco por sus propietarios.
+- Una solicitud a la IA siempre dice para qué parte de la IA es, así que nunca se pregunta a una parte desactivada.
+- Quien solo ve un tablero, y nadie en un tablero cerrado, ya no puede cambiar ni eliminar sus etiquetas.
+- Activar la verificación en dos pasos cierra las otras sesiones de la cuenta, abiertas solo con la contraseña: donde los administradores deben usarla, de otro modo podían hacer tareas de administración.
+- El tablero propio de otra persona solo se abre a quien recibió algo en él; para los demás no está, ni siquiera de quién es.
+- Un inicio de sesión que espera el código de la aplicación o una contraseña nueva, y una contraseña enviada por correo para un inicio de sesión, terminan cuando cambian la contraseña, la verificación en dos pasos o la cuenta.
+- Un archivo que aún se está subiendo cuando termina su sesión, como al desactivarse la cuenta, no se guarda.
+
 ## [0.2.21] - 2026-12-29
 
 - Una cuenta que toma un inicio de sesión SSO pierde también los otros inicios de sesión vinculados antes: solo queda vinculado el de quien es dueño de la dirección.

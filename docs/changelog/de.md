@@ -4,6 +4,17 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-29
+
+- Ein Import erreicht nur die Karten, die noch auf seinem Board sind: eine seitdem auf ein anderes Board verschobene wird durch das Fortsetzen des Imports, etwa durch Anhänge, nicht mehr geändert.
+- Der Prozess eines beendeten Boards kann nicht mehr geändert werden, auch nicht von seinen Ownern.
+- Eine Anfrage an die KI sagt immer, für welchen Teil der KI sie ist, damit ein abgeschalteter Teil nie gefragt wird.
+- Wer ein Board nur ansieht, und auf einem beendeten Board niemand, kann dessen Labels nicht mehr ändern oder löschen.
+- Das Einschalten der Zwei-Faktor-Anmeldung beendet die anderen Anmeldungen des Kontos, die nur mit dem Passwort gemacht wurden: wo Admins sie benutzen müssen, hätten diese sonst Verwaltungsarbeit tun können.
+- Das eigene Board eines anderen öffnet sich nur, wem dort etwas übergeben wurde; für alle anderen ist es nicht da, nicht einmal, wessen es ist.
+- Eine Anmeldung, die auf den Code der App oder ein neues Passwort wartet, und ein per Mail gesendetes Passwort für eine Anmeldung enden, wenn sich das Passwort, die Zwei-Faktor-Anmeldung oder das Konto ändert.
+- Eine Datei, die noch unterwegs ist, wenn ihre Anmeldung endet, etwa weil das Konto abgeschaltet wird, wird nicht behalten.
+
 ## [0.2.21] - 2026-12-29
 
 - Ein Konto, das eine SSO-Anmeldung übernimmt, verliert auch die vorher mit ihm verknüpften anderen Anmeldungen: nur die Anmeldung dessen, dem die Adresse gehört, bleibt verknüpft.

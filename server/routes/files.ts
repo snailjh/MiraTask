@@ -4,6 +4,8 @@ import { type App, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { tx } from '../db.ts';
 import { DiskFull, FileTooLarge } from '../files.ts';
+import { ENDED } from '../auth.ts';
+import { stillIn } from './accounts.ts';
 
 /** Files attached to cards. */
 export function fileRoutes(app: App, x: Ctx) {
@@ -21,6 +23,8 @@ export function fileRoutes(app: App, x: Ctx) {
     let saved!: FileInfo;
     try {
       await files.add(c.req.raw.body as any, max, (id, size) => {
+        // Not kept for a login that ended while the file was on its way, as by the account being turned off.
+        if (!stillIn(x.get, c)) throw fail(401, ENDED);
         cardRow(c); // the card may have been deleted while the file was on its way
         saved = { id, name, type, size, userId: c.get('user').id, createdAt: now() };
         run('INSERT INTO files VALUES (?, ?, ?, ?, ?, ?, ?)', id, card.id, saved.userId, name, type, size, saved.createdAt);

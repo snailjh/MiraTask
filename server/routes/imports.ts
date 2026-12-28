@@ -75,8 +75,14 @@ export function importRoutes(app: App, x: Ctx) {
   /** What of it is in already: issue keys, and the numbers of attachments. */
   const doneOf = (importId: number, kind: 'issue' | 'file') =>
     all('SELECT source_id FROM import_items WHERE import_id = ? AND kind = ?', importId, kind).map((r) => r.source_id as string);
+  /** A card it made, while it is on the board of the import: one moved since to another board is that board's. */
   const cardOfKey = (importId: number, key: string) =>
-    get<CardRow>("SELECT c.* FROM import_items i JOIN cards c ON c.id = i.card_id WHERE i.import_id = ? AND i.kind = 'issue' AND i.source_id = ?", importId, key);
+    get<CardRow>(
+      `SELECT c.* FROM import_items i JOIN imports m ON m.id = i.import_id JOIN cards c ON c.id = i.card_id AND c.board_id = m.board_id
+       WHERE i.import_id = ? AND i.kind = 'issue' AND i.source_id = ?`,
+      importId, key,
+    );
+  const isIn = (importId: number, key: string) => !!get("SELECT 1 FROM import_items WHERE import_id = ? AND kind = 'issue' AND source_id = ?", importId, key);
 
   /** Whether a project was taken in before, into a board that is still there: then the import goes on in that board. */
   app.get('/api/imports/jira', (c) => {
@@ -161,10 +167,10 @@ export function importRoutes(app: App, x: Ctx) {
     tx(db, () => {
       for (const i of p.pages) {
         const there = cardOfKey(r.id, i.key);
-        if (there) {
+        if (there || isIn(r.id, i.key)) {
           // In before without the page it is under, as in a trial: under it now that it is here, if nobody moved it.
-          const above = i.parent && there.page_parent_id === null ? cardOfKey(r.id, i.parent) : undefined;
-          if (above) run('UPDATE cards SET page_parent_id = ?, page_position = ? WHERE id = ?', above.id, i.position, there.id);
+          const above = there && i.parent && there.page_parent_id === null ? cardOfKey(r.id, i.parent) : undefined;
+          if (above) run('UPDATE cards SET page_parent_id = ?, page_position = ? WHERE id = ?', above.id, i.position, there!.id);
           continue;
         }
         const { next_number: number } = get('UPDATE boards SET next_number = next_number + 1 WHERE id = ? RETURNING next_number - 1 AS next_number', r.board_id)!;
@@ -272,7 +278,8 @@ export function importRoutes(app: App, x: Ctx) {
         .map((x) => [x.source_id as string, { file: x.id as string, name: x.name as string }]),
     );
     const cards = all<CardRow>(
-      `SELECT c.* FROM import_items i JOIN cards c ON c.id = i.card_id WHERE i.import_id = ? AND i.kind = 'issue'
+      `SELECT c.* FROM import_items i JOIN imports m ON m.id = i.import_id JOIN cards c ON c.id = i.card_id AND c.board_id = m.board_id
+       WHERE i.import_id = ? AND i.kind = 'issue'
          AND (instr(c.description, '"jira_') > 0 OR instr(c.description, '"confluence_') > 0 OR instr(c.description, '"/confluence-page/') > 0
            OR instr(c.description, '/pages/viewpage.action?pageId=') > 0 OR instr(c.description, '/display/') > 0)`,
       importId,

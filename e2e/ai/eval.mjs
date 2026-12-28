@@ -123,7 +123,7 @@ const textOf = (lines) => {
   }
   return text;
 };
-const ask = async (system, prompt, deep = false) => textOf(await me('POST', '/ai', { system, prompt, deep }, true));
+const ask = async (system, prompt, deep = false) => textOf(await me('POST', '/ai', { system, prompt, deep, feature: 'writing' }, true));
 
 const kinds = {
   '보드 대화': {

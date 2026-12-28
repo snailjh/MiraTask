@@ -33,6 +33,29 @@ const NEW_PASSWORD_MS = 15 * 60 * 1000;
 /** What stands for the password of who joined by SSO: the hash of one that nobody was ever told. */
 const unusable = await hashPassword(newToken());
 
+/** The login a request came by: a session, or an API token. */
+type Login = { userId: number; session: string | null; tokenId: number | null };
+const loginOf = (c: Context<Env>): Login => {
+  const cookie = getCookie(c, COOKIE);
+  return { userId: c.get('user').id, session: cookie ? hashToken(cookie) : null, tokenId: c.get('token')?.id ?? null };
+};
+function holdsLogin(get: Ctx['get'], l: Login) {
+  const at = Date.now();
+  if (l.tokenId !== null) return !!get('SELECT 1 FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.id = ? AND (t.expires_at IS NULL OR t.expires_at > ?) AND u.active = 1', l.tokenId, at);
+  if (l.session !== null) return !!get('SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1', l.session, at);
+  return false;
+}
+/**
+ * Whether the login a request came by still works, for a request that may outlast it, as a long upload. One from
+ * inside, as of an AI, came by none: its account is on.
+ */
+export function stillIn(get: Ctx['get'], c: Context<Env>): boolean {
+  const l = loginOf(c);
+  return l.session === null && l.tokenId === null && c.req.header(INSIDE)
+    ? !!get('SELECT 1 FROM users WHERE id = ? AND active = 1', l.userId)
+    : holdsLogin(get, l);
+}
+
 /**
  * What an API token may do: the work on boards and cards, as its owner may, and reading who is on the team. Not the
  * account, the team or the server, nor the webhooks, nor making more tokens: someone who got hold of one gets no
@@ -68,6 +91,14 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     for (const [k, old] of tickets) if (old.expiresAt < Date.now()) tickets.delete(k);
     tickets.set(hashToken(ticket), { ...t, expiresAt: Date.now() + (t.stage === 'otp' ? OTP_TICKET_MS : NEW_PASSWORD_MS) });
     return ticket;
+  };
+  /**
+   * The logins of someone that are under way, waiting for the code from the app or for a new password, and the
+   * password mailed to them: they go when the password, the app or the account changes, as what let them start did.
+   */
+  const forgetWaiting = (userId: number) => {
+    for (const [k, t] of tickets) if (t.userId === userId) tickets.delete(k);
+    temps.forget(userId);
   };
   /** The ticket for that stage, when it still works. */
   const ticketOf = (ticket: string, stage: 'otp' | 'password') => {
@@ -193,7 +224,6 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
    * being turned off, a password set anew or the login taken away elsewhere, is closed at once: it would go on telling
    * of what changes, as of pages being written, to someone who may no longer see them.
    */
-  type Login = { userId: number; session: string | null; tokenId: number | null };
   const connections = new Map<(e: ServerEvent) => void, Login & { end: () => void }>();
   /**
    * Whether what lets someone into the account changed while their password was being worked out, as when an SSO login
@@ -203,12 +233,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     const now = get('SELECT password_hash, otp_secret FROM users WHERE id = ? AND active = 1', u.id);
     return !now || now.password_hash !== u.password_hash || now.otp_secret !== u.otp_secret;
   };
-  const holds = (l: Login) => {
-    const at = Date.now();
-    if (l.tokenId !== null) return !!get('SELECT 1 FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.id = ? AND (t.expires_at IS NULL OR t.expires_at > ?) AND u.active = 1', l.tokenId, at);
-    if (l.session !== null) return !!get('SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1', l.session, at);
-    return false;
-  };
+  const holds = (l: Login) => holdsLogin(get, l);
   const endGone = () => { for (const k of connections.values()) if (!holds(k)) k.end(); };
 
   /** Who an API token is for, while it works, and what it may do, which the request keeps. */
@@ -383,6 +408,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       run('DELETE FROM sessions WHERE user_id = ?', t.userId);
       endGone();
       run('DELETE FROM invites WHERE user_id = ?', t.userId);
+      forgetWaiting(t.userId);
       return t.userId;
     });
     audit(id, 'password-mail', id);
@@ -457,8 +483,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
           run('DELETE FROM api_tokens WHERE user_id = ?', id);
           run('DELETE FROM invites WHERE user_id = ?', id);
           run('DELETE FROM user_logins WHERE user_id = ?', id);
-          temps.forget(id);
-          for (const [k, t] of tickets) if (t.userId === id) tickets.delete(k);
+          forgetWaiting(id);
           audit(id, 'sso-takeover', id, sso!.name);
         }
         link(id);
@@ -540,7 +565,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
         run('DELETE FROM invites WHERE user_id = ?', i.user_id);
       });
       loginThrottle.clear(i.email);
-      temps.forget(i.user_id);
+      forgetWaiting(i.user_id);
       audit(i.user_id, 'password-reset', i.user_id);
       // A new password is not the code from the app: with that, they log in again.
       if (get('SELECT otp_secret FROM users WHERE id = ?', i.user_id)?.otp_secret) return c.json({ ok: true, login: true });
@@ -628,8 +653,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   app.get('/api/events', (c) =>
     streamSSE(c, async (stream) => {
       const id = c.get('user').id;
-      const cookie = getCookie(c, COOKIE);
-      const login = { userId: id, session: cookie ? hashToken(cookie) : null, tokenId: c.get('token')?.id ?? null };
+      const login = loginOf(c);
       // Nothing more goes out once the login has run out, however it did.
       const send = (e: ServerEvent) => {
         if (stream.aborted) return;
@@ -697,14 +721,14 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     // A new address is taken once the code sent to it comes back. What else changes, changes now.
     const ticket = isNewEmail && mailOn() ? await codes.start(p.email!, '이메일 변경', { kind: 'email', userId: me.id } satisfies NewEmail, placeOf(c)) : null;
     // Not if the account was taken over, or this login ended, while that was worked out.
-    if (changedSince(before) || !holds({ userId: me.id, session: hashToken(getCookie(c, COOKIE) ?? ''), tokenId: null })) throw fail(401, ENDED);
+    if (changedSince(before) || !holds(loginOf(c))) throw fail(401, ENDED);
     patch('users', me.id, { name: p.name, email: ticket ? undefined : p.email, password_hash: hash, email_verified: isNewEmail && !ticket ? 0 : undefined });
     if (hash) {
       // Signs out every other browser, and ends reset links that are still around.
       run('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?', me.id, hashToken(getCookie(c, COOKIE)!));
       endGone();
       run('DELETE FROM invites WHERE user_id = ?', me.id);
-      temps.forget(me.id);
+      forgetWaiting(me.id);
     }
     emit({ type: 'users' });
     return c.json(ticket ? { verify: true, ticket, email: p.email } : { ok: true });
@@ -885,6 +909,11 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (!get('SELECT otp_pending FROM users WHERE id = ?', me.id)?.otp_pending) throw fail(409, 'QR 코드부터 다시 만들어 주세요.');
     checkCode(me.id, code, 'otp_pending');
     run('UPDATE users SET otp_secret = otp_pending, otp_pending = NULL WHERE id = ?', me.id);
+    // The other logins were made with the password alone: they log in again, with the code. Where an admin has to use
+    // one, a login that was let do no admin work would be let do it, being of an account that now has the code.
+    run('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?', me.id, hashToken(getCookie(c, COOKIE) ?? ''));
+    endGone();
+    forgetWaiting(me.id);
     emit({ type: 'users' });
     return c.json({ ok: true });
   });
@@ -897,6 +926,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (isAdmin(me) && isAdminOtpRequired()) throw fail(400, '관리자는 2단계 인증을 꼭 써야 해서 끌 수 없습니다.');
     checkCode(me.id, code, 'otp_secret');
     run('UPDATE users SET otp_secret = NULL, otp_pending = NULL WHERE id = ?', me.id);
+    forgetWaiting(me.id);
     emit({ type: 'users' });
     return c.json({ ok: true });
   });
@@ -1053,6 +1083,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   app.delete('/api/users/:id/otp', (c) => {
     const u = otherRow(c);
     run('UPDATE users SET otp_secret = NULL, otp_pending = NULL WHERE id = ?', u.id);
+    forgetWaiting(u.id);
     otpThrottle.clear(`user ${u.id}`); // a fresh start, as with a new phone
     audit(c.get('user').id, 'otp-removed', u.id);
     emit({ type: 'users' });
@@ -1113,6 +1144,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (active === false) {
       run('DELETE FROM sessions WHERE user_id = ?', u.id);
       endGone();
+      forgetWaiting(u.id);
       // Links to set a password for them, and those they made for others to join, which they could pass on still.
       run('DELETE FROM invites WHERE user_id = ? OR created_by = ?', u.id, u.id);
     }

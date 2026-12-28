@@ -1778,9 +1778,10 @@ test('everyone has a board of their own, which only they see and which stays', a
   assert.equal((await call('DELETE', `/boards/${id}`)).status, 400);
   assert.equal((await call('PATCH', `/boards/${id}/guide`, { text: toRichText('표로 쓴다', []) })).status, 200);
   assert.equal((await call('GET', `/boards/${id}/guide`)).data.plain, '표로 쓴다');
-  assert.equal((await mate('GET', `/boards/${id}/guide`)).data.plain, '');
+  // Someone else's is not there for them, till something on it is given to them.
+  assert.equal((await mate('GET', `/boards/${id}/guide`)).status, 404);
   for (const [method, path, body] of [['PATCH', '', { name: 'x' }], ['DELETE', ''], ['PATCH', '/guide', { text: null }]] as const) {
-    assert.equal((await mate(method, `/boards/${id}${path}`, body)).status, 403);
+    assert.equal((await mate(method, `/boards/${id}${path}`, body)).status, 404);
   }
 
   const own = (await call('POST', `/boards/${id}/cards`, { columnId: todo.id, title: '혼자 할 일' })).data;
@@ -1790,7 +1791,7 @@ test('everyone has a board of their own, which only they see and which stays', a
   assert.deepEqual([await find(call), await find(mate)], [1, 0]);
   assert.deepEqual((await mate('GET', '/search')).data, []);
   const peek = async () => ((await mate('GET', `/boards/${id}`)).data as BoardDetail).cards.length;
-  assert.equal(await peek(), 0);
+  assert.equal((await mate('GET', `/boards/${id}`)).status, 404);
   await call('PATCH', `/cards/${own.id}`, { assigneeId: mateId });
   const { name } = (await call('GET', '/me')).data.user;
   assert.deepEqual([await mine(mate), await find(mate), await peek()], [[['혼자 할 일', `${name}의 작업`]], 1, 1], 'until it is given to them');
@@ -1845,7 +1846,9 @@ test('on the own board of someone else, only what was given can be seen or chang
     ['PATCH', `/columns/${todo.id}`, { name: '바꾼 칸' }], ['POST', `/columns/${todo.id}/move`, { direction: 1 }], ['DELETE', `/columns/${doing.id}`],
     ['POST', `/boards/${own.id}/labels`, { name: 'x', color: 'red' }], ['PATCH', `/labels/${label}`, { name: 'y' }], ['DELETE', `/labels/${label}`],
   ] as [string, string, object?][]) {
-    assert.equal((await other(method, path, data)).status, 403, `${method} ${path}`);
+    // The board itself is not there for them; a part of it, by its number, is not theirs to change, and the columns
+    // are fixed for anyone.
+    assert.equal((await other(method, path, data)).status, path.startsWith('/boards/') && !path.endsWith('/columns') ? 404 : 403, `${method} ${path}`);
   }
   const after = (await boardOf(call));
   assert.deepEqual([after.cards.map((c: Card) => c.title), after.columns.map((k: Column) => k.name)], [['비밀'], ['할 일', '진행 중', '완료']]);
@@ -3280,7 +3283,7 @@ async function fakeLlm(answer: (request: any, res: ServerResponse) => void, mode
       method: 'POST',
       signal,
       headers: { 'x-mira': '1', cookie, 'content-type': 'application/json' },
-      body: JSON.stringify({ system: 'S', prompt: 'P', ...body }),
+      body: JSON.stringify({ system: 'S', prompt: 'P', feature: 'writing', ...body }),
     });
   const lines = async (res: Response) => (await res.text()).trim().split('\n').map((l) => JSON.parse(l));
   const choose = async (chosen: string | null) => assert.equal((await call('PATCH', '/ai/models', { chosen })).status, 200);
@@ -4502,7 +4505,7 @@ test('a board of Trello or rows of a CSV file come in as a board, with labels, a
   const mate = client();
   await mate('POST', `/invites/${token}`, member);
   const own = ((await mate('GET', '/boards')).data as { id: number; isPersonal: boolean }[]).find((b) => b.isPersonal)!;
-  assert.equal((await app.request(`/api/boards/${own.id}/export.csv`, { headers: { cookie } })).status, 403);
+  assert.equal((await app.request(`/api/boards/${own.id}/export.csv`, { headers: { cookie } })).status, 404);
 });
 
 test('of the admins there were, the first becomes the 슈퍼관리자', () => {
@@ -5489,4 +5492,192 @@ test('the events of a login that has run out stop before the next one, which it 
   const read = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return 'ended'; told.push(decoder.decode(value)); } })();
   assert.equal(await Promise.race([read, new Promise((r) => setTimeout(() => r('open'), 2000))]), 'ended');
   assert.deepEqual(told.filter((t) => t.includes('data: {')), [], 'nothing of what changed');
+});
+
+// ---- What the review of 0.2.21 found, kept from coming back. ----
+
+test('who only looks at a board, and anyone on a closed one, cannot change or delete its labels', async () => {
+  const { client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const boardId = (await call('POST', '/boards', { name: '보드' })).data.id;
+  const columnId = (await call('GET', `/boards/${boardId}`)).data.columns[0].id;
+  const labelId = (await call('POST', `/boards/${boardId}/labels`, { name: '긴급', color: 'red' })).data.id;
+  const cardId = (await call('POST', `/boards/${boardId}/cards`, { columnId, title: '카드', labelIds: [labelId] })).data.id;
+  db.prepare('INSERT OR IGNORE INTO card_labels (card_id, label_id, position) VALUES (?, ?, 0)').run(cardId, labelId);
+  const look = await joiner(client, call)(member);
+  assert.equal((await call('PUT', `/boards/${boardId}/members/users/${look.id}`, { role: 'viewer' })).status, 200);
+  assert.equal((await look.call('PATCH', `/labels/${labelId}`, { name: '바뀜' })).status, 403);
+  assert.equal((await look.call('DELETE', `/labels/${labelId}`)).status, 403);
+  assert.equal(db.prepare('SELECT name FROM labels WHERE id = ?').get(labelId)!.name, '긴급');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM card_labels WHERE label_id = ?').get(labelId)!.n, 1, 'the card keeps it');
+  // Closed, nobody changes it, its owner neither.
+  assert.equal((await call('POST', `/boards/${boardId}/close`, {})).status, 200);
+  assert.equal((await call('PATCH', `/labels/${labelId}`, { name: '바뀜' })).status, 403);
+  assert.equal((await call('DELETE', `/labels/${labelId}`)).status, 403);
+  assert.equal((await call('DELETE', `/boards/${boardId}/close`)).status, 200);
+  assert.equal((await call('PATCH', `/labels/${labelId}`, { name: '바뀜' })).status, 200, 'opened again, it is');
+});
+
+test('turning on the code from an app ends the other logins of the account, made with the password alone', async () => {
+  const { client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const { secret: mine } = (await call('POST', '/me/otp/setup')).data;
+  await call('POST', '/me/otp', { code: codeAt(fromBase32(mine), stepAt(Date.now())) });
+  assert.equal((await call('PUT', '/admin/otp', { required: true })).status, 200);
+  const boss = await joiner(client, call)({ name: '팀장', email: 'boss@example.com', password: 'password-3' }, { role: 'admin' });
+  // Another browser, logged in with the password alone, is let do no admin work.
+  const other = client();
+  assert.equal((await other('POST', '/login', { email: 'boss@example.com', password: 'password-3' })).status, 200);
+  assert.equal((await other('POST', '/invites')).status, 403);
+  const { secret } = (await boss.call('POST', '/me/otp/setup')).data;
+  assert.equal((await boss.call('POST', '/me/otp', { code: codeAt(fromBase32(secret), stepAt(Date.now())) })).status, 200);
+  assert.equal((await other('POST', '/invites')).status, 401, 'nor once the account has the code');
+  assert.equal((await other('GET', '/audit')).status, 401);
+  assert.equal((await boss.call('POST', '/invites')).status, 200, 'the browser that showed the code goes on');
+});
+
+test('the own board of someone else opens only to who was given something on it, and tells no one else whose it is', async () => {
+  const { client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const open = (await call('POST', '/boards', { name: '공개', isPublic: true })).data.id;
+  const mate = await joiner(client, call)(member);
+  const guest = await joiner(client, call)({ name: '외부', email: 'guest@partner.com', password: 'password-3' }, { boardId: open });
+  const theirs = ((await mate.call('GET', '/boards')).data as BoardItem[]).find((b) => b.isPersonal)!.id;
+  assert.equal((await guest.call('GET', `/boards/${theirs}`)).status, 404, 'not to a guest from outside');
+  assert.equal((await call('GET', `/boards/${theirs}`)).status, 404, 'nor to anyone given nothing there');
+  // Given a card there, they see it, and no more.
+  const columnId = (await mate.call('GET', `/boards/${theirs}`)).data.columns[0].id;
+  const mine = (await mate.call('POST', `/boards/${theirs}/cards`, { columnId, title: '나만 보는 것' })).data.id;
+  const given = (await mate.call('POST', `/boards/${theirs}/cards`, { columnId, title: '부탁' })).data.id;
+  db.prepare('UPDATE cards SET assignee_id = ? WHERE id = ?').run(guest.id, given);
+  const seen = await guest.call('GET', `/boards/${theirs}`);
+  assert.equal(seen.status, 200);
+  assert.deepEqual(seen.data.cards.map((c: { id: number }) => c.id), [given]);
+  assert.notEqual(mine, given);
+});
+
+test('a login waiting for a new password or for the code from the app goes on no more once the password, the app or the account changed', async () => {
+  const sent: { to: string; subject: string; text: string }[] = [];
+  const mail: Mailer = { from: 'team@example.com', async send(to, subject, text) { sent.push({ to, subject, text }); } };
+  const { client, db } = setup(undefined, undefined, mail);
+  const boss = client();
+  await boss('POST', '/setup', admin);
+  const token = (await boss('POST', '/invites')).data.token;
+  const asked = await client()('POST', `/invites/${token}`, member);
+  await client()('POST', `/invites/${token}/verify`, { ticket: asked.data.ticket, code: /인증번호: (\d{6})/.exec(sent.at(-1)!.text)![1] });
+  const owner = client();
+  await owner('POST', '/login', member);
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  // Someone got in with a password mailed to them, and waits to set their own; the owner sets a new one meanwhile.
+  await client()('POST', '/password/forgot', { email: member.email });
+  await settle();
+  const mailed = /임시 비밀번호: (\S+)/.exec(sent.at(-1)!.text)![1];
+  const waiting = client();
+  const wait = await waiting('POST', '/login', { email: member.email, password: mailed });
+  assert.equal(wait.data.newPassword, true);
+  assert.equal((await owner('PATCH', '/me', { password: 'password-owner', currentPassword: member.password })).status, 200);
+  assert.equal((await waiting('POST', '/login/password', { ticket: wait.data.ticket, password: 'password-taken' })).status, 401);
+  assert.equal((await waiting('GET', '/me')).data.user, null);
+
+  // With the app: the password is right, the code is to come; the password changes, and the code lets no one in.
+  const { secret } = (await owner('POST', '/me/otp/setup')).data;
+  await owner('POST', '/me/otp', { code: codeAt(fromBase32(secret), stepAt(Date.now())) });
+  const code = () => { db.prepare('UPDATE users SET otp_step = -1').run(); return codeAt(fromBase32(secret), stepAt(Date.now())); };
+  const other = client();
+  const first = await other('POST', '/login', { email: member.email, password: 'password-owner' });
+  assert.equal(first.data.otp, true);
+  assert.equal((await owner('PATCH', '/me', { password: 'password-again', currentPassword: 'password-owner' })).status, 200);
+  assert.equal((await other('POST', '/login/otp', { ticket: first.data.ticket, code: code() })).status, 401, 'after a new password');
+  // Nor once the account is turned off.
+  const memberId = (await owner('GET', '/me')).data.user.id;
+  const third = await other('POST', '/login', { email: member.email, password: 'password-again' });
+  assert.equal(third.data.otp, true);
+  assert.equal((await boss('PATCH', `/users/${memberId}`, { active: false })).status, 200);
+  assert.equal((await other('POST', '/login/otp', { ticket: third.data.ticket, code: code() })).status, 401, 'after turned off');
+  assert.equal((await other('GET', '/me')).data.user, null);
+});
+
+test('a file on its way when the account is turned off is not kept', async () => {
+  const { app, client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const boardId = (await call('POST', '/boards', { name: '보드', isPublic: true })).data.id;
+  const columnId = (await call('GET', `/boards/${boardId}`)).data.columns[0].id;
+  const mate = await joiner(client, call)(member);
+  const cardId = (await call('POST', `/boards/${boardId}/cards`, { columnId, title: '카드', assigneeId: mate.id })).data.id;
+  const cookie = await cookieOf(app, member);
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    async pull(ctl) {
+      if (sent === 1) await held;
+      if (sent === 2) return ctl.close();
+      sent++;
+      ctl.enqueue(new Uint8Array(1024));
+    },
+  });
+  const upload = app.request(`/api/cards/${cardId}/files?name=a.bin`, { method: 'POST', headers: { 'x-mira': '1', cookie, 'content-type': 'application/octet-stream' }, body, duplex: 'half' } as RequestInit);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await call('PATCH', `/users/${mate.id}`, { active: false })).status, 200);
+  release();
+  const res = await upload;
+  assert.equal(res.status, 401);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM files').get()!.n, 0);
+});
+
+// ---- What the third review of 0.2.21 found, kept from coming back. ----
+
+test('an import reaches only the cards still on its board, not one moved since to a board the importer does not see', async () => {
+  const { client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const boss = await joiner(client, call)({ name: '팀장', email: 'boss@example.com', password: 'password-3' }, { role: 'admin' });
+  const source = 'http://jira.example.com/jira';
+  const issue = (key: string) => ({ key, title: key, description: toRichText('본문', []), stage: 'todo', priority: 'medium', startDate: null, dueDate: null, doneDate: null, assignee: null, comments: [] });
+  const { id, boardId } = (await boss.call('POST', '/imports/jira', { source, project: 'ABC', name: '가져온 보드' })).data;
+  assert.deepEqual((await boss.call('POST', `/imports/${id}/issues`, { issues: [issue('ABC-1'), issue('ABC-2')] })).data, { added: 2 });
+  const moved = db.prepare("SELECT c.id FROM import_items i JOIN cards c ON c.id = i.card_id WHERE i.source_id = 'ABC-1'").get()!.id as number;
+  // The 슈퍼관리자 takes one into a private board of their own.
+  const hidden = (await call('POST', '/boards', { name: '비밀' })).data.id;
+  assert.equal((await call('POST', `/cards/${moved}/board`, { boardId: hidden })).status, 200);
+  assert.equal(db.prepare('SELECT board_id FROM cards WHERE id = ?').get(moved)!.board_id, hidden);
+  const parents = await boss.call('POST', `/imports/${id}/parents`, { pairs: [{ key: 'ABC-1', parent: 'ABC-2' }, { key: 'ABC-2', parent: 'ABC-1' }] });
+  assert.deepEqual(parents.data, { linked: 0, failed: ['ABC-1', 'ABC-2'] });
+  assert.equal(db.prepare('SELECT parent_id FROM cards WHERE id = ?').get(moved)!.parent_id, null);
+  assert.equal((await boss.call('POST', `/imports/${id}/files?key=ABC-1&attachment=1&sha256=${'0'.repeat(64)}&name=a.txt`, 'x')).status, 404);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM files WHERE card_id = ?').get(moved)!.n, 0);
+  // Sent again, it is in already: not made a second time.
+  assert.deepEqual((await boss.call('POST', `/imports/${id}/issues`, { issues: [issue('ABC-1')] })).data, { added: 0 });
+  assert.equal(((await call('GET', `/boards/${boardId}`)).data as BoardDetail).cards.length, 1);
+  assert.equal((await boss.call('POST', `/imports/${id}/finish`, {})).status, 200);
+});
+
+test('the process of a closed board is not changed, by its owner neither', async () => {
+  const { client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const { id } = (await call('POST', '/processes', { name: '온보딩' })).data;
+  await call('PATCH', `/processes/${id}`, { steps: [step(1, 1, []), step(2, 1, [1])] });
+  const { boardId } = (await call('POST', `/processes/${id}/run`, { name: '1회차', startDate: '2026-01-05', isPublic: true })).data;
+  const steps = ((await call('GET', `/boards/${boardId}`)).data as BoardDetail).cards.filter((c) => c.process).map((c) => ({ id: c.id }));
+  assert.equal((await call('POST', `/boards/${boardId}/close`, {})).status, 200);
+  const change = await call('POST', `/boards/${boardId}/process`, { steps: [...steps, { id: -1, title: '추가', days: 1, after: [] }], remove: [] });
+  assert.equal(change.status, 403);
+  assert.equal(((await call('GET', `/boards/${boardId}`)).data as BoardDetail).cards.length, 2);
+  assert.equal((await call('DELETE', `/boards/${boardId}/close`)).status, 200);
+  assert.equal((await call('POST', `/boards/${boardId}/process`, { steps, remove: [] })).status, 200, 'opened again, it is');
+});
+
+test('an AI request says which part of the AI it is, so that one turned off is never asked', async () => {
+  const { client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  assert.equal((await call('POST', '/ai', { system: 'S', prompt: 'P' })).status, 400, 'not without saying it');
+  assert.equal((await call('POST', '/ai', { system: 'S', prompt: 'P', feature: 'chat' })).status, 400, 'nor a part asked elsewhere');
+  assert.equal((await call('PATCH', '/ai/features', { writing: false })).status, 200);
+  assert.equal((await call('POST', '/ai', { system: 'S', prompt: 'P', feature: 'writing' })).status, 403);
 });
