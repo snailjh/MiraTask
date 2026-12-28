@@ -4688,7 +4688,7 @@ test('a 슈퍼관리자 sees and changes every team board without being on it, b
   // The card is the mate's, and a 슈퍼관리자 may still do anything with it.
   assert.equal((await boss('PATCH', `/cards/${card}`, { title: '고친 일' })).status, 200);
   assert.equal((await boss('POST', `/cards/${card}/move`, { columnId: ((await detail(boss)).data as BoardDetail).columns[1].id })).status, 200);
-  assert.equal((await lead.call('DELETE', `/comments/${said}`)).status, 403, 'a 관리자 takes away only their own');
+  assert.equal((await lead.call('DELETE', `/comments/${said}`)).status, 404, 'a 관리자 not on the board has nothing of it to take away');
   assert.equal((await boss('DELETE', `/comments/${said}`)).status, 200, 'any comment on a team board');
   assert.equal((await boss('PATCH', `/boards/${secret}`, { name: '이름 바꿈' })).status, 200);
 
@@ -5680,4 +5680,105 @@ test('an AI request says which part of the AI it is, so that one turned off is n
   assert.equal((await call('POST', '/ai', { system: 'S', prompt: 'P', feature: 'chat' })).status, 400, 'nor a part asked elsewhere');
   assert.equal((await call('PATCH', '/ai/features', { writing: false })).status, 200);
   assert.equal((await call('POST', '/ai', { system: 'S', prompt: 'P', feature: 'writing' })).status, 403);
+});
+
+test('a comment is not taken back on a closed board, nor from a card its writer no longer sees', async () => {
+  const { client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const mate = await joiner(client, call)(member);
+  const boardId = (await call('POST', '/boards', { name: '보드', isPublic: true })).data.id;
+  const columnId = (await call('GET', `/boards/${boardId}`)).data.columns[0].id;
+  const cardId = (await call('POST', `/boards/${boardId}/cards`, { columnId, title: '카드' })).data.id;
+  const mine = (await mate.call('POST', `/cards/${cardId}/comments`, { body: '첫 댓글' })).data.id;
+  const second = (await mate.call('POST', `/cards/${cardId}/comments`, { body: '둘째 댓글' })).data.id;
+  assert.equal((await call('POST', `/boards/${boardId}/close`, {})).status, 200);
+  assert.equal((await mate.call('DELETE', `/comments/${mine}`)).status, 403, 'closed');
+  assert.equal((await call('DELETE', `/boards/${boardId}/close`)).status, 200);
+  assert.equal((await mate.call('DELETE', `/comments/${mine}`)).status, 200, 'open again');
+  // Off the board, nothing of it is theirs to touch.
+  assert.equal((await call('PUT', `/boards/${boardId}/public`, { isPublic: false })).status, 200);
+  assert.equal((await mate.call('DELETE', `/comments/${second}`)).status, 404);
+});
+
+/**
+ * Every write route of a board's things, as the server's code has them, called by who should be refused: a view-only
+ * member of a private board, the owner of a closed one, a guest from outside on a public board, and a read-only API
+ * token. A route made later is called too. Each is sent with an empty body, and again with one that the owner could
+ * use when the empty one was refused for its form or went through: what goes through is a hole, but what is allowed.
+ */
+test('no write route of a board lets through who only looks, a closed board, a guest from outside or a read-only token', async () => {
+  const { app, client } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const dir = new URL('../server/routes/', import.meta.url);
+  const routes = [...new Set(readdirSync(dir).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/app\.(post|patch|put|delete)\('(\/api\/(?:boards|cards|columns|labels|comments|files|versions|trash|webhooks)\/:id[^']*)'/g)].map((m) => `${m[1]} ${m[2]}`)))]
+    .map((r) => r.split(' ') as [string, string]);
+  assert.ok(routes.length > 40, `${routes.length} routes`);
+  const rank = ([m, p]: [string, string]) => (m !== 'delete' ? 1 : p === '/api/boards/:id/close' ? 3 : p === '/api/boards/:id' ? 4 : 2);
+  routes.sort((x, y) => rank(x) - rank(y));
+  const owner = await joiner(client, call)({ name: '오너', email: 'owner@example.com', password: 'password-3' }, { role: 'admin' });
+  const look = await joiner(client, call)(member);
+  const things = async (name: string, isPublic: boolean) => {
+    const board = (await owner.call('POST', '/boards', { name, isPublic })).data.id as number;
+    const [todo, doing] = (await owner.call('GET', `/boards/${board}`)).data.columns;
+    const label = (await owner.call('POST', `/boards/${board}/labels`, { name: '라벨', color: 'red' })).data.id;
+    const card = (await owner.call('POST', `/boards/${board}/cards`, { columnId: todo.id, title: '카드' })).data.id;
+    const gone = (await owner.call('POST', `/boards/${board}/cards`, { columnId: todo.id, title: '지운 카드' })).data.id;
+    await owner.call('PATCH', `/cards/${card}`, { description: toRichText('하나', []) });
+    await owner.call('PATCH', `/cards/${card}`, { description: toRichText('둘', []) });
+    const comment = (await owner.call('POST', `/cards/${card}/comments`, { body: '댓글' })).data.id;
+    const version = (await owner.call('GET', `/cards/${card}/versions`)).data[0].id;
+    const webhook = (await owner.call('POST', `/boards/${board}/webhooks`, { url: 'https://hooks.example.com/x', events: ['card.created'] })).data.id;
+    await owner.call('DELETE', `/cards/${gone}`);
+    const trash = (await owner.call('GET', `/boards/${board}/trash`)).data[0]?.id;
+    return { board, todo: todo.id, doing: doing.id, label, card, comment, version, webhook, trash, file: 'x' };
+  };
+  const hidden = await things('비공개', false);
+  assert.equal((await owner.call('PUT', `/boards/${hidden.board}/members/users/${look.id}`, { role: 'viewer' })).status, 200);
+  const closed = await things('종료', true);
+  const open = await things('공개', true);
+  const guestsOwn = (await owner.call('POST', '/boards', { name: '게스트의', isPublic: false })).data.id;
+  const guest = await joiner(client, call)({ name: '외부', email: 'guest@partner.com', password: 'password-4' }, { boardId: guestsOwn }, owner.call);
+  assert.equal((await owner.call('POST', `/boards/${closed.board}/close`, {})).status, 200);
+  const { token } = (await owner.call('POST', '/me/tokens', { name: '읽기', canWrite: false, days: 30 })).data;
+  const byToken = async (method: string, path: string, body?: unknown) => {
+    const res = await app.request(`/api${path}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+  type Things = Awaited<ReturnType<typeof things>>;
+  const fill = (path: string, t: Things) => path.replace(/^\/api/, '')
+    .replace(':id', String({ boards: t.board, cards: t.card, columns: t.todo, labels: t.label, comments: t.comment, files: t.file, versions: t.version, trash: t.trash, webhooks: t.webhook }[path.split('/')[2]]))
+    .replace(':userId', String(owner.id)).replace(':groupId', '1').replace(':kind', 'board').replace(':week', '2026-12-28');
+  const bodyOf = (route: string, t: Things): object | undefined => ({
+    'patch /api/boards/:id': { name: '바뀜' }, 'patch /api/boards/:id/guide': { text: null }, 'post /api/boards/:id/cards': { columnId: t.todo, title: '새' },
+    'post /api/boards/:id/labels': { name: '새', color: 'blue' }, 'post /api/boards/:id/columns': { name: '칸' }, 'post /api/boards/:id/process': { steps: [], remove: [] },
+    'post /api/boards/:id/webhooks': { url: 'https://hooks.example.com/y', events: ['card.created'] }, 'put /api/boards/:id/public': { isPublic: true },
+    'put /api/boards/:id/members/users/:userId': { role: 'member' }, 'put /api/boards/:id/members/groups/:groupId': { role: 'member' },
+    'put /api/boards/:id/summaries/:kind': { facts: '사실', text: '요약' }, 'put /api/boards/:id/work-report': { text: '보고' }, 'put /api/boards/:id/chat': { turns: [] },
+    'patch /api/cards/:id': { title: '바뀐 카드' }, 'post /api/cards/:id/move': { columnId: t.doing }, 'post /api/cards/:id/board': { boardId: t.board },
+    'post /api/cards/:id/comments': { body: '새 댓글' }, 'put /api/cards/:id/report-notes/:week': { text: '메모' }, 'patch /api/columns/:id': { name: '칸2' },
+    'post /api/columns/:id/move': { direction: 1 }, 'patch /api/labels/:id': { name: '라벨2' }, 'patch /api/webhooks/:id': { active: false },
+  } as Record<string, object>)[route];
+  // What each may do: their own things, comments where they may comment, and running a closed board.
+  const own = ['put /api/boards/:id/star', 'delete /api/boards/:id/star', 'put /api/cards/:id/star', 'delete /api/cards/:id/star', 'put /api/boards/:id/chat',
+    'put /api/boards/:id/summaries/:kind', 'post /api/cards/:id/collab/presence', 'post /api/boards/:id/chat'];
+  const allowed: Record<string, string[]> = {
+    viewer: [...own, 'post /api/cards/:id/comments'],
+    closed: [...own, 'patch /api/boards/:id', 'patch /api/boards/:id/guide', 'put /api/boards/:id/public', 'put /api/boards/:id/members/users/:userId',
+      'delete /api/boards/:id/members/users/:userId', 'delete /api/boards/:id/members/groups/:groupId', 'post /api/boards/:id/webhooks', 'patch /api/webhooks/:id',
+      'post /api/webhooks/:id/ping', 'delete /api/webhooks/:id', 'delete /api/boards/:id/close', 'delete /api/boards/:id'],
+    guest: [], token: [],
+  };
+  const through: string[] = [];
+  for (const [who, send, t] of [['viewer', look.call, hidden], ['closed', owner.call, closed], ['guest', guest.call, open], ['token', byToken, hidden]] as const) {
+    for (const [method, path] of routes) {
+      const route = `${method} ${path}`;
+      let r = await send(method.toUpperCase(), fill(path, t), {});
+      const again = bodyOf(route, t);
+      if (r.status === 400 || (r.status < 300 && method !== 'delete' && again)) r = await send(method.toUpperCase(), fill(path, t), again ?? {});
+      if ((r.status < 300 || r.status === 400) && !allowed[who].includes(route)) through.push(`${who} ${r.status} ${route}`);
+    }
+  }
+  assert.deepEqual(through, []);
 });

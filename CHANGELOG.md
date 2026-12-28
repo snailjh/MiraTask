@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.23] - 2026-12-29
+
+- A comment can no longer be taken back on a closed board, nor by its writer once they no longer see its card.
+
 ## [0.2.22] - 2026-12-29
 
 - An import reaches only the cards still on its board: one moved since to another board is no longer changed by going on with the import, as by its attachments.

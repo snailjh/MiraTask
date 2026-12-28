@@ -10,7 +10,7 @@ import type { Agents } from '../agent.ts';
 
 /** Comments, and what people are told of. */
 export function noticeRoutes(app: App, x: Ctx, agents: Agents) {
-  const { db, all, run, insert, emit, emitNotices, now, body, row, rowOf, nameOf, cardRow, cardOf, touch, notify, mentioned, isSuperId, isClosed, CLOSED } = x;
+  const { db, all, run, insert, emit, emitNotices, now, body, row, rowOf, nameOf, cardRow, cardOf, touch, notify, mentioned, isSuperId, isClosed, CLOSED, allowed } = x;
 
   // ---- Comments ----
 
@@ -42,9 +42,13 @@ export function noticeRoutes(app: App, x: Ctx, agents: Agents) {
 
   app.delete('/api/comments/:id', (c) => {
     const m = row(c, 'comments', COMMENT_GONE);
-    // A 슈퍼관리자 may take away any on a team board, as what should not have been written there.
+    // Only on a card the user still sees: who is no longer on its board has nothing there to take back.
+    allowed(cardOf(m), c, 'see', COMMENT_GONE);
+    // A 슈퍼관리자 may take away any on a team board, as what should not have been written there, a closed one too.
     const isRuled = isSuperId(c.get('user').id) && !rowOf('boards', cardOf(m).board_id)!.personal_of;
     if (m.user_id !== c.get('user').id && !isRuled) throw fail(403, '내가 쓴 댓글만 삭제할 수 있습니다.');
+    // On a closed board nobody comments, nor takes a comment back.
+    if (!isRuled && isClosed(cardOf(m).board_id)) throw fail(403, CLOSED);
     const told = all('SELECT user_id FROM notices WHERE comment_id = ?', m.id);
     run('DELETE FROM comments WHERE id = ?', m.id);
     told.forEach((n) => emitNotices(n.user_id));

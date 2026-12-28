@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.23] - 2026-12-29
+
+- Ya no se puede retirar un comentario en un tablero cerrado, ni lo puede hacer su autor cuando ya no ve su tarjeta.
+
 ## [0.2.22] - 2026-12-29
 
 - Una importación solo llega a las tarjetas que siguen en su tablero: una movida después a otro tablero ya no cambia al continuar la importación, como con sus adjuntos.

@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.23] - 2026-12-29
+
+- Auf einem beendeten Board kann ein Kommentar nicht mehr zurückgenommen werden, auch nicht von seinem Verfasser, sobald dieser die Karte nicht mehr sieht.
+
 ## [0.2.22] - 2026-12-29
 
 - Ein Import erreicht nur die Karten, die noch auf seinem Board sind: eine seitdem auf ein anderes Board verschobene wird durch das Fortsetzen des Imports, etwa durch Anhänge, nicht mehr geändert.

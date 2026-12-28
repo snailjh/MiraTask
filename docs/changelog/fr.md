@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.23] - 2026-12-29
+
+- Un commentaire ne peut plus être retiré sur un tableau fermé, ni par son auteur dès qu’il ne voit plus sa carte.
+
 ## [0.2.22] - 2026-12-29
 
 - Une importation n’atteint que les cartes encore sur son tableau : une carte déplacée depuis vers un autre tableau n’est plus modifiée en poursuivant l’importation, comme par ses pièces jointes.
