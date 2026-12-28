@@ -71,10 +71,14 @@ turned on. A calendar service turned off takes no new connections; calendars alr
 Two ways, with a script for each that asks the few things it needs, writes `.env` the first time and waits until the
 server answers. Run either again to update: `git pull` first, and it makes a backup before the new version starts.
 
+Node.js is the way we recommend on macOS and Linux: the server then updates itself with the **Update** button in the
+app, and Docker needs the script run again for each version. Docker suits a computer that should not get Node.js, or
+one that runs its other services in Docker.
+
 ```sh
 git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
-./install-docker.sh     # with Docker
-./install.sh            # or with Node.js 24 or later, as a service
+./install.sh            # with Node.js 24 or later, as a service (recommended)
+./install-docker.sh     # or with Docker
 ```
 
 On Windows, in PowerShell, one command to a line (Windows PowerShell 5.1 has no `&&`). `-ExecutionPolicy Bypass`
@@ -83,51 +87,14 @@ lets the script run where running scripts is turned off, for this one run only:
 ```powershell
 git clone https://github.com/snailjh/MiraTask.git
 cd MiraTask
-powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # with Docker Desktop
-powershell -ExecutionPolicy Bypass -File .\install.ps1          # or with Node.js 24 or later, kept running
+powershell -ExecutionPolicy Bypass -File .\install.ps1          # with Node.js 24 or later, kept running
+powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # or with Docker Desktop
 ```
 
-`install-docker.ps1` and `install.ps1` do what the two `.sh` scripts do and take `-Yes`, `-Help` and the like
+`install.ps1` and `install-docker.ps1` do what the two `.sh` scripts do and take `-Yes`, `-Help` and the like
 instead of `-y` and `--help`.
 
 The scripts speak Korean on a computer set to Korean and English elsewhere; `MIRA_LANG=en` or `MIRA_LANG=ko` chooses.
-
-### Docker
-
-`./install-docker.sh` checks Docker and Docker Compose 2.24 or later, builds the image from this folder and starts it.
-`--image` takes the released image from the GitHub Container Registry instead, as does the script in a folder with
-only [compose.yaml](compose.yaml). The same by hand:
-
-```sh
-docker compose up -d --build    # build this folder
-docker compose up -d            # or the released image
-```
-
-To run the AI in Docker too, with Ollama, use `./install-docker.sh --ollama`, or put this in the `.env` next to
-`compose.yaml`. The first start downloads Gemma 4 E4B and bge-m3, about 10 GB:
-
-```sh
-COMPOSE_PROFILES=ollama
-LLM_URL=http://ollama:11434/v1
-EMBED_MODEL=bge-m3
-```
-
-On Linux with an NVIDIA GPU, uncomment `deploy` under `ollama` in `compose.yaml`. On a Mac, Docker has no GPU: install
-LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is the Mac as seen from the container
-(`localhost` there would be the container itself).
-
-Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
-`compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.7` pins
-the released version.
-
-The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
-away with the backups in it. So `./install-docker.sh` asks for a folder of this computer that gets a copy of every
-daily backup: `mira-backups` next to `compose.yaml` unless another is given, better on an external disk or a NAS, and
-`-` for none. It writes `MIRA_BACKUP_HOST` and `BACKUP_DIR=/backup` to `.env` and a `compose.override.yaml` that puts
-the folder at `/backup` in the container, then checks that the container can write there. Docker Desktop shares
-`/Users` and `/Volumes`; Colima shares only the home folder unless started with `--mount`. To change the folder, edit
-`MIRA_BACKUP_HOST` in `.env` and run the script again; empty, the copy outside Docker stops.
 
 ### Node.js
 
@@ -156,6 +123,43 @@ npm start
 
 Open `http://localhost:4000`. The data goes to `./data`. The server takes connections only from this computer unless
 `HOST=0.0.0.0`.
+
+### Docker
+
+`./install-docker.sh` checks Docker and Docker Compose 2.24 or later, builds the image from this folder and starts it.
+`--image` takes the released image from the GitHub Container Registry instead, as does the script in a folder with
+only [compose.yaml](compose.yaml). The same by hand:
+
+```sh
+docker compose up -d --build    # build this folder
+docker compose up -d            # or the released image
+```
+
+To run the AI in Docker too, with Ollama, use `./install-docker.sh --ollama`, or put this in the `.env` next to
+`compose.yaml`. The first start downloads Gemma 4 E4B and bge-m3, about 10 GB:
+
+```sh
+COMPOSE_PROFILES=ollama
+LLM_URL=http://ollama:11434/v1
+EMBED_MODEL=bge-m3
+```
+
+On Linux with an NVIDIA GPU, uncomment `deploy` under `ollama` in `compose.yaml`. On a Mac, Docker has no GPU: install
+LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is the Mac as seen from the container
+(`localhost` there would be the container itself).
+
+Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
+`compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.8` pins
+the released version.
+
+The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
+away with the backups in it. So `./install-docker.sh` asks for a folder of this computer that gets a copy of every
+daily backup: `mira-backups` next to `compose.yaml` unless another is given, better on an external disk or a NAS, and
+`-` for none. It writes `MIRA_BACKUP_HOST` and `BACKUP_DIR=/backup` to `.env` and a `compose.override.yaml` that puts
+the folder at `/backup` in the container, then checks that the container can write there. Docker Desktop shares
+`/Users` and `/Volumes`; Colima shares only the home folder unless started with `--mount`. To change the folder, edit
+`MIRA_BACKUP_HOST` in `.env` and run the script again; empty, the copy outside Docker stops.
 
 ### First steps
 

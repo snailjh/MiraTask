@@ -5,6 +5,14 @@ What changed in each version of Mira Task. A release is made by tagging the vers
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-28
+
+- On Linux, `sudo ./install.sh` installs the packages and builds the page as the owner of the folder, who runs the
+  service. They were made as root, and the **Update** button then failed on `npm ci` with `EACCES`; running the script
+  again puts an earlier install right.
+- The READMEs recommend the Node.js install on macOS and Linux, which updates with the **Update** button, and list it
+  before Docker.
+
 ## [0.2.7] - 2026-12-28
 
 - `install.ps1` offers to install Node.js LTS with winget when Node.js is missing or older than 24, as on many Windows

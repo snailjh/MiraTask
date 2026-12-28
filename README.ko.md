@@ -10,10 +10,12 @@
 
 두 가지 방법이 있고, 방법마다 설치 스크립트가 있습니다. 필요한 것 몇 가지만 묻고, 처음 한 번 `.env`를 만든 뒤, 서버가 응답할 때까지 기다립니다. 다시 실행하면 업데이트입니다. 먼저 `git pull`을 하고 실행하면, 새 버전을 켜기 전에 백업합니다.
 
+macOS와 Linux에서는 Node.js로 설치하기를 권합니다. 앱의 **업데이트** 버튼으로 서버가 스스로 업데이트하기 때문입니다. Docker는 버전마다 스크립트를 다시 실행해야 합니다. Node.js를 따로 설치하고 싶지 않은 컴퓨터나, 다른 서비스도 Docker로 돌리는 컴퓨터에는 Docker가 맞습니다.
+
 ```sh
 git clone https://github.com/snailjh/MiraTask.git && cd MiraTask
-./install-docker.sh     # Docker로
-./install.sh            # 또는 Node.js 24 이상으로, 서비스로 등록
+./install.sh            # Node.js 24 이상으로, 서비스로 등록 (권장)
+./install-docker.sh     # 또는 Docker로
 ```
 
 Windows에서는 PowerShell에서 명령을 한 줄씩 실행합니다. Windows에 들어 있는 PowerShell 5.1에는 `&&`가 없습니다. 스크립트 실행이 막혀 있어도 `-ExecutionPolicy Bypass`를 붙이면 그 한 번만 실행됩니다.
@@ -21,30 +23,13 @@ Windows에서는 PowerShell에서 명령을 한 줄씩 실행합니다. Windows�
 ```powershell
 git clone https://github.com/snailjh/MiraTask.git
 cd MiraTask
-powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # Docker Desktop으로
-powershell -ExecutionPolicy Bypass -File .\install.ps1          # 또는 Node.js 24 이상으로, 계속 켜 두기
+powershell -ExecutionPolicy Bypass -File .\install.ps1          # Node.js 24 이상으로, 계속 켜 두기
+powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # 또는 Docker Desktop으로
 ```
 
-`install-docker.ps1`과 `install.ps1`은 두 `.sh` 스크립트와 같은 일을 합니다. 옵션은 `-y`, `--help` 대신 `-Yes`, `-Help`처럼 씁니다.
+`install.ps1`과 `install-docker.ps1`은 두 `.sh` 스크립트와 같은 일을 합니다. 옵션은 `-y`, `--help` 대신 `-Yes`, `-Help`처럼 씁니다.
 
 스크립트의 안내는 컴퓨터 언어가 한국어면 한글로, 그 밖에는 영어로 나옵니다. `MIRA_LANG=ko`나 `MIRA_LANG=en`으로 고를 수 있습니다.
-
-### Docker
-
-`./install-docker.sh`는 Docker와 Docker Compose 2.24 이상을 확인하고, 이 폴더의 코드로 이미지를 빌드해서 켭니다. `--image`를 주거나 [compose.yaml](compose.yaml)만 있는 폴더에서 실행하면, 빌드하지 않고 GitHub Container Registry에 배포된 이미지를 받습니다. 직접 하려면:
-
-```sh
-docker compose up -d --build    # 이 폴더에서 빌드
-docker compose up -d            # 또는 배포된 이미지로
-```
-
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.7`으로 배포된 버전을 고정합니다.
-
-AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
-
-`http://<서버 주소>:4000`으로 접속합니다. 데이터는 `mira-data` 볼륨에 있습니다.
-
-볼륨은 Docker 안에 있어서, Docker Desktop을 초기화하거나 `colima delete`, `docker compose down -v`를 하면 그 안의 백업까지 함께 사라집니다. 그래서 `./install-docker.sh`는 매일 백업을 한 벌 더 남길 이 컴퓨터의 폴더를 묻습니다. 그대로 Enter를 누르면 `compose.yaml` 옆의 `mira-backups`이고, 외장 디스크나 NAS의 폴더면 더 좋습니다. 쓰지 않으려면 `-`를 적습니다. 스크립트는 `.env`에 `MIRA_BACKUP_HOST`와 `BACKUP_DIR=/backup`을 적고, 그 폴더를 컨테이너의 `/backup`에 연결하는 `compose.override.yaml`을 만든 뒤, 컨테이너가 거기에 쓸 수 있는지 확인합니다. Docker Desktop은 `/Users`와 `/Volumes`를 연결해 주지만, Colima는 `--mount`로 켜지 않으면 홈 폴더만 연결합니다. 폴더를 바꾸려면 `.env`의 `MIRA_BACKUP_HOST`를 고치고 스크립트를 다시 실행합니다. 비우면 Docker 밖에는 남기지 않습니다.
 
 ### Node로 직접 실행
 
@@ -69,6 +54,23 @@ npm start
 ```
 
 `HOST=0.0.0.0`이 아니면 이 컴퓨터에서 오는 접속만 받습니다.
+
+### Docker
+
+`./install-docker.sh`는 Docker와 Docker Compose 2.24 이상을 확인하고, 이 폴더의 코드로 이미지를 빌드해서 켭니다. `--image`를 주거나 [compose.yaml](compose.yaml)만 있는 폴더에서 실행하면, 빌드하지 않고 GitHub Container Registry에 배포된 이미지를 받습니다. 직접 하려면:
+
+```sh
+docker compose up -d --build    # 이 폴더에서 빌드
+docker compose up -d            # 또는 배포된 이미지로
+```
+
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.8`으로 배포된 버전을 고정합니다.
+
+AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
+
+`http://<서버 주소>:4000`으로 접속합니다. 데이터는 `mira-data` 볼륨에 있습니다.
+
+볼륨은 Docker 안에 있어서, Docker Desktop을 초기화하거나 `colima delete`, `docker compose down -v`를 하면 그 안의 백업까지 함께 사라집니다. 그래서 `./install-docker.sh`는 매일 백업을 한 벌 더 남길 이 컴퓨터의 폴더를 묻습니다. 그대로 Enter를 누르면 `compose.yaml` 옆의 `mira-backups`이고, 외장 디스크나 NAS의 폴더면 더 좋습니다. 쓰지 않으려면 `-`를 적습니다. 스크립트는 `.env`에 `MIRA_BACKUP_HOST`와 `BACKUP_DIR=/backup`을 적고, 그 폴더를 컨테이너의 `/backup`에 연결하는 `compose.override.yaml`을 만든 뒤, 컨테이너가 거기에 쓸 수 있는지 확인합니다. Docker Desktop은 `/Users`와 `/Volumes`를 연결해 주지만, Colima는 `--mount`로 켜지 않으면 홈 폴더만 연결합니다. 폴더를 바꾸려면 `.env`의 `MIRA_BACKUP_HOST`를 고치고 스크립트를 다시 실행합니다. 비우면 Docker 밖에는 남기지 않습니다.
 
 ## 처음 설정
 

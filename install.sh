@@ -135,11 +135,20 @@ HOST="$(setting HOST)"; HOST="${HOST:-127.0.0.1}"
 DATA_DIR="$(setting DATA_DIR)"; DATA_DIR="${DATA_DIR:-$APP/data}"
 case "$DATA_DIR" in /*) ;; *) DATA_DIR="$APP/$DATA_DIR" ;; esac
 
+# Installed as root, the service runs as the owner of this folder, and so does the Update button, which installs the
+# packages and builds the page again: they are made as that owner, or it could not replace them.
+OWNER=()
+if [ "$KIND" = systemd ] && [ "$(id -u)" = 0 ] && [ "$RUN_AS" != root ]; then
+  # What an earlier install made as root.
+  chown -R "$RUN_AS" "$APP/node_modules" "$APP/dist" 2>/dev/null || true
+  OWNER=(runuser -u "$RUN_AS" --)
+fi
+
 say "$(t "패키지 설치" "Installing packages")"
-npm ci --no-audit --no-fund
+${OWNER[@]+"${OWNER[@]}"} npm ci --no-audit --no-fund
 
 say "$(t "화면 빌드" "Building the page")"
-npm run build
+${OWNER[@]+"${OWNER[@]}"} npm run build
 
 if [ -f "$DATA_DIR/mira.db" ]; then
   say "$(t "업데이트 전 백업" "Backing up before the update")"
