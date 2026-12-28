@@ -2233,5 +2233,12 @@ export default {
  "이사": "Déménagement",
  "다른 Mira Task 서버의 자료를 통째로 옮겨 오려면 이사 탭에서 이사용 파일을 가져오세요.": "Pour reprendre toutes les données d'un autre serveur Mira Task, importez son fichier de déménagement dans l'onglet Déménagement.",
  "이사 탭 열기": "Ouvrir l'onglet Déménagement",
- "Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.": "Sous Windows, la mise à jour ne se fait pas par le bouton. Exécutez les commandes ci-dessous dans PowerShell, dans le dossier d'installation : une sauvegarde est faite d'abord, puis la nouvelle version démarre."
+ "Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.": "Sous Windows, la mise à jour ne se fait pas par le bouton. Exécutez les commandes ci-dessous dans PowerShell, dans le dossier d'installation : une sauvegarde est faite d'abord, puis la nouvelle version démarre.",
+ "새 버전 확인": "Vérification de la nouvelle version",
+ "업데이트 진행": "Progression de la mise à jour",
+ "새 버전이 켜지고 있습니다. 응답하면 {0} 동안 제대로 동작하는지 지켜봅니다.": "La nouvelle version démarre. Dès qu’elle répond, elle est surveillée pendant {0} pour vérifier qu’elle fonctionne.",
+ "새 버전이 제대로 동작하는지 지켜보고 있습니다. {0} 남았습니다. 응답하지 않거나 멈추면 이전 버전으로 스스로 되돌립니다.": "Surveillance de la nouvelle version : encore {0}. Si elle ne répond plus ou s’arrête, la version précédente est rétablie automatiquement.",
+ "{0} 지났습니다.": "{0} écoulé(s).",
+ "{0}(으)로 업데이트를 마쳤습니다. 화면 위쪽의 새로고침을 누르면 새 버전의 화면을 씁니다.": "Mise à jour vers {0} terminée. Appuyez sur Recharger en haut de l’écran pour utiliser les pages de la nouvelle version.",
+ "{0}(으)로 업데이트를 마쳤습니다. 화면은 바뀌지 않아 새로고침하지 않아도 됩니다.": "Mise à jour vers {0} terminée. Les pages n’ont pas changé : inutile de recharger."
 } as Record<string, string>;

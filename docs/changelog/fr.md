@@ -4,6 +4,12 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-29
+
+- **Administration → Mise à jour** affiche tout de suite les notes de la version en cours, tirées de la build : même quand le serveur a une version avant que GitHub ne la publie, et sur un serveur qui n'interroge pas GitHub.
+- **Administration → Mise à jour** suit une mise à jour avec une seule barre de progression et ses étapes, de l'appui sur le bouton jusqu'au redémarrage et à la première minute surveillée de la nouvelle version, avec le temps écoulé et le temps restant.
+- La barre qui invite à recharger la page n'apparaît qu'une fois la nouvelle version validée, au moment même où l'écran de mise à jour annonce la fin ; celui-ci n'a plus son propre bouton de rechargement. Cette barre et les notifications restent cliquables même quand une fenêtre est ouverte.
+
 ## [0.2.11] - 2026-12-29
 
 - Les **paramètres du compte** ont un onglet **Son** : une cloche quand quelqu'un demande à discuter ou vous mentionne, et pour les messages si vous le choisissez, avec trois sons et un volume. Il se choisit sur chaque ordinateur et ne sonne qu'une fois pour tous les onglets ouverts.

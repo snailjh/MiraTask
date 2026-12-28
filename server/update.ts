@@ -7,7 +7,7 @@ import { makeBackup } from './backup.ts';
 import { type App, fail } from './core.ts';
 import type { Ctx } from './ctx.ts';
 import { SCHEMA } from './db.ts';
-import { lastResult, type Pending, pendingFile, PREVIOUS_DIST, resultFile, type Runner, runIn } from './launcher.ts';
+import { lastResult, type Pending, pendingFile, pendingUpdate, PREVIOUS_DIST, resultFile, type Runner, runIn } from './launcher.ts';
 
 export type { Runner };
 
@@ -133,9 +133,19 @@ export class Updater {
       shell: this.o.shell ?? (this.o.windows ? 'powershell' : 'sh'),
       applying: this.applying,
       // The first minutes of a new version, which go back by themselves where it does not hold up.
-      verifying: !this.applying && existsSync(pendingFile(this.o.dataDir)),
+      verifying: this.verifying(),
       lastUpdate: lastResult(this.o.dataDir),
     };
+  }
+
+  private verifying(): UpdateStatus['verifying'] {
+    const pending = this.applying ? null : pendingUpdate(this.o.dataDir);
+    return pending && { since: pending.at, answeredAt: pending.answeredAt ?? null, seconds: Math.round((pending.probation ?? 60_000) / 1000) };
+  }
+
+  /** That the version running is still watched, and may go back: a page is not asked to load it again until it holds. */
+  get settling() {
+    return !this.applying && existsSync(pendingFile(this.o.dataDir));
   }
 
   /** Puts away how the last update ended, once the 슈퍼관리자 has read it. */
@@ -234,7 +244,7 @@ export function updaterFromEnv(dataDir: string, version: string, restart: () => 
 }
 
 export function updateRoutes(app: App, x: Ctx, updater: Updater | undefined) {
-  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null, verifying: false, lastUpdate: null });
+  const off = (): UpdateStatus => ({ current: '', checks: false, latest: null, isNewer: false, checkedAt: null, failed: false, how: 'manual', reason: null, shell: process.platform === 'win32' ? 'powershell' : 'sh', applying: null, verifying: null, lastUpdate: null });
   app.get('/api/update', async (c) => {
     x.requireSuper(c);
     return c.json(updater ? await updater.status() : off());

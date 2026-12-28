@@ -4,6 +4,12 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-29
+
+- **Verwaltung → Aktualisierung** zeigt die Versionshinweise der laufenden Version sofort aus dem Build: auch wenn der Server eine Version hat, bevor GitHub ihre Veröffentlichung hat, und auf einem Server, der GitHub nicht fragt.
+- **Verwaltung → Aktualisierung** zeigt eine Aktualisierung als einen Fortschrittsbalken mit ihren Schritten, vom Druck auf die Schaltfläche über den Neustart bis zur beobachteten ersten Minute der neuen Version, mit vergangener und verbleibender Zeit.
+- Die Leiste, die zum Neuladen auffordert, erscheint erst, wenn die neue Version die Prüfung bestanden hat, im selben Moment, in dem die Aktualisierungsseite den Abschluss meldet; diese hat keine eigene Schaltfläche zum Neuladen mehr. Die Leiste und die Hinweise lassen sich auch bei geöffnetem Fenster drücken.
+
 ## [0.2.11] - 2026-12-29
 
 - Die **Kontoeinstellungen** haben einen Tab **Ton**: eine Glocke, wenn jemand ein Gespräch anfragt oder dich erwähnt, auf Wunsch auch bei Nachrichten, mit drei Tönen und einer Lautstärke. Er wird auf jedem Computer gewählt und klingelt für alle offenen Tabs nur einmal.

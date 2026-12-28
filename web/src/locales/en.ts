@@ -2233,5 +2233,12 @@ export default {
  "이사": "Moving",
  "다른 Mira Task 서버의 자료를 통째로 옮겨 오려면 이사 탭에서 이사용 파일을 가져오세요.": "To bring over all the data of another Mira Task server, take in its move file on the Moving tab.",
  "이사 탭 열기": "Open the Moving tab",
- "Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.": "On Windows this is not updated by the button. Run the commands below in PowerShell in the folder it was installed in: it backs up first and starts the new version."
+ "Windows에서는 버튼으로 업데이트하지 않습니다. 설치한 폴더의 PowerShell에서 아래 명령을 실행하세요. 먼저 백업하고 새 버전으로 다시 켭니다.": "On Windows this is not updated by the button. Run the commands below in PowerShell in the folder it was installed in: it backs up first and starts the new version.",
+ "새 버전 확인": "Checking the new version",
+ "업데이트 진행": "Update progress",
+ "새 버전이 켜지고 있습니다. 응답하면 {0} 동안 제대로 동작하는지 지켜봅니다.": "The new version is starting. Once it answers, it is watched for {0} to make sure it works.",
+ "새 버전이 제대로 동작하는지 지켜보고 있습니다. {0} 남았습니다. 응답하지 않거나 멈추면 이전 버전으로 스스로 되돌립니다.": "Watching that the new version works: {0} left. If it stops answering or stops, it goes back to the previous version by itself.",
+ "{0} 지났습니다.": "{0} elapsed.",
+ "{0}(으)로 업데이트를 마쳤습니다. 화면 위쪽의 새로고침을 누르면 새 버전의 화면을 씁니다.": "Updated to {0}. Press Reload at the top of the screen to use the new version’s pages.",
+ "{0}(으)로 업데이트를 마쳤습니다. 화면은 바뀌지 않아 새로고침하지 않아도 됩니다.": "Updated to {0}. The pages have not changed, so there is no need to reload."
 } as Record<string, string>;

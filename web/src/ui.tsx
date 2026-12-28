@@ -13,6 +13,7 @@ import {
   type SelectHTMLAttributes,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { createPortal } from 'react-dom';
 import { shiftDate } from '../../shared/process.ts';
 import { LABEL_COLORS, stageOf, type Card, type Column, type Label, type LabelColor, type Priority, type Stage, type User } from '../../shared/types.ts';
 import { formatDay, columnName, PRIORITY_NAMES } from './format.ts';
@@ -42,6 +43,26 @@ export function toast(text: string, path?: string) {
   setTimeout(() => setToasts(toasts.filter((t) => t.id !== id)), 5000);
 }
 
+/** The modal dialog open on top, else the body. */
+const topHost = () => [...document.querySelectorAll<HTMLElement>('dialog:modal')].at(-1) ?? document.body;
+/**
+ * Where what is shown above everything goes. Outside a modal dialog the browser lets nothing be pressed, even what is
+ * drawn above it: so into the dialog open on top, from where a popover is still drawn above it all, else the body.
+ */
+export function useTopHost() {
+  const [host, setHost] = useState<HTMLElement>(topHost);
+  useEffect(() => {
+    // A dialog opens or closes by its attribute, and also goes away with what it is in: once a frame, at most.
+    let frame = 0;
+    const watch = new MutationObserver(() => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; setHost(topHost()); });
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributeFilter: ['open'] });
+    return () => { watch.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
+  return host;
+}
+
 export function Toasts() {
   const list = useSyncExternalStore(
     (cb) => {
@@ -51,20 +72,22 @@ export function Toasts() {
     () => toasts,
   );
   const ref = useRef<HTMLDivElement>(null);
+  const host = useTopHost();
   // A popover opened last sits above any open dialog.
   useEffect(() => {
     const el = ref.current!;
     if (el.matches(':popover-open')) el.hidePopover();
     if (list.length) el.showPopover();
-  }, [list]);
-  return (
+  }, [list, host]);
+  return createPortal(
     <div ref={ref} popover="manual" className="toasts" role="status">
       {list.map((t) => (
         <p key={t.id}>
           {t.path ? <a {...linkTo(t.path, () => setToasts(toasts.filter((x) => x.id !== t.id)))}>{t.text}</a> : t.text}
         </p>
       ))}
-    </div>
+    </div>,
+    host,
   );
 }
 

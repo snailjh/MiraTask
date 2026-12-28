@@ -682,8 +682,11 @@ export interface UpdateStatus {
   shell: 'sh' | 'powershell';
   /** Under way, or stopped by `error`, which is what the program said. */
   applying: { version: string; step: UpdateStep; startedAt: string; error: string | null } | null;
-  /** A version just put in place by the button, which goes back by itself where it does not answer or stops. */
-  verifying: boolean;
+  /**
+   * A version just put in place by the button, watched since it started, and since it answered for `seconds` more; it
+   * goes back by itself where it does not answer or stops.
+   */
+  verifying: { since: string; answeredAt: string | null; seconds: number } | null;
   /** How the last update by the button ended: put back where `ok` is false, with why. */
   lastUpdate: { version: string; from: string; ok: boolean; restoredData: boolean; error: string | null; at: string } | null;
 }

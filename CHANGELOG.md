@@ -7,6 +7,16 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-29
+
+- **Administration → Update** shows the notes of the version running from the page as it was built, at once: the
+  server has a version before GitHub has its release, and a server that asks nothing of GitHub has them too.
+- **Administration → Update** follows an update as one progress bar with its steps, from the press of the button
+  through the restart and the watched first minute of the new version, with the time gone and the time left.
+- The bar that asks to reload the page shows only once the new version holds, at the same moment as the update screen
+  says it is done, which no longer has a reload button of its own; and it can be pressed over an open dialog, as can
+  the notices.
+
 ## [0.2.11] - 2026-12-29
 
 - **Account settings** have a **Sound** tab: a bell when someone asks to talk or mentions you, and for chat messages

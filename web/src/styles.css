@@ -1198,6 +1198,17 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .update-notes.update-log { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
 .update-latest { margin-top: 14px; }
 .update-command { margin: 6px 0 12px; padding: 8px 12px; border-radius: 6px; background: var(--hover); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
+.update-progress { margin: 14px 0; }
+.update-bar { position: relative; height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden; }
+.update-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); transition: width 0.8s ease; }
+/* The step under way, as a light that runs across its share of the bar. */
+.update-bar > i { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+.update-bar > i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--accent-soft), var(--accent), var(--accent-soft), transparent); animation: update-run 1.6s ease-in-out infinite; }
+@keyframes update-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .update-bar > i::after { animation: none; inset: 0; width: 100%; opacity: 0.4; } }
+.update-progress[data-state='done'] .update-bar > span { background: light-dark(#00a652, #3cbf74); }
+.update-progress[data-state='failed'] .update-bar > span { background: var(--danger); }
+.update-progress .update-steps { flex-wrap: wrap; }
 .update-steps { display: flex; gap: 6px; margin: 10px 0; padding: 0; list-style: none; font-size: 13px; }
 .update-steps li { padding: 3px 10px; border-radius: 12px; background: var(--hover); color: var(--muted); }
 .update-steps li[data-state='done'] { color: var(--ink); }

@@ -64,6 +64,16 @@ test('a new version that answers as itself and keeps running is kept, and what w
   assert.deepEqual([lastResult(dataDir)?.ok, lastResult(dataDir)?.version, lastResult(dataDir)?.from], [true, '0.2.0', '0.1.0']);
 });
 
+test('the pending file says when the new version answered and how long it is watched, for the update screen', async () => {
+  const { dataDir, go } = setup('good');
+  const running = go();
+  let seen: Pending | null = null;
+  while (!seen?.answeredAt) { await new Promise((r) => setTimeout(r, 50)); seen = pendingUpdate(dataDir); if (!seen) break; }
+  assert.equal(seen?.probation, 600);
+  assert.ok(Date.parse(seen!.answeredAt!) <= Date.now());
+  assert.equal(await running, 0);
+});
+
 test('a new version that stops before it answers is put back: the code, the page kept, and why, with what it said', async () => {
   const { appDir, dataDir, ran, go } = setup('crash');
   assert.equal(await go(), 1);

@@ -4,6 +4,12 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-29
+
+- **Administración → Actualización** muestra al instante las notas de la versión en marcha, tomadas de la compilación: también cuando el servidor tiene una versión antes de que GitHub la publique, y en un servidor que no consulta GitHub.
+- **Administración → Actualización** sigue una actualización con una sola barra de progreso y sus pasos, desde que se pulsa el botón hasta el reinicio y el primer minuto vigilado de la nueva versión, con el tiempo transcurrido y el restante.
+- La barra que pide recargar la página solo aparece cuando la nueva versión ha superado la comprobación, en el mismo momento en que la pantalla de actualización dice que ha terminado; esta ya no tiene su propio botón de recarga. La barra y los avisos se pueden pulsar aunque haya una ventana abierta.
+
 ## [0.2.11] - 2026-12-29
 
 - La **configuración de la cuenta** tiene una pestaña **Sonido**: una campana cuando alguien pide hablar o te menciona, y para los mensajes si lo eliges, con tres sonidos y un volumen. Se elige en cada equipo y suena una sola vez para todas las pestañas abiertas.

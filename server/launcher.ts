@@ -36,6 +36,9 @@ export interface Pending {
   at: string;
   /** Starts of the new version so far, which a computer turned off meanwhile makes more than one. */
   starts?: number;
+  /** When it answered as itself, and how long it then has to keep running: for the update screen to show. */
+  answeredAt?: string;
+  probation?: number;
 }
 
 /** How the last update by the button ended, for Administration → Update; put back is `ok: false`. */
@@ -94,6 +97,7 @@ export async function superviseUpdate(pending: Pending, o: SuperviseOptions): Pr
   const answerWithin = o.answerWithin ?? 180_000;
   const probation = o.probation ?? 60_000;
   pending.starts = (pending.starts ?? 0) + 1;
+  delete pending.answeredAt; // of a start before this one
   writeFileSync(pendingFile(o.dataDir), JSON.stringify(pending));
   if (pending.starts > START_LIMIT) return putBack(pending, o, run, log, `새 버전이 ${START_LIMIT}번 시작했지만 확인을 마치지 못했습니다.`, '');
 
@@ -136,6 +140,7 @@ export async function superviseUpdate(pending: Pending, o: SuperviseOptions): Pr
   }
 
   log(`새 버전 ${pending.to}이(가) 응답합니다. ${Math.round(probation / 1000)}초 동안 지켜봅니다.`);
+  writeFileSync(pendingFile(o.dataDir), JSON.stringify({ ...pending, answeredAt: new Date().toISOString(), probation }));
   await Promise.race([sleep(probation), ended]);
   if (stopping) return end(child, ended).then(() => 0);
   if (code !== undefined && code !== 0) return fails(`새 버전이 시작한 뒤 ${Math.round(probation / 1000)}초 안에 멈췄습니다(종료 코드 ${code}).`);

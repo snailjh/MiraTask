@@ -1,12 +1,18 @@
 import { getLanguage, t as tr, messages } from './i18n.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { UpdateStatus, UpdateStep } from '../../shared/types.ts';
 import { queryClient, useAction, useUpdate } from './api.ts';
-import { formatTime } from './format.ts';
+import { formatDay, formatTime } from './format.ts';
+import { checkVersion, useNewVersion } from './newVersion.ts';
+import { notesOfVersion } from './releaseNotes.ts';
 import { ConfirmButton } from './ui.tsx';
 
-const STEPS = messages({ backup: '백업', download: '새 버전 받기', build: '설치와 빌드', restart: '다시 시작' }) as Record<UpdateStep, string>;
-const ORDER: UpdateStep[] = ['backup', 'download', 'build', 'restart'];
+/** The steps of an update as the 슈퍼관리자 follows them: those of the button, then the watch, then done. */
+type Phase = UpdateStep | 'verify' | 'done';
+const PHASES = messages({ backup: '백업', download: '새 버전 받기', build: '설치와 빌드', restart: '다시 시작', verify: '새 버전 확인', done: '완료' }) as Record<Phase, string>;
+const ORDER: Phase[] = ['backup', 'download', 'build', 'restart', 'verify', 'done'];
+/** How much of the bar each step fills, about as long as it takes: building takes most. */
+const WEIGHTS: Record<Phase, number> = { backup: 5, download: 10, build: 45, restart: 10, verify: 30, done: 0 };
 /** Why this server is not updated by the button, and how it is then. */
 const BY_HAND = messages({
   git: 'git clone으로 받은 폴더가 아니어서 버튼으로 업데이트할 수 없습니다. 새 버전을 받아 ./install.sh를 다시 실행하세요.',
@@ -54,6 +60,85 @@ function ReleaseOf({ latest, heading }: { latest: NonNullable<UpdateStatus['late
   </>;
 }
 
+/** Minutes and seconds, as 2분 05초. */
+const clock = (ms: number) => {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  return seconds < 60 ? tr("{0}초", { 0: seconds }) : tr("{0}분 {1}초", { 0: Math.floor(seconds / 60), 1: String(seconds % 60).padStart(2, '0') });
+};
+
+/**
+ * An update from the press of the button to the end of the watch, as one bar and its steps: through the restart, when
+ * the server does not answer for a while, and the start of the new version, which knows nothing of the button.
+ */
+function UpdateProgress({ data, asked, unreachable }: { data: UpdateStatus; asked: string | null; unreachable: boolean }) {
+  const { applying, verifying, lastUpdate } = data;
+  const wentBack = !!asked && !!lastUpdate && !lastUpdate.ok && lastUpdate.version === asked;
+  const phase: Phase = applying ? applying.step
+    : unreachable ? 'restart'
+      : verifying || wentBack ? 'verify'
+        : 'done';
+  const failed = !!applying?.error || wentBack;
+  // When it began, kept here, as the new version does not know when the button was pressed; or, for who opens this
+  // while the new version is watched, when it was put in place.
+  const [began] = useState(() => Date.now());
+  const started = useRef<number | null>(null);
+  if (applying?.startedAt && started.current === null) started.current = Date.parse(applying.startedAt);
+  const since = started.current ?? (verifying && !asked ? Date.parse(verifying.since) : began);
+  const [now, setNow] = useState(Date.now());
+  const moving = !failed && phase !== 'done';
+  useEffect(() => {
+    if (!moving) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [moving]);
+  const at = ORDER.indexOf(phase);
+  const watched = verifying?.answeredAt ? Math.min(1, (now - Date.parse(verifying.answeredAt)) / (verifying.seconds * 1000)) : 0;
+  const filled = phase === 'done' ? 100 : ORDER.slice(0, at).reduce((sum, p) => sum + WEIGHTS[p], 0) + (phase === 'verify' ? WEIGHTS.verify * watched : 0);
+  const left = verifying?.answeredAt ? Math.max(0, verifying.seconds * 1000 - (now - Date.parse(verifying.answeredAt))) : null;
+  return <div className="update-progress" data-state={failed ? 'failed' : phase === 'done' ? 'done' : 'moving'}>
+    <div className="update-bar" role="progressbar" aria-label={tr("업데이트 진행")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(filled)}>
+      <span style={{ width: `${filled}%` }} />
+      {moving && <i style={{ left: `${filled}%`, width: `${phase === 'verify' ? WEIGHTS.verify * (1 - watched) : WEIGHTS[phase]}%` }} />}
+    </div>
+    <ol className="update-steps" aria-label={tr("업데이트 단계")}>
+      {ORDER.map((p, i) => {
+        const state = i < at || phase === 'done' ? 'done' : i > at ? 'waiting' : failed ? 'failed' : 'now';
+        return <li key={p} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{PHASES[p]}</li>;
+      })}
+    </ol>
+    {moving && <p role="status">
+      {phase === 'restart' ? tr("서버를 다시 시작하고 있습니다. 잠시 접속이 끊겼다가 돌아옵니다.")
+        : phase === 'verify' ? (left === null
+          ? tr("새 버전이 켜지고 있습니다. 응답하면 {0} 동안 제대로 동작하는지 지켜봅니다.", { 0: clock((verifying?.seconds ?? 60) * 1000) })
+          : tr("새 버전이 제대로 동작하는지 지켜보고 있습니다. {0} 남았습니다. 응답하지 않거나 멈추면 이전 버전으로 스스로 되돌립니다.", { 0: clock(left) }))
+          : tr("업데이트하고 있습니다. 몇 분 걸릴 수 있고, 그동안 서버는 지금 버전으로 계속 돕니다.")}
+      {' '}<span className="muted">{tr("{0} 지났습니다.", { 0: clock(now - since) })}</span>
+    </p>}
+  </div>;
+}
+
+/**
+ * The notes of the version running, from the page as it was built: there at once, where GitHub has no release of it yet
+ * or is not asked. GitHub's are shown where the build has none, as a server run from code between versions.
+ */
+function NotesOfCurrent({ current, latest }: { current: string; latest: UpdateStatus['latest'] }) {
+  const language = getLanguage();
+  const [built, setBuilt] = useState<{ notes: string; date: string | null } | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    notesOfVersion(current, language).then((found) => alive && setBuilt(found), () => alive && setBuilt(null));
+    return () => { alive = false; };
+  }, [current, language]);
+  const same = latest?.version === current ? latest : null;
+  if (built === undefined) return null;
+  if (!built) return same ? <ReleaseOf latest={same} heading={tr("{0} 릴리스 내역", { 0: current })} /> : null;
+  return <>
+    <h3 className="feature-group">{tr("{0} 릴리스 내역", { 0: current })}</h3>
+    {built.date && <p className="muted">{tr("{0}에 나왔습니다.", { 0: formatDay(built.date) })}{same?.url && <> <a href={same.url} target="_blank" rel="noopener noreferrer">{tr("GitHub에서 보기")}</a></>}</p>}
+    <Notes text={built.notes} />
+  </>;
+}
+
 /** For 슈퍼관리자s: whether a new release of Mira Task is out, and putting it in place. */
 export function UpdatePanel() {
   const { data, error } = useUpdate();
@@ -63,9 +148,20 @@ export function UpdatePanel() {
   const forget = useAction(refresh);
   /** The version the button was pressed for, to tell when the server comes back with it. */
   const [asked, setAsked] = useState<string | null>(null);
+  const isDoneNow = !!asked && data?.current === asked && !data?.verifying;
+  /** That the page has looked whether it is to be loaded again, which the bar above then asks for. */
+  const [reloadAsked, setReloadAsked] = useState(false);
+  const isNewPage = useNewVersion();
   // A server just started, such as by an update, asks GitHub a minute later: who opens this meanwhile is not kept waiting.
   const unchecked = !!data?.checks && !data.checkedAt && !(data.applying && !data.applying.error);
   useEffect(() => { if (unchecked) check.mutate({ method: 'POST', path: '/update/check' }); }, [unchecked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The page asks to be loaded again when the new version holds, by the same rule as this screen, at the same time.
+  useEffect(() => {
+    if (!isDoneNow) return;
+    let alive = true;
+    void checkVersion().then(() => alive && setReloadAsked(true));
+    return () => { alive = false; };
+  }, [isDoneNow]);
   if (error && !asked) return <p className="form-error" role="alert">{error.message}</p>;
   if (!data) return <p className="muted">{tr("설정을 불러오는 중입니다.")}</p>;
   const { latest, applying } = data;
@@ -73,6 +169,8 @@ export function UpdatePanel() {
   const isDone = !!asked && data.current === asked && !data.verifying;
   const last = data.lastUpdate;
   const running = !!applying && !applying.error;
+  // From the press of the button, or an update seen under way, to its end.
+  const following = !!asked || !!applying || !!data.verifying;
   return <>
     <h3>{tr("지금 버전")}</h3>
     <p>Mira Task {data.current}</p>
@@ -82,7 +180,7 @@ export function UpdatePanel() {
       {data.failed && <p className="form-error" role="alert">{tr("GitHub에 새 버전을 묻지 못했습니다. 서버의 인터넷 연결을 확인하고 다시 확인해 주세요.")}</p>}
     </> : <p className="muted">{tr("업데이트 확인이 꺼져 있습니다(UPDATE_CHECK=off).")}</p>}
 
-    {data.verifying && <p className="backup-note" role="status">{tr("새 버전이 제대로 동작하는지 확인하고 있습니다. 1분쯤 지켜보고, 응답하지 않거나 멈추면 이전 버전으로 스스로 되돌립니다.")}</p>}
+    {following && <UpdateProgress data={data} asked={asked} unreachable={!!error} />}
     {last && !last.ok && <div className="update-back" role="alert">
       <p>{tr("{0}(으)로 업데이트했지만 새 버전이 제대로 동작하지 않아 {1}(으)로 되돌렸습니다. ({2})", { 0: last.version, 1: last.from, 2: formatTime(last.at) })}</p>
       <p>{last.restoredData
@@ -93,23 +191,17 @@ export function UpdatePanel() {
     </div>}
     {last?.ok && !asked && <p className="muted">{tr("마지막 업데이트: {0} → {1}, {2}. 새 버전의 확인을 마쳤습니다.", { 0: last.from, 1: last.version, 2: formatTime(last.at) })}</p>}
 
-    {isDone && <div className="backup-note" role="status">
-      <p>{tr("{0}(으)로 업데이트했습니다. 새로고침하면 새 버전의 화면을 씁니다.", { 0: data.current })}</p>
-      <button className="button small primary" onClick={() => location.reload()}>{tr("새로고침")}</button>
-    </div>}
+    {/* One button to load the page again: the bar at the top, which shows at the same time as this. */}
+    {isDone && reloadAsked && <p className="backup-note" role="status">{isNewPage
+      ? tr("{0}(으)로 업데이트를 마쳤습니다. 화면 위쪽의 새로고침을 누르면 새 버전의 화면을 씁니다.", { 0: data.current })
+      : tr("{0}(으)로 업데이트를 마쳤습니다. 화면은 바뀌지 않아 새로고침하지 않아도 됩니다.", { 0: data.current })}</p>}
 
-    {latest && !isDone && (data.isNewer ? <>
+    {!isDone && !data.isNewer && <>
+      {latest && !data.verifying && <p role="status" className="update-latest">{tr("최신 버전입니다.")}</p>}
+      <NotesOfCurrent current={data.current} latest={latest} />
+    </>}
+    {latest && !isDone && data.isNewer && <>
       <ReleaseOf latest={latest} heading={tr("새 버전 {0}", { 0: latest.version })} />
-      {applying && <ol className="update-steps" aria-label={tr("업데이트 단계")}>
-        {ORDER.map((s) => {
-          const at = ORDER.indexOf(applying.step), i = ORDER.indexOf(s);
-          const state = i < at ? 'done' : i > at ? 'waiting' : applying.error ? 'failed' : 'now';
-          return <li key={s} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{STEPS[s]}</li>;
-        })}
-      </ol>}
-      {running && <p role="status">{applying.step === 'restart'
-        ? tr("서버를 다시 시작하고 있습니다. 잠시 접속이 끊겼다가 돌아옵니다.")
-        : tr("업데이트하고 있습니다. 몇 분 걸릴 수 있고, 그동안 서버는 지금 버전으로 계속 돕니다.")}</p>}
       {applying?.error && <>
         <p className="form-error" role="alert">{tr("업데이트하지 못했습니다. 서버는 지금 버전으로 그대로 돕니다. 아래 내용을 확인한 뒤 다시 시도하세요.")}</p>
         <pre className="update-notes update-log">{applying.error}</pre>
@@ -129,9 +221,6 @@ export function UpdatePanel() {
         <p>{data.reason ? BY_HAND[data.reason] : ''}</p>
         {data.reason !== 'remote' && <pre className="update-command">{COMMANDS.manual[data.shell ?? 'sh']}</pre>}
       </>}
-    </> : <>
-      <p role="status" className="update-latest">{tr("최신 버전입니다.")}</p>
-      <ReleaseOf latest={latest} heading={tr("{0} 릴리스 내역", { 0: latest.version })} />
-    </>)}
+    </>}
   </>;
 }

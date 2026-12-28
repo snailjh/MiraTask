@@ -134,7 +134,8 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   });
 
   /** For whoever watches the server, such as Docker: that it answers, and which version it is. No login. */
-  app.get('/api/health', (c) => c.json({ ok: true, version: VERSION }));
+  // settling: the version just put in place by the Update button is still watched, and may go back (launcher.ts).
+  app.get('/api/health', (c) => c.json({ ok: true, version: VERSION, ...(updater?.settling && { settling: true }) }));
   /** Turns the AI on or off for everyone. `by`: who did, for the record; none when the server decides by itself. */
   const setAi = (enabled: boolean, by: number | null) => {
     if (enabled === llm.enabled) return;

@@ -1,8 +1,10 @@
 import { RefreshCw } from 'lucide-react';
 import { Component, type ReactNode, Suspense, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { queryClient } from './api.ts';
 import { t as tr } from './i18n.ts';
 import { isOldPart, markNewVersion, useNewVersion } from './newVersion.ts';
+import { useTopHost } from './ui.tsx';
 
 type Props = {
   children: ReactNode;
@@ -68,25 +70,21 @@ export class Guard extends Component<Props, { error: unknown }> {
 export function NewVersionBar() {
   const isNew = useNewVersion();
   const ref = useRef<HTMLDivElement>(null);
-  // A popover, which stays above a dialog that is open. Shown again when another one opens, to stay above that too.
+  // A popover, drawn above a dialog that is open, and put in it, so that its button can be pressed. Shown again when
+  // another one opens, to stay above that too.
+  const host = useTopHost();
   useEffect(() => {
-    if (!isNew) return;
-    const show = () => {
-      const el = ref.current;
-      if (!el) return;
-      if (el.matches(':popover-open')) el.hidePopover();
-      el.showPopover();
-    };
-    show();
-    const watch = new MutationObserver(() => document.querySelector('dialog[open]') && show());
-    watch.observe(document.body, { subtree: true, attributeFilter: ['open'] });
-    return () => watch.disconnect();
-  }, [isNew]);
+    const el = ref.current;
+    if (!isNew || !el) return;
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
+  }, [isNew, host]);
   if (!isNew) return null;
-  return (
+  return createPortal(
     <div ref={ref} popover="manual" className="new-version" role="status">
       <span>{tr("새 버전이 나왔습니다. 새로고침하면 바뀐 화면으로 씁니다.")}</span>
       <button className="button small primary" onClick={() => location.reload()}><RefreshCw size={14} />{tr("새로고침")}</button>
-    </div>
+    </div>,
+    host,
   );
 }
