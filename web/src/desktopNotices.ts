@@ -12,7 +12,8 @@ const subscribe = (f: () => void) => {
   return () => void listeners.delete(f);
 };
 
-export const canNotify = typeof window !== 'undefined' && 'Notification' in window;
+/** Only over HTTPS: elsewhere the browser says no without asking. */
+export const canNotify = typeof window !== 'undefined' && 'Notification' in window && window.isSecureContext;
 /** Whether the page shows notices of the browser: chosen here, and allowed by the browser. */
 const isOn = () => canNotify && localStorage.getItem(KEY) === 'on' && Notification.permission === 'granted';
 /** 'denied' when the browser was told not to let this page show them, which only its own settings undo. */

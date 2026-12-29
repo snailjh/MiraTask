@@ -13,6 +13,7 @@ import { Avatar, ConfirmButton, Dialog, toast } from './ui.tsx';
 import { MessageComposer } from './MessageComposer.tsx';
 import { follow } from './router.ts';
 import { miraFace } from './livenote/mira.ts';
+import { randomId } from './randomId.ts';
 
 const CHAT_NOTICE = '임시 대화입니다. 숨기기는 대화를 유지하며, 대화 종료는 양쪽 내용을 삭제합니다. 요청은 2분, 대화는 마지막 메시지 후 30분이 지나면 종료됩니다. 서버 재시작 시에도 삭제됩니다.';
 
@@ -292,7 +293,7 @@ function Conversation({ room, other, me, busy, act, pageNotices, openPage }: {
         e.preventDefault();
         if (!canSend || busy || !text.trim()) return;
         const sent = text;
-        if (pending.current?.text !== sent) pending.current = { text: sent, id: crypto.randomUUID() };
+        if (pending.current?.text !== sent) pending.current = { text: sent, id: randomId() };
         const clientId = pending.current.id;
         void act(async () => {
           await api('POST', '/direct-chats/' + room.id + '/messages', { text: sent, clientId });
@@ -311,7 +312,7 @@ function Conversation({ room, other, me, busy, act, pageNotices, openPage }: {
     <div className="direct-chat-actions">
       <button className="quiet" disabled={busy || !canSend} onClick={() => {
         const page = location.href;
-        if (sharing.current?.page !== page) sharing.current = { page, id: crypto.randomUUID() };
+        if (sharing.current?.page !== page) sharing.current = { page, id: randomId() };
         const clientId = sharing.current.id;
         void act(async () => {
           await api('POST', '/direct-chats/' + room.id + '/messages', { text: tr("페이지 공유"), page, clientId });

@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-29
+
+- En un servidor abierto sin HTTPS, como por su dirección en la red de la oficina, vuelven a funcionar la escritura conjunta de una página de documento y el envío de mensajes de chat, y copiar un enlace lo copia; el ajuste de notificaciones del navegador, que este solo permite con HTTPS, no se muestra allí.
+
 ## [0.2.27] - 2026-12-29
 
 - El navegador ya no abre desde su caché la página de la versión anterior a una actualización, que luego pedía recargar como si hubiera salido una versión nueva: la página se pide al servidor cada vez que se abre.

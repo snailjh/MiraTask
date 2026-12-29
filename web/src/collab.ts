@@ -9,6 +9,7 @@ import { yUndoPluginKey } from '@tiptap/y-tiptap';
 import { api, onCollab } from './api.ts';
 import { CLOSE_UNDO } from './livenote/ai.ts';
 import { initialsOf } from './ui.tsx';
+import { randomId } from './randomId.ts';
 
 /**
  * Ends a step of undo where the editor's own history would, as after an answer of the AI: on a page written by many,
@@ -98,7 +99,7 @@ export class SharedPage {
   readonly doc = new Y.Doc();
   readonly awareness = new Awareness(this.doc);
   /** Which open page this is, so that its own changes are not taken again. */
-  readonly client = crypto.randomUUID();
+  readonly client = randomId();
   /** Nobody had opened it so: this page puts the body in, and sends nothing before that is done. */
   seeding: boolean;
   /** Whether what is typed has reached the server. */

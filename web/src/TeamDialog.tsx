@@ -7,6 +7,7 @@ import { GroupList } from './Groups.tsx';
 import { InvitationMoves, InvitationRoot, InvitationRow, InvitationHandle } from './InvitationTree.tsx';
 import { MembersDialog } from './MembersDialog.tsx';
 import { Avatar, ConfirmButton, ConfirmSelect, Dialog, Menu, PrivateMark, PublicMark, Tick, toast } from './ui.tsx';
+import { copyText } from './clipboard.ts';
 
 /** The people in the order of the family tree: who brought someone in comes first, and those they brought in under them. */
 function byTree(people: User[]): { user: User; depth: number }[] {
@@ -336,7 +337,7 @@ function BoardMembersOf({ id, me, onClose }: { id: number; me: User; onClose: ()
 export function LinkBox({ link }: { link: { title: string; url: string } }) {
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(link.url);
+      await copyText(link.url);
       toast(tr("링크를 복사했습니다."));
     } catch {
       // The clipboard is only available over HTTPS or on localhost.

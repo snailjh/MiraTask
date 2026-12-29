@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-29
+
+- Auf einem Server, der ohne HTTPS geöffnet wird, etwa über seine Adresse im Firmennetz, funktionieren das gemeinsame Schreiben einer Dokumentseite und das Senden von Chatnachrichten wieder, und das Kopieren eines Links kopiert ihn; die Einstellung für Browser-Benachrichtigungen, die der Browser nur über HTTPS erlaubt, wird dort nicht angezeigt.
+
 ## [0.2.27] - 2026-12-29
 
 - Ein Browser öffnet nicht mehr die Seite der Version vor einem Update aus seinem Cache und bittet dann um Neuladen, als sei eine neue Version erschienen: Die Seite wird bei jedem Öffnen beim Server angefragt.

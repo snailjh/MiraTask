@@ -40,6 +40,7 @@ import { ParentPicker, Subtasks } from './Subtasks.tsx';
 import { AssigneeMark, Avatar, ConfirmButton, EditableText, CardLabel, isEnter, Menu, PeopleOptions, PriorityIcon, StarButton, StatusSelect, Swatches, Tick, toast } from './ui.tsx';
 import { findMentions } from '../../shared/mentions.ts';
 import { setDraft, useDrafts, type Draft } from './agentDrafts.ts';
+import { copyText } from './clipboard.ts';
 
 const NEXT_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ Enter' : 'Ctrl Enter';
 
@@ -139,7 +140,7 @@ export function CardPanel(props: {
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(`${location.origin}/b/${board.board.id}/${card.number}`);
+      await copyText(`${location.origin}/b/${board.board.id}/${card.number}`);
       toast(page ? tr("페이지 링크를 복사했습니다.") : tr("카드 링크를 복사했습니다."));
     } catch {
       // The clipboard is only available over HTTPS or on localhost.

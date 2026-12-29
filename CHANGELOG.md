@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-29
+
+- On a server opened without HTTPS, as by its address in the office network, writing a document page together and sending a chat message work again, and copying a link copies it; the setting for browser notices, which the browser allows only over HTTPS, is not shown there.
+
 ## [0.2.27] - 2026-12-29
 
 - A browser no longer opens the page of the version before an update from its cache, which then asked to be reloaded as if a new version had come out: the page is asked of the server each time it is opened.

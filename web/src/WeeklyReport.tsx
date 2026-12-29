@@ -8,7 +8,7 @@ import { isSuper, type BoardDetail, type Card, type ReportNote, type User } from
 import { columnsOf, period, range, type Row, type Week, weeklyFacts, weeklyTables } from '../../shared/weekly.ts';
 import { useAction, useReportNotes } from './api.ts';
 import { columnName, formatDay, PRIORITY_NAMES } from './format.ts';
-import { copyRich } from './clipboard.ts';
+import { copyRich, copyText } from './clipboard.ts';
 import { Rail } from './Rail.tsx';
 import { setSetting, useSetting } from './settings.ts';
 import { cardPath, linkTo } from './router.ts';
@@ -170,7 +170,7 @@ for (const key of Object.keys(localStorage)) if (key.startsWith('mira.report-lin
 function ReportLine({ line }: { line: Line }) {
   const aiEnabled = useAiEnabled('summaries');
   const { text, isWriting, isChanged, error, canWrite } = line;
-  const copy = () => navigator.clipboard.writeText(text).then(() => toast(tr("정리한 두 줄을 복사했습니다.")), () => toast(tr("복사하지 못했습니다.")));
+  const copy = () => copyText(text).then(() => toast(tr("정리한 두 줄을 복사했습니다.")), () => toast(tr("복사하지 못했습니다.")));
   return (
     aiEnabled ? <aside className="report-line" aria-label={tr("AI 한 줄 정리")} aria-busy={isWriting || undefined}>
       <h3>

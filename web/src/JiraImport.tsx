@@ -10,6 +10,7 @@ import { jiraExport } from './jiraExport.ts';
 import { navigate } from './router.ts';
 import { toast } from './ui.tsx';
 import { readFolder, readZip, ZipError } from './zipRead.ts';
+import { copyText } from './clipboard.ts';
 
 /** The text of a link that runs the export in the page of Jira it is pressed on. */
 const bookmarklet = () => `javascript:${encodeURIComponent(`(${jiraExport.toString()})()`)}`;
@@ -28,7 +29,7 @@ export function JiraImport({ onClose }: { onClose: () => void }) {
   }, [code]);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(code);
+      await copyText(code);
       toast(tr("북마클릿 코드를 복사했습니다. 새 즐겨찾기의 주소 칸에 붙여 넣으세요."));
     } catch {
       toast(tr("복사하지 못했습니다. 단추를 즐겨찾기 막대로 끌어다 놓아 주세요."));
