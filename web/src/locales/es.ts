@@ -2282,5 +2282,12 @@ export default {
  "더 새 버전의 Mira Task에서 만든 백업입니다. 서버를 그 버전 이상으로 올린 뒤 복원해 주세요.": "Esta copia se hizo con una versión más nueva de Mira Task. Actualice el servidor a esa versión o posterior y luego restaure.",
  "계정이 하나도 없는 백업입니다. 다른 백업을 골라 주세요.": "Esta copia no tiene cuentas. Elija otra copia.",
  "가져온 자료나 고른 백업이 이미 서버를 다시 시작하기를 기다리고 있습니다.": "Ya hay datos traídos o una copia elegida esperando a que el servidor se reinicie.",
- "그 백업 폴더가 없습니다. 목록을 다시 불러와 주세요.": "Esa carpeta de copias no existe. Vuelva a cargar la lista."
+ "그 백업 폴더가 없습니다. 목록을 다시 불러와 주세요.": "Esa carpeta de copias no existe. Vuelva a cargar la lista.",
+ "SMTP 서버가 응답하지 않습니다. 이 서버에서 그 포트로 나가는 길이 방화벽에 막혀 있을 수 있습니다. 클라우드 서버는 25번을 막는 곳이 많고, 465나 587은 보안 그룹이나 방화벽에서 나가는 쪽을 열어야 할 수 있습니다. ({0})": "El servidor SMTP no responde. Puede que un cortafuegos impida a este servidor llegar a ese puerto. Muchas nubes bloquean el puerto 25, y puede que haya que abrir el 465 o el 587 para el tráfico de salida en un grupo de seguridad o cortafuegos. ({0})",
+ "SMTP 서버에 연결은 됐지만 인사가 오지 않았습니다. 465번이면 암호화를 SSL/TLS로, 587번이면 STARTTLS로 골라 주세요. ({0})": "Se conectó al servidor SMTP, pero no envió ningún saludo. Para el puerto 465 elige SSL/TLS como cifrado, para el 587 STARTTLS. ({0})",
+ "SMTP 서버와 암호화 방식이 맞지 않습니다. 465번이면 SSL/TLS를, 587번이면 STARTTLS를 골라 주세요. ({0})": "El cifrado no coincide con el del servidor SMTP. Para el puerto 465 elige SSL/TLS, para el 587 STARTTLS. ({0})",
+ "SMTP 서버가 그 포트에서 연결을 받지 않습니다. 포트 번호를 확인해 주세요. ({0})": "El servidor SMTP no acepta conexiones en ese puerto. Comprueba el número de puerto. ({0})",
+ "SMTP 서버 주소를 찾지 못했습니다. 주소의 철자와 이 서버의 DNS를 확인해 주세요. ({0})": "No se encontró la dirección del servidor SMTP. Comprueba cómo está escrita y el DNS de este servidor. ({0})",
+ "SMTP 서버가 계정이나 비밀번호를 받지 않았습니다. Gmail과 Zoho처럼 앱 비밀번호를 따로 만들어 써야 하는 곳도 있습니다. ({0})": "El servidor SMTP no aceptó la cuenta o la contraseña. Algunos, como Gmail y Zoho, necesitan una contraseña de aplicación creada para ello. ({0})",
+ "SMTP 서버의 인증서를 믿을 수 없습니다. 회사망이 암호화된 연결을 검사하고 있다면 이 서버의 Node.js가 회사 인증서를 쓰게 해야 합니다. ({0})": "No se puede confiar en el certificado del servidor SMTP. Si la red de la empresa inspecciona las conexiones cifradas, Node.js en este servidor debe usar el certificado de la empresa. ({0})"
 } as Record<string, string>;

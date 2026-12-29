@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-29
+
+- Quand **E-mail (SMTP)** ne peut pas utiliser un serveur de messagerie, il dit ce qui n’a pas marché au lieu de faire tout vérifier : pas de réponse, quand un pare-feu ou un cloud bloque le port ; un chiffrement qui ne correspond pas au port ; un port qui n’accepte pas de connexion ; une adresse introuvable ; le compte ou le mot de passe refusé ; un certificat qui n’est pas fiable. L’e-mail de test dit la même chose.
+
 ## [0.2.32] - 2026-12-29
 
 - Le bouton **Mise à jour** n’accepte une version que si son tag est signé par une clé de `release-signers`, tel que la version en cours possède ce fichier ; la clé est gardée hors de GitHub. Une version publiée par quelqu’un qui se serait introduit dans le dépôt GitHub est refusée, avec la raison, et le code en cours reste. Les versions sont signées à partir de celle-ci.

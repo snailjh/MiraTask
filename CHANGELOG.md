@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-29
+
+- When **Mail (SMTP)** cannot use a mail server, it says what went wrong instead of asking to check everything: no answer, as when a firewall or a cloud blocks the port; the encryption not matching the port; a port that takes no connection; an address not found; the account or password refused; a certificate not trusted. The test mail says the same.
+
 ## [0.2.32] - 2026-12-29
 
 - The **Update** button takes a release only where its tag is signed by a key in `release-signers`, as the version that runs has it, and the key is kept off GitHub: a release put up by someone who got into the GitHub repository is refused, with the reason, and the code that runs stays. Releases are signed from this version on.

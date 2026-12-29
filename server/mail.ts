@@ -48,6 +48,29 @@ export const smtpMailer: MakeMailer = (config) => {
   };
 };
 
+export const SMTP_FAILED = 'SMTP 서버에 연결하지 못했습니다. 주소, 포트, 계정과 비밀번호를 확인해 주세요. ({0})';
+export const SMTP_NO_ANSWER = 'SMTP 서버가 응답하지 않습니다. 이 서버에서 그 포트로 나가는 길이 방화벽에 막혀 있을 수 있습니다. 클라우드 서버는 25번을 막는 곳이 많고, 465나 587은 보안 그룹이나 방화벽에서 나가는 쪽을 열어야 할 수 있습니다. ({0})';
+export const SMTP_NO_GREETING = 'SMTP 서버에 연결은 됐지만 인사가 오지 않았습니다. 465번이면 암호화를 SSL/TLS로, 587번이면 STARTTLS로 골라 주세요. ({0})';
+export const SMTP_WRONG_TLS = 'SMTP 서버와 암호화 방식이 맞지 않습니다. 465번이면 SSL/TLS를, 587번이면 STARTTLS를 골라 주세요. ({0})';
+export const SMTP_REFUSED = 'SMTP 서버가 그 포트에서 연결을 받지 않습니다. 포트 번호를 확인해 주세요. ({0})';
+export const SMTP_NO_HOST = 'SMTP 서버 주소를 찾지 못했습니다. 주소의 철자와 이 서버의 DNS를 확인해 주세요. ({0})';
+export const SMTP_LOGIN = 'SMTP 서버가 계정이나 비밀번호를 받지 않았습니다. Gmail과 Zoho처럼 앱 비밀번호를 따로 만들어 써야 하는 곳도 있습니다. ({0})';
+export const SMTP_CERTIFICATE = 'SMTP 서버의 인증서를 믿을 수 없습니다. 회사망이 암호화된 연결을 검사하고 있다면 이 서버의 Node.js가 회사 인증서를 쓰게 해야 합니다. ({0})';
+
+/** What to tell the 슈퍼관리자 when the SMTP server could not be reached or would not take the account, by what went wrong. */
+export function smtpTrouble(e: unknown): string {
+  const { code, message } = (e ?? {}) as { code?: unknown; message?: unknown };
+  const text = typeof message === 'string' ? message : '';
+  if (/certificate|CERT_|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(text)) return SMTP_CERTIFICATE;
+  if (code === 'EAUTH') return SMTP_LOGIN;
+  if (code === 'EDNS' || /ENOTFOUND|EAI_AGAIN/.test(text)) return SMTP_NO_HOST;
+  if (/ECONNREFUSED/.test(text)) return SMTP_REFUSED;
+  if (/wrong version number|packet length too long|ssl3_get_record/i.test(text)) return SMTP_WRONG_TLS;
+  if (code === 'ETIMEDOUT' && /greeting/i.test(text)) return SMTP_NO_GREETING;
+  if (code === 'ETIMEDOUT' || /ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/.test(text)) return SMTP_NO_ANSWER;
+  return SMTP_FAILED;
+}
+
 /**
  * Mail through SMTP, as `.env` says: SMTP_HOST (Zoho by default), SMTP_PORT (465, with TLS from the start), SMTP_USER,
  * SMTP_PASS (an app password of that account), and MAIL_FROM when it is sent from another address than SMTP_USER.

@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-29
+
+- Kann **E-Mail (SMTP)** einen Mailserver nicht nutzen, sagt es, was schiefging, statt alles prüfen zu lassen: keine Antwort, etwa wenn eine Firewall oder eine Cloud den Port sperrt; eine Verschlüsselung, die nicht zum Port passt; ein Port, der keine Verbindung annimmt; eine Adresse, die nicht gefunden wird; Konto oder Passwort abgelehnt; ein Zertifikat, dem nicht vertraut wird. Die Testmail sagt dasselbe.
+
 ## [0.2.32] - 2026-12-29
 
 - Die Schaltfläche **Aktualisierung** nimmt eine Version nur, wenn ihr Tag mit einem Schlüssel aus `release-signers` signiert ist, wie die laufende Version die Datei hat; der Schlüssel liegt nicht bei GitHub. Eine Version, die jemand nach einem Einbruch ins GitHub-Repository einstellt, wird mit Begründung abgelehnt, und der laufende Code bleibt. Ab dieser Version werden die Versionen signiert.

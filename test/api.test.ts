@@ -5130,6 +5130,7 @@ test('the 슈퍼관리자 gives the SMTP account in the page: taken once the ser
     async send(to, subject, text) { sent.push({ to, subject, text, via: config.host }); },
     async verify() {
       tried.push(config);
+      if (config.host === 'blocked.example.com') throw Object.assign(new Error('Connection timeout'), { code: 'ETIMEDOUT' });
       if (config.pass !== 'app-pass') throw new Error('535 Authentication failed');
     },
   });
@@ -5155,6 +5156,10 @@ test('the 슈퍼관리자 gives the SMTP account in the page: taken once the ser
   assert.equal(wrong.status, 400);
   assert.match(wrong.data.error, /SMTP 서버에 연결하지 못했습니다.*535 Authentication failed/);
   assert.equal((await call('GET', '/admin/mail')).data.source, null, 'a wrong one changes nothing');
+  const blocked = await call('PUT', '/admin/mail', { ...account, host: 'blocked.example.com', pass: 'app-pass' });
+  assert.equal(blocked.status, 400);
+  assert.match(blocked.data.error, /SMTP 서버가 응답하지 않습니다.*방화벽.*\(Connection timeout\)/, 'a port no one answers is told as one a firewall may block');
+  assert.equal((await call('GET', '/admin/mail')).data.source, null);
 
   const right = await call('PUT', '/admin/mail', { ...account, pass: 'app-pass', from: 'noreply@example.com' });
   assert.equal(right.status, 200);

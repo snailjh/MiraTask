@@ -15,7 +15,7 @@ import { tx } from '../db.ts';
 import { AI_FEATURE_OFF, aiOn } from '../llm.ts';
 import { EmailCodes, MailLimits } from '../emailCodes.ts';
 import { TempPasswords } from '../tempPasswords.ts';
-import { MailSwitch, type SmtpConfig } from '../mail.ts';
+import { MailSwitch, SMTP_FAILED, smtpTrouble, type SmtpConfig } from '../mail.ts';
 import { type Oidc, OidcClient, OidcError, type OidcPerson } from '../oidc.ts';
 import { DiskFull } from '../files.ts';
 import { clientAddress, trustedProxies } from '../clientAddress.ts';
@@ -777,7 +777,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       await mail.choose(config);
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 200) : String(e);
-      throw fail(400, 'SMTP 서버에 연결하지 못했습니다. 주소, 포트, 계정과 비밀번호를 확인해 주세요. ({0})', { 0: why });
+      throw fail(400, smtpTrouble(e), { 0: why });
     }
     audit(me.id, 'mail-server', null, `${config.user} @ ${config.host}:${config.port}`);
     return c.json(mailState());
@@ -800,7 +800,8 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       await mail.send(me.email, '[Mira Task] 테스트 메일', [`${me.name}님, Mira Task에서 보낸 테스트 메일입니다.`, '', '이 메일이 왔다면 메일 설정이 잘 되어 있습니다.', '', '- Mira Task'].join('\n'));
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 200) : String(e);
-      throw fail(502, '테스트 메일을 보내지 못했습니다. ({0})', { 0: why });
+      const trouble = smtpTrouble(e);
+      throw fail(502, trouble === SMTP_FAILED ? '테스트 메일을 보내지 못했습니다. ({0})' : trouble, { 0: why });
     }
     return c.json({ to: me.email });
   });

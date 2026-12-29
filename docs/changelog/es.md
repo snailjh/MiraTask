@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-29
+
+- Cuando **Correo (SMTP)** no puede usar un servidor de correo, dice qué falló en vez de pedir que se compruebe todo: sin respuesta, como cuando un cortafuegos o una nube bloquea el puerto; un cifrado que no corresponde al puerto; un puerto que no acepta conexiones; una dirección que no se encuentra; la cuenta o la contraseña rechazadas; un certificado en el que no se puede confiar. El correo de prueba dice lo mismo.
+
 ## [0.2.32] - 2026-12-29
 
 - El botón **Actualización** solo acepta una versión si su etiqueta está firmada con una clave de `release-signers`, tal como lo tiene la versión que se ejecuta; la clave se guarda fuera de GitHub. Una versión publicada por alguien que haya entrado en el repositorio de GitHub se rechaza, con el motivo, y el código que se ejecuta se queda. Las versiones se firman a partir de esta.
