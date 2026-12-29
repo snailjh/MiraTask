@@ -11,6 +11,7 @@ import { isBehind, openDb } from './db.ts';
 import { noteMoveIn, settleMoveIn } from './move.ts';
 import { noteRestore, settleRestore } from './restore.ts';
 import { updaterFromEnv } from './update.ts';
+import { pageCache } from './pageCache.ts';
 
 const port = Number(process.env.PORT ?? 4000);
 // Only this computer by default: Cloudflare's tunnel runs here, and others on the network would come in by plain HTTP.
@@ -62,10 +63,7 @@ const refreshCalendars = () => void app.syncCalendars().catch(() => console.erro
 refreshCalendars();
 setInterval(refreshCalendars, 60_000).unref();
 
-app.use('/assets/*', async (c, next) => {
-  await next();
-  if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable');
-});
+app.use('*', pageCache);
 app.use('*', serveStatic({ root: './dist' }));
 // A part of an older version, asked for by a page left open while this one was put in place: not the page instead,
 // which the browser would keep for a year under that name, and which it cannot run.

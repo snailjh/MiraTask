@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.27] - 2026-12-29
+
+- Un navigateur n'ouvre plus depuis son cache la page de la version d'avant une mise à jour, qui demandait ensuite d'être rechargée comme si une nouvelle version était sortie : la page est demandée au serveur à chaque ouverture.
+
 ## [0.2.26] - 2026-12-29
 
 - Le serveur est plus rapide sous charge : il prépare chaque requête de base de données une seule fois et la réutilise, si bien qu'il traite environ 10 à 25 % de requêtes en plus quand beaucoup de personnes l'utilisent, surtout quand de nombreuses pages sont ouvertes.

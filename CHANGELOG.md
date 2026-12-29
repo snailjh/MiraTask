@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.27] - 2026-12-29
+
+- A browser no longer opens the page of the version before an update from its cache, which then asked to be reloaded as if a new version had come out: the page is asked of the server each time it is opened.
+
 ## [0.2.26] - 2026-12-29
 
 - The server is faster under load: it compiles each database query once and reuses it, so with many people at once it answers about 10–25% more requests, the most where many pages are open and kept up to date.

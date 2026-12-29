@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.27] - 2026-12-29
+
+- Ein Browser öffnet nicht mehr die Seite der Version vor einem Update aus seinem Cache und bittet dann um Neuladen, als sei eine neue Version erschienen: Die Seite wird bei jedem Öffnen beim Server angefragt.
+
 ## [0.2.26] - 2026-12-29
 
 - Der Server ist unter Last schneller: Er bereitet jede Datenbankabfrage nur einmal vor und verwendet sie wieder, sodass er bei vielen gleichzeitigen Nutzern etwa 10–25 % mehr Anfragen beantwortet, am meisten, wenn viele Seiten offen sind.
