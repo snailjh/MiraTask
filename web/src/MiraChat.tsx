@@ -32,6 +32,19 @@ const tidy = (text: string, sources: HelpSource[], onlyFor?: Role[], understood?
   return { text: said || text, sources: isNone ? [] : sources, onlyFor: isNone ? undefined : onlyFor, understood: isNone ? undefined : understood };
 };
 
+/**
+ * Where what was asked is done, where that is not in view: said by the page from the map of the screen, not left to the
+ * AI to say, and offered to go to under the answer (GoThere).
+ */
+const routeOf = (place: UiPlaceKey) => {
+  const on = placeScreen(place);
+  return on === 'docs' ? tr("지금 화면에는 없습니다. 문서 보드에서 합니다.")
+    : on === 'process' ? tr("지금 화면에는 없습니다. 프로세스 보드에서 합니다.")
+    : on === 'card' ? tr("지금 화면에는 없습니다. 칸반 보드의 카드를 열어서 합니다.")
+    : on === 'kanban' ? tr("지금 화면에는 없습니다. 칸반 보드에서 합니다.")
+    : tr("지금 화면에는 없습니다. 보드를 열어서 합니다.");
+};
+
 /** Where only admins do what was asked: whom to ask, as the AI is not relied on to say it. */
 const limitOf = (roles: Role[]) => (roles.includes('admin') ? tr("서브관리자와 슈퍼관리자가 하는 일입니다. 필요하면 관리자에게 부탁하세요.") : tr("슈퍼관리자가 하는 일입니다. 필요하면 슈퍼관리자에게 부탁하세요."));
 
@@ -140,8 +153,10 @@ function HelpChat({ me }: { me: User }) {
                     {t.understood && <p className="help-understood" role="note">{tr("이렇게 이해했습니다: {0}", { 0: t.understood })}</p>}
                     {t.onlyFor && <p className="help-limit" role="note">{limitOf(t.onlyFor)}</p>}
                     {t.pointed && <p className="help-point" role="note">{tr("반짝이는 곳을 누르세요.")}</p>}
+                    {t.go && !t.pointed && <p className="help-route" role="note">{routeOf(t.go.place)}</p>}
                     <p className="turn" data-role="ai">{t.text}</p>
-                    {t.go && <GoThere go={t.go} boards={boards} onArrived={(at) => setHelpTurns((all) => all.map((one) => (one === t ? { ...one, pointed: at === 'shown' } : one)))} />}
+                    {/* Gone once there and blinking: the way is then on the screen itself. */}
+                    {t.go && !t.pointed && <GoThere go={t.go} boards={boards} onArrived={(at) => setHelpTurns((all) => all.map((one) => (one === t ? { ...one, pointed: at === 'shown' } : one)))} />}
                     {/* The pages she found, as a page is shared in the chat: opened behind it, the conversation staying. */}
                     {!!t.sources?.length && (
                       <ul className="help-sources" aria-label={tr("찾은 페이지")}>

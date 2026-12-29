@@ -4,6 +4,13 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.44] - 2026-12-30
+
+- Fragt man nach etwas, das in einer anderen Ansicht getan wird, sagt **Mira Task** selbst über der Antwort „Das ist nicht in dieser Ansicht. Es geschieht auf einem Kanban-Board.“, und die KI schreibt nur die Schritte. Wo man beginnt, rät die KI nicht mehr: Es folgt aus der Anleitungsseite, die Mira gefunden hat, über eine Tabelle, die jede Seite mit ihrer Stelle in der Ansicht verbindet.
+- Auf der Anleitungsseite **화면 지도** (Karte der Ansichten) verweist jede Stelle auf die Seiten, deren Schritte dort beginnen.
+- Die Schaltfläche **… öffnen und zeigen** verschwindet, sobald die Stelle in der geöffneten Ansicht blinkt.
+- Bei offenem Chat öffnet sich das Menü **Mein Konto** darüber und ist nicht mehr dahinter verborgen.
+
 ## [0.2.43] - 2026-12-30
 
 - **Mira** kennt die Karte der Ansichten: in welcher Ansicht jede Stelle liegt und wie man dorthin kommt. Fragt man nach etwas, das in einer anderen Ansicht getan wird, etwa eine Karte anlegen, während ein **Dokumentenboard** offen ist, sagt sie das und bietet eine Schaltfläche, die ein passendes Board öffnet und die Stelle dort blinken lässt; das Gespräch bleibt. Für das, was auf einer Karte getan wird, wird ein Board mit Karten gewählt.

@@ -4,6 +4,13 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.44] - 2026-12-30
+
+- Quand on demande ce qui se fait sur un autre écran, **Mira Task** le dit lui-même au-dessus de la réponse, comme « Ce n’est pas sur cet écran. Cela se fait sur un tableau Kanban. », et l’IA n’écrit que les étapes. L’endroit où commencer n’est plus deviné par l’IA : il vient de la page du manuel trouvée par Mira, par une table qui relie chaque page à son endroit à l’écran.
+- Sur la page du manuel **화면 지도** (carte des écrans), chaque endroit renvoie aux pages dont les étapes commencent là.
+- Le bouton **Ouvrir … et me montrer** disparaît dès que l’endroit clignote sur l’écran ouvert.
+- Avec la discussion ouverte, le menu **Mon compte** s’ouvre par-dessus et n’est plus caché derrière.
+
 ## [0.2.43] - 2026-12-30
 
 - **Mira** connaît la carte des écrans : sur quel écran se trouve chaque endroit et comment y aller. Quand on demande ce qui se fait sur un autre écran, comme créer une carte alors qu’un **Tableau de documents** est ouvert, elle le dit et propose un bouton qui ouvre un tableau du type voulu et y fait clignoter l’endroit, la conversation restant ouverte. Pour ce qui se fait sur une carte, un tableau qui a des cartes est choisi.

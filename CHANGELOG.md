@@ -7,6 +7,13 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.44] - 2026-12-30
+
+- When what you ask is done on another screen, **Mira Task** itself now says so above the answer, as “It is not on this screen. It is done on a Kanban board.”, and the AI writes only the steps. Where to start is taken from the manual page Mira found, by a table that joins each page to its place on the screen, and no longer guessed by the AI.
+- On the manual page **화면 지도** (map of the screen), each place now links to the pages whose steps start there.
+- The **Open … and show me** button goes away once the place blinks on the screen it opened.
+- With the chat open, the **My account** menu opens over it and is no longer hidden behind it.
+
 ## [0.2.43] - 2026-12-30
 
 - **Mira** knows the map of the screen: which screen each place is on and how to get there. When what you ask is done on another screen, such as making a card while a **Docs board** is open, she says so and offers a button that opens a board of the kind needed and makes the place blink there, the conversation staying. A board with cards is chosen for what is done on a card.

@@ -4,6 +4,13 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.44] - 2026-12-30
+
+- Cuando se pregunta por algo que se hace en otra pantalla, **Mira Task** lo dice por sí mismo encima de la respuesta, como «No está en esta pantalla. Se hace en un tablero Kanban.», y la IA solo escribe los pasos. Dónde empezar ya no lo adivina la IA: sale de la página del manual que encontró Mira, con una tabla que une cada página con su sitio en la pantalla.
+- En la página del manual **화면 지도** (mapa de las pantallas), cada sitio enlaza con las páginas cuyos pasos empiezan allí.
+- El botón **Abrir … y mostrármelo** desaparece en cuanto el sitio parpadea en la pantalla que abrió.
+- Con el chat abierto, el menú **Mi cuenta** se abre por encima y ya no queda oculto detrás.
+
 ## [0.2.43] - 2026-12-30
 
 - **Mira** conoce el mapa de las pantallas: en qué pantalla está cada sitio y cómo llegar a ella. Cuando se pregunta por algo que se hace en otra pantalla, como crear una tarjeta con un **Tablero de documentos** abierto, lo dice y ofrece un botón que abre un tablero del tipo necesario y hace parpadear allí el sitio, sin cerrar la conversación. Para lo que se hace en una tarjeta se elige un tablero con tarjetas.

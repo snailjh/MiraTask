@@ -187,7 +187,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px;
 .announcement-list > li > .announcement-form { justify-self: stretch; margin: 6px 0 0; }
 .announcement-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
 .announcement-list-text { margin: 0; font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
-.topbar { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--side); }
+/* Above the chat dock (24) beside it, so that its menus, as 내 계정's, open over it. */
+.topbar { position: relative; z-index: 25; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--side); }
 .topbar > * { flex: none; }
 .topbar > :is(nav, div) { display: flex; align-items: center; gap: 2px; }
 .topbar :is(nav, .top-end) :is(a, button) { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border-radius: 6px; color: inherit; text-decoration: none; white-space: nowrap; }
@@ -2214,3 +2215,4 @@ dialog.side-panel.schedule { width: min(100vw - 96px, 1080px); }
 .board-move-choice small { margin-left: 24px; }
 
 .help-go { justify-self: start; }
+.help-route { justify-self: start; margin: 0; padding: 5px 10px; border-radius: 8px; background: var(--hover, color-mix(in srgb, currentColor 8%, transparent)); font-size: 13px; }

@@ -2281,5 +2281,10 @@ export default {
  "{0} 열고 보여 주기": "Ouvrir {0} et me montrer",
  "문서 보드가 없어 보여 드릴 수 없습니다.": "Aucun tableau de documents pour vous le montrer.",
  "프로세스 보드가 없어 보여 드릴 수 없습니다.": "Aucun tableau de processus pour vous le montrer.",
- "카드가 있는 보드가 없어 보여 드릴 수 없습니다.": "Aucun tableau avec des cartes pour vous le montrer."
+ "카드가 있는 보드가 없어 보여 드릴 수 없습니다.": "Aucun tableau avec des cartes pour vous le montrer.",
+ "지금 화면에는 없습니다. 문서 보드에서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau de documents.",
+ "지금 화면에는 없습니다. 프로세스 보드에서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau de processus.",
+ "지금 화면에는 없습니다. 칸반 보드의 카드를 열어서 합니다.": "Ce n’est pas sur cet écran. Cela se fait dans une carte ouverte d’un tableau Kanban.",
+ "지금 화면에는 없습니다. 칸반 보드에서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau Kanban.",
+ "지금 화면에는 없습니다. 보드를 열어서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau ouvert."
 } as Record<string, string>;

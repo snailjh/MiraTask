@@ -7,10 +7,10 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
-import { HELP_READ_SYSTEM, NOT_FOUND, placeOf, rolesOf } from '../server/help.ts';
+import { HELP_READ_SYSTEM, NOT_FOUND, rolesOf } from '../server/help.ts';
 import { pageText, readManual, toDoc } from '../server/manual.ts';
 import type { BoardDetail, BoardItem } from '../shared/types.ts';
-import { hasPlace, isOn, isUiPlace, isUiScreen, UI_PLACES, UI_SCREENS, uiMapPage, uiWorldText, wayTo } from '../shared/uiWorld.ts';
+import { hasPlace, isOn, isReached, isUiPlace, isUiScreen, MANUAL_PLACES, placeOfPage, UI_PLACES, UI_SCREENS, uiMapPage, wayTo } from '../shared/uiWorld.ts';
 
 process.env.HELP_GREETING = 'off';
 process.env.AI_SETUP_CHECK = 'off';
@@ -202,10 +202,10 @@ test('도움말 answers from the pages of the manual that the question is about,
       const now = asked.split('# 질문\n').at(-1);
       const read = /DM/.test(now) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] }
         : /복사/.test(now) ? { need: '카드를 똑같이 하나 더 만들기', pages: ['카드'], has: '비슷한 것만' }
-        : /CSV/.test(now) ? { need: '보드의 카드를 표로 받기', pages: ['보드 보기'], has: '있음', place: 'boardCsv' }
-        : /새 보드/.test(now) ? { need: '보드 새로 만들기', pages: ['보드 보기'], has: '있음', place: ' newKanban ' }
-        : /카드 상태/.test(now) ? { need: '카드 상태 바꾸기', pages: ['보드 보기'], has: '있음', place: 'cardStatus' }
-        : /어디/.test(now) ? { need: '보드 보기', pages: ['보드 보기'], has: '있음', place: '없는 곳' }
+        : /CSV/.test(now) ? { need: '보드의 카드를 표로 받기', pages: ['CSV 받기'], has: '있음' }
+        : /새 .*보드/.test(now) ? { need: '보드 새로 만들기', pages: ['새 칸반 만들기'], has: '있음' }
+        : /카드 상태/.test(now) ? { need: '카드 상태 바꾸기', pages: [{ title: '상태 바꾸기', has: '있음' }] }
+        : /어디/.test(now) ? { need: '보드 보기', pages: ['보드 보기'], has: '있음' }
         : { need: now, pages: [] };
       return res.end(line({ content: '```json\n' + JSON.stringify(read) + '\n```' }) + line({}, 'stop') + 'data: [DONE]\n\n');
     }
@@ -214,7 +214,11 @@ test('도움말 answers from the pages of the manual that the question is about,
   });
   await new Promise<void>((done) => llm.listen(0, '127.0.0.1', done));
   after(() => { llm.closeAllConnections(); llm.close(); });
-  const { dir } = smallManual();
+  const { dir, write } = smallManual();
+  // Pages of ways that begin on the screen, by the names of the manual's own, which the map joins to places.
+  write('01-시작/03-CSV-내보내기.md', '# CSV 받기\n\n표로 받습니다.\n\n## 누가 할 수 있나요\n\n모든 팀원.\n\n## 하는 법\n\n1. 메뉴를 누릅니다.\n');
+  write('01-시작/04-보드-만들기.md', '# 새 칸반 만들기\n\n새로 만듭니다.\n\n## 누가 할 수 있나요\n\n서브관리자와 슈퍼관리자.\n\n## 하는 법\n\n1. 목록을 엽니다.\n');
+  write('01-시작/05-카드-상태.md', '# 상태 바꾸기\n\n다음으로 옮깁니다.\n\n## 누가 할 수 있나요\n\n모든 팀원.\n\n## 하는 법\n\n1. 상태를 누릅니다.\n');
   const s = server(`http://127.0.0.1:${(llm.address() as AddressInfo).port}/v1`);
   s.app.manual.start(dir);
   const admin = s.client();
@@ -275,16 +279,17 @@ test('도움말 answers from the pages of the manual that the question is about,
   assert.deepEqual((await ask(member, '모바일 앱 있어?')).lines[0], { sources: [], notFound: true });
   assert.equal(requests.length, 6);
 
-  // Where to do it, as the AI picked it of the screen's world, which it reads with the contents: where the one who asks
-  // has it, and nowhere where they have not, nor where it is not of that world.
-  assert.match(reads[0].messages[0].content, /# 화면 \(키: 누를 곳 \(어디에 있는지, 어느 화면에\)\)\n[^]*\n- addCard: 작업 추가\(\+\) \(가운데 띠 맨 위, 칸반 보드[^\n]*\n[^]*\n- boardCsv: CSV로 내보내기 \(보드 메뉴, 모든 보드\)\n/, 'with the screen it is on');
+  // Where to do it, as the page the AI read the question to want begins on the screen, the AI picking no place itself:
+  // where the one who asks has it, and nowhere where they have not, nor for a page that begins nowhere on it.
+  assert.doesNotMatch(reads[0].messages[0].content, /# 화면|addCard/, 'the AI reads the contents only');
   assert.equal((await ask(member, 'CSV로 받으려면?')).lines[0].place, 'boardCsv');
   assert.equal((await ask(member, '새 보드 만들기')).lines[0].place, undefined, 'only administrators have it');
   assert.equal((await ask(admin, '새 보드 만들기')).lines[0].place, 'newKanban');
+  assert.equal((await ask(admin, '새 문서 보드 만들기')).lines[0].place, 'newDocs', 'of the ways of the page, by the words of what is asked');
   assert.equal((await ask(member, '보드는 어디서 봐?')).lines[0].place, undefined, 'none such');
   // What is in view, which the answer is told as a fact, and where the place is not on it, that it begins there.
   assert.equal((await ask(member, '카드 상태 바꾸려면?', 'docs')).lines[0].place, 'cardStatus');
-  assert.match(requests.at(-1).messages[1].content, /# 지금 화면 \(서버가 확인한 사실\)\n- 문서 보드\n- 시작할 곳 '카드 상태'은 칸반 보드에서 연 카드에 있어 지금 화면에는 없습니다\. 먼저 이렇게 하라고 하세요: 위쪽 막대의 보드 이름을 눌러 칸반 보드나 내 작업을 고릅니다\. 칸반 보드에서 카드를 누르면 오른쪽에 열립니다\./);
+  assert.match(requests.at(-1).messages[1].content, /# 지금 화면 \(서버가 확인한 사실\)\n- 문서 보드\n- 시작할 곳 '카드 상태'은 칸반 보드에서 연 카드에 있어 지금 화면에는 없습니다\. 그 화면으로 가는 안내는 Mira Task가 답 옆에 따로 하니, 화면을 옮기는 이야기는 쓰지 말고 페이지의 단계만 쓰세요\./, 'the way there said by the app, not the AI');
   await ask(member, '카드 상태 바꾸려면?', 'card');
   assert.doesNotMatch(requests.at(-1).messages[1].content, /시작할 곳/, 'in view');
   assert.equal((await ask(member, '카드 상태 바꾸려면?', 'nowhere')).status, 400, 'a screen of the map only');
@@ -310,12 +315,14 @@ test('the map of the screen: the way to a place from what is in view, the screen
   assert.deepEqual(way('boardCsv', 'any'), { go: 'board', press: ['boardMenu', 'boardCsv'] });
   assert.deepEqual(way('process', 'kanban'), { go: 'process', press: ['process'] });
   assert.deepEqual(way('adminAi', 'card'), { go: null, press: ['admin', 'adminAi'] }, 'the top bar is on every screen');
-  assert.doesNotMatch(uiWorldText(), /^- anyCard:/m, 'a way into a screen is a step, not what the AI chooses');
-  assert.match(uiWorldText(), /^- cardStatus:/m);
+  assert.equal(isReached('anyCard', 'card'), true, 'a card pressed to open, where one is open');
+  assert.equal(isReached('anyCard', 'kanban'), false);
+  assert.equal(isReached('addCard', 'kanban'), false, 'a place pressed for itself');
   assert.deepEqual(wayTo('cardStatus', 'docs').screens, ['kanban', 'card'], 'said as the manual says how');
   assert.ok(isOn('card', 'board') && !isOn('docs', 'kanban'));
   // The manual's page of the map is written from it, and stays so.
-  assert.equal(readFileSync('docs/manual/ko/01-시작하기/06-화면-지도.md', 'utf8'), uiMapPage(), 'npm run ui-map writes it again');
+  const titles = new Map(readManual('ko')!.pages.map((p) => [p.slug, p.title]));
+  assert.equal(readFileSync('docs/manual/ko/01-시작하기/06-화면-지도.md', 'utf8'), uiMapPage((slug) => titles.get(slug)!), 'npm run ui-map writes it again');
 });
 
 test('who may do what a page is about is read from it where it says roles only', () => {
@@ -330,19 +337,23 @@ test('who may do what a page is about is read from it where it says roles only',
   assert.equal(of('틀-만들기'), null, 'more than roles is said');
 });
 
-test('where the steps of a page begin on the screen is read from its first step', () => {
-  const pages = new Map(readManual('ko')!.pages.map((p) => [p.slug, p]));
-  const of = (slug: string) => placeOf(pageText(pages.get(slug)!), pages.get(slug)!.title);
-  assert.equal(of('보드-만들기'), 'boards');
-  assert.equal(of('팀원-초대'), 'team');
-  assert.equal(of('2단계-인증'), 'account');
-  assert.equal(of('CSV-내보내기'), 'boardCsv', 'in the board menu, the thing in it');
-  assert.equal(of('지운-페이지'), 'boardDeleted', 'of its two ways, 되살리는 법, which its title is of');
-  assert.equal(of('지운-카드'), 'boardDeleted');
-  assert.equal(of('회사-휴일'), 'admin');
-  assert.equal(of('주간-보고-보기'), 'report');
-  assert.equal(of('담당자'), null, 'in a card, which is not one place');
-  assert.equal(of('역할과-권한'), null, 'no steps');
+test('the map of the manual and of the screen are joined: each page of a way begins at a place, or none, which is one of the screen', () => {
+  const pages = readManual('ko')!.pages;
+  const slugs = new Set(pages.map((p) => p.slug));
+  for (const p of pages.filter((p) => /(?:^|\n)## (?:\S+ )?\S+는 법\n/.test(pageText(p)))) assert.ok(Object.hasOwn(MANUAL_PLACES, p.slug), `${p.slug} says where it begins`);
+  for (const [slug, at] of Object.entries(MANUAL_PLACES)) {
+    assert.ok(slugs.has(slug), `${slug} is a page`);
+    for (const key of at === null ? [] : typeof at === 'string' ? [at] : Object.values(at)) assert.ok(key === null || isUiPlace(key), `${slug}: ${key}`);
+  }
+  assert.equal(placeOfPage('카드-만들기', '카드 만들려면?'), 'addCard');
+  assert.equal(placeOfPage('CSV-내보내기', ''), 'boardCsv', 'in the board menu, the thing in it');
+  assert.equal(placeOfPage('지운-페이지', '지운 페이지 되살리려면?'), 'boardDeleted', 'of its two ways, by what is asked');
+  assert.equal(placeOfPage('지운-페이지', '페이지 지우려면?'), 'trash');
+  assert.equal(placeOfPage('지운-카드', '삭제한 카드 복구'), 'boardDeleted', 'the words of the way first, as they are in the table');
+  assert.equal(placeOfPage('보드-만들기', '문서 보드 만들려면'), 'newDocs');
+  assert.equal(placeOfPage('보드-만들기', '보드 만들려면'), 'newKanban');
+  assert.equal(placeOfPage('서버-상태', ''), null, 'a command on the server');
+  assert.equal(placeOfPage('역할과-권한', ''), undefined, 'no way of doing anything');
 });
 
 test('the screen\'s world: each place is inside places of it, who has it has what it is in, and the page marks what it names', () => {
@@ -363,9 +374,5 @@ test('the screen\'s world: each place is inside places of it, who has it has wha
     const mark = /\[data-place="([A-Za-z]+)"\]/.exec(p.at)?.[1];
     if (mark) assert.ok(marked.has(mark), `${key} is marked on the page`);
   }
-  // Where the steps of a page begin is a place of it too.
-  const pages = readManual('ko')!.pages.map((p) => placeOf(pageText(p), p.title)).filter((k) => k !== null);
-  assert.ok(pages.length > 20);
-  for (const key of pages) assert.ok(isUiPlace(key), key);
 });
 

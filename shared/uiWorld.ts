@@ -1,8 +1,9 @@
 // The screen as a world, its map: the screens of Mira Task and how one is reached from another, and each place on them
 // that one presses to do something, what it is called, where it is, on which screen, what is opened first to reach it,
-// and who has it. The server tells the AI of Mira these as facts, the AI picks where to begin what is asked, and the
-// page finds the way there from the screen as it is and makes each place on it blink (web/src/helpPlaces.ts). The
-// manual's page 화면 지도 is written from it (uiMapPage), so that people read the same map.
+// and who has it; and where each page of the manual begins on it (MANUAL_PLACES). The AI of Mira picks the page that
+// does what is asked, where that begins follows from the page, and the page of the app finds the way there from the
+// screen as it is and makes each place on it blink (web/src/helpPlaces.ts). The manual's page 화면 지도 is written
+// from it (uiMapPage), so that people read the same map.
 import type { Role } from './types.ts';
 
 /**
@@ -161,29 +162,84 @@ export function wayTo(key: UiPlaceKey, now: UiScreenKey): { go: UiScreenKey | nu
   return { go: gone < 0 ? null : path[gone], press: [...entered, ...within], screens: path.slice(Math.max(gone, 0)) };
 }
 
-/** The screen as the AI reads it, a line a place: its key, name, where it is, and on which screen where not any. */
-/** Places that are only the way into a screen, as a card pressed to open it: a step on the way, never what is asked for. */
-const ENTRIES = new Set<string>(Object.values(UI_SCREENS).flatMap((s) => (s.enter ? [s.enter] : [])));
+/** Whether a place is one only pressed to come to a screen, and that screen, or one of its kinds, is in view: a card open. */
+export function isReached(key: UiPlaceKey, now: UiScreenKey): boolean {
+  const to = (Object.keys(UI_SCREENS) as UiScreenKey[]).find((s) => UI_SCREENS[s].enter === key);
+  return !!to && isOn(now, to);
+}
 
-/** The places the AI chooses among, each with where it is and on which screen; the ways into a screen left out. */
-export const uiWorldText = () => Object.entries(UI_PLACES).filter(([key]) => !ENTRIES.has(key)).map(([key, p]) => {
-  const on = screenOf(key as UiPlaceKey);
-  return `- ${key}: ${p.name} (${p.where}${on === 'any' ? '' : `, ${UI_SCREENS[on].name}`})`;
-}).join('\n');
+/**
+ * Where a page of the manual begins on the screen: the place its first step presses. One place; none (null), as for a
+ * command on the server; or, on a page of more ways than one, by the words of what is asked, the first met, '' for any
+ * other. This joins the two maps, of what things mean (the manual) and of what is done where (the screen): the AI picks
+ * the page that does what is asked, and where that is done follows from the page, not from the AI.
+ */
+export type PagePlace = UiPlaceKey | null | Readonly<Record<string, UiPlaceKey | null>>;
+
+const UNDO = { 되살리: 'boardDeleted', 복구: 'boardDeleted', 복원: 'boardDeleted', 지우: 'trash', 지울: 'trash', 삭제: 'trash', '': 'boardDeleted' } as const;
+
+export const MANUAL_PLACES = {
+  // 시작하기
+  '처음-로그인': null, '내-계정': 'accountSettings', '2단계-인증': 'accountSecurity',
+  // 보드
+  '보드-만들기': { 문서: 'newDocs', 프로세스: 'newProcess', '': 'newKanban' }, '보드-찾기': 'boards', '보드-공유': 'boardShare',
+  '라벨': 'anyCard', '보드-지침서': 'boardGuide', '보드-이름과-삭제': { 삭제: 'boardDelete', 지우: 'boardDelete', 없애: 'boardDelete', '': 'boardRename' },
+  '보드-종료': 'boardClose', '지운-카드': UNDO, 'CSV-내보내기': 'boardCsv', '다른-서버로-옮기기': { 받: 'adminImport', 가져오: 'adminImport', '': 'boardMoveOut' },
+  // 카드
+  '카드-만들기': 'addCard', '카드-상태': 'cardStatus', '담당자': 'cardAssignee', '우선순위': 'cardPriority', '날짜': 'cardDates',
+  '하위-작업': 'cardSubtasks', '본문-쓰기': 'anyCard', '본문-버전': 'cardVersions', '댓글과-언급': 'cardComments', '첨부파일': 'cardFiles',
+  '카드-링크와-PDF': 'anyCard', '카드-옮기기': 'cardMove',
+  // 내 일
+  '내-작업-보드': 'boards', '내가-맡긴-일': 'given', '요약-화면': 'summary', '알림': 'notices', '알림-설정': { 소리: 'accountSound', '': 'accountSettings' },
+  '캘린더': 'calendar', '외부-캘린더': 'calendar', '1대1-대화': 'directChat',
+  // 문서 보드
+  '페이지-만들기': 'newPage', '페이지-트리': null, '같이-쓰기': null, '페이지-링크': null, '지운-페이지': UNDO, 'Confluence-가져오기': 'adminImport',
+  // 프로세스
+  '틀-만들기': 'newProcess', '프로세스-시작': 'newProcess', '일정': 'process', '크리티컬-패스': 'process', '반복-업무': null, '늦어진-일정': 'process',
+  // 주간 보고, AI
+  '주간-보고-보기': 'report', '주간업무-양식': 'report', 'AI-쓰기': 'anyCard', '본문-정리': 'anyCard', '카드에-묻기': 'anyCard',
+  'AI-에이전트-부르기': 'cardComments', '콘텐츠-번역': 'accountLook',
+  // 찾기와 팀
+  '검색': 'search', '즐겨찾기-링크': 'links', '팀원-초대': 'invite', '팀원-관리': 'team', '그룹': 'team',
+  // 관리
+  '회사-휴일': 'adminHolidays', '지침서-주기': 'adminGuides', '가져오기': 'adminImport', 'Jira-가져오기': 'adminImport', '웹훅': 'boardWebhooks',
+  'API-토큰': 'accountSecurity', '관리-기록': 'adminSecurity', '관리-화면': 'admin', '공지': 'adminNotice', '기능-켜고-끄기': 'adminFeatures',
+  'AI-설정': 'adminAi', 'AI-에이전트': 'adminAgents', '캘린더-동기화': 'adminCalendar', '메일-설정': 'adminSecurity', '보안-설정': 'adminSecurity',
+  '백업': 'adminBackup', '서버-이사': 'adminMove', '업데이트': 'adminUpdate',
+  // 서버에서 하는 일: 화면에 누를 곳이 없습니다.
+  'Docker-설치': null, 'AI-서버-준비': null, '백업-명령': null, '명령줄-업데이트': null, '서버-설정': null, 'SSO-로그인': null, '관리자-비밀번호': null, '서버-상태': null,
+} satisfies Record<string, PagePlace>;
+
+/**
+ * Where what is asked is begun, of the page it is done by: of the page's place, or its places by the words of what is
+ * asked. Undefined for a page that says no way of doing anything, as a chapter's.
+ */
+export function placeOfPage(slug: string, asked: string): UiPlaceKey | null | undefined {
+  if (!Object.hasOwn(MANUAL_PLACES, slug)) return undefined;
+  const at: PagePlace = (MANUAL_PLACES as Record<string, PagePlace>)[slug];
+  if (at === null || typeof at === 'string') return at;
+  const word = Object.keys(at).find((w) => w && asked.includes(w)) ?? '';
+  return at[word] ?? null;
+}
+
+/** Each place's pages, as the manual names them: the slugs whose way begins there. */
+const pagesAt = (key: UiPlaceKey) => Object.entries(MANUAL_PLACES as Record<string, PagePlace>)
+  .filter(([, at]) => at === key || (at && typeof at === 'object' && Object.values(at).includes(key))).map(([slug]) => slug);
 
 const ROLE_NOTE: Record<string, string> = { 'super,admin': '서브관리자와 슈퍼관리자', super: '슈퍼관리자' };
 
 /**
  * The map as the manual's page 화면 지도 says it (docs/manual/ko/01-시작하기/06-화면-지도.md, written from this by
- * `npm run ui-map`): each screen, how one comes to it, and what is on it, a place under the one it is inside.
+ * `npm run ui-map`): each screen, how one comes to it, and what is on it, a place under the one it is inside, with
+ * the pages of the manual whose ways begin there, by their titles.
  */
-export function uiMapPage(): string {
+export function uiMapPage(titleOf: (slug: string) => string = (slug) => slug.replaceAll('-', ' ')): string {
   const keys = Object.keys(UI_PLACES) as UiPlaceKey[];
   const line = (key: UiPlaceKey, depth: number): string[] => {
     const p = UI_PLACES[key];
     const who = p.roles ? ROLE_NOTE[p.roles.join(',')] : undefined;
     return [
-      `${'  '.repeat(depth)}- **${p.name}**${depth ? '' : `: ${p.where}`}${who ? ` (${who})` : ''}`,
+      `${'  '.repeat(depth)}- **${p.name}**${depth ? '' : `: ${p.where}`}${who ? ` (${who})` : ''}${pagesAt(key).length ? ` — ${pagesAt(key).map((slug) => `[${titleOf(slug)}](page:${slug})`).join(', ')}` : ''}`,
       ...keys.filter((k) => UI_PLACES[k].within === key && !UI_PLACES[k].on).flatMap((k) => line(k, depth + 1)),
     ];
   };
