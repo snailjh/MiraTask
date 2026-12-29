@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-29
+
+- Der Server ist unter Last schneller: Er bereitet jede Datenbankabfrage nur einmal vor und verwendet sie wieder, sodass er bei vielen gleichzeitigen Nutzern etwa 10–25 % mehr Anfragen beantwortet, am meisten, wenn viele Seiten offen sind.
+
 ## [0.2.25] - 2026-12-29
 
 - `npm run perf` misst, wie schnell Mira Task auf dem eigenen Rechner ist: Es startet einen eigenen Server mit Team, Boards, Karten und Kommentaren, schickt Anfragen einzeln und von vielen gleichzeitig und entfernt am Ende alles. Führen Sie zuerst `npm run build` aus.

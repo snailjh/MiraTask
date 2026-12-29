@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-29
+
+- The server is faster under load: it compiles each database query once and reuses it, so with many people at once it answers about 10–25% more requests, the most where many pages are open and kept up to date.
+
 ## [0.2.25] - 2026-12-29
 
 - `npm run perf` measures how fast Mira Task is on your own computer: it starts a server of its own with a team, boards, cards and comments, asks it one request at a time and by many people at once, and removes everything at the end. Run `npm run build` first.

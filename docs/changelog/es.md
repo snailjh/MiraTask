@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-29
+
+- El servidor es más rápido con carga: prepara cada consulta a la base de datos una sola vez y la reutiliza, así que atiende entre un 10 y un 25 % más de solicitudes cuando muchas personas lo usan a la vez, sobre todo con muchas páginas abiertas.
+
 ## [0.2.25] - 2026-12-29
 
 - `npm run perf` mide lo rápido que es Mira Task en su propio ordenador: inicia un servidor propio con un equipo, tableros, tarjetas y comentarios, le envía solicitudes de una en una y de muchas personas a la vez, y lo borra todo al terminar. Ejecute primero `npm run build`.

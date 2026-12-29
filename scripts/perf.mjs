@@ -190,6 +190,7 @@ async function load(n, seconds, streams = []) {
   };
   const end = Date.now() + seconds * 1000;
   const from = Date.now();
+  const used = process.cpuUsage();
   let total = 0;
   await Promise.all(Array.from({ length: n }, async (_, v) => {
     const me = v % people.length;
@@ -212,10 +213,11 @@ async function load(n, seconds, streams = []) {
     }
   }));
   const to = Date.now();
-  return { stats, total, rps: total / ((to - from) / 1000), res: window(from, to) };
+  const { user, system } = process.cpuUsage(used);
+  return { stats, total, rps: total / ((to - from) / 1000), res: window(from, to), client: (100 * (user + system) / 1000) / (to - from) };
 }
 const show = (title, r) => {
-  console.log(`\n# ${title}\n초당 ${r.rps.toFixed(0)}건 처리 · 서버 CPU 평균 ${f(r.res?.cpuAvg)}% (최대 ${f(r.res?.cpuMax)}%) · 메모리 최대 ${f(r.res?.rssMax)} MB`);
+  console.log(`\n# ${title}\n초당 ${r.rps.toFixed(0)}건 처리 · 서버 CPU 평균 ${f(r.res?.cpuAvg)}% (최대 ${f(r.res?.cpuMax)}%) · 메모리 최대 ${f(r.res?.rssMax)} MB · 시험하는 쪽 CPU ${f(r.client)}%`);
   console.log('| 무엇 | 건수 | p50 ms | p95 ms | p99 ms | 오류 |\n|---|---|---|---|---|---|');
   for (const [k, s] of [...r.stats].sort((a, b) => (a[0] === '전체' ? -1 : b[0] === '전체' ? 1 : b[1].ms.length - a[1].ms.length))) {
     console.log(`| ${k} | ${s.ms.length} | ${f(pct(s.ms, 50))} | ${f(pct(s.ms, 95))} | ${f(pct(s.ms, 99))} | ${s.errors} |`);

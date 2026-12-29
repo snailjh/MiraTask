@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { AuditAction, Board, BoardKind, FileInfo, ServerEvent, User } from '../shared/types.ts';
 import type { Backups } from './backup.ts';
+import type { StatementSync } from 'node:sqlite';
 import type { Db } from './db.ts';
 import { newToken } from './auth.ts';
 import { FileStore } from './files.ts';
@@ -54,15 +55,33 @@ export const fail = (status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 502 | 507
 /** The wording and values of an error made with values. */
 export const wordingOf = (e: HTTPException) => (e.cause && typeof e.cause === 'object' && 'template' in e.cause ? (e.cause as { template: string; values: Record<string, string | number> }) : undefined);
 
+/**
+ * Statements of a database, compiled once and kept: for most of them compiling costs many times what running them
+ * does, as checking the login of each open page for each change. The ones used last, up to a limit, as a few are made
+ * of lists of any length.
+ */
+const STATEMENTS = 1000;
+const compiled = new WeakMap<Db, Map<string, StatementSync>>();
+export function prepared(db: Db, sql: string): StatementSync {
+  let kept = compiled.get(db);
+  if (!kept) compiled.set(db, (kept = new Map()));
+  let statement = kept.get(sql);
+  if (statement) kept.delete(sql); // to be the newest again
+  else statement = db.prepare(sql);
+  kept.set(sql, statement);
+  if (kept.size > STATEMENTS) kept.delete(kept.keys().next().value!);
+  return statement;
+}
+
 /** The database and what every part of the server does with it. `filesDir` is where attached files are kept. */
 export function makeCore(db: Db, filesDir: string, llm: LlmConfig, backups?: Backups) {
   /** Open pages, and who is looking at each. */
   const listeners = new Map<(e: ServerEvent) => void, number>();
-  const get = <T = Row>(sql: string, ...args: any[]) => db.prepare(sql).get(...args) as T | undefined;
-  const all = <T = Row>(sql: string, ...args: any[]) => db.prepare(sql).all(...args) as T[];
+  const get = <T = Row>(sql: string, ...args: any[]) => prepared(db, sql).get(...args) as T | undefined;
+  const all = <T = Row>(sql: string, ...args: any[]) => prepared(db, sql).all(...args) as T[];
   /** A whole row of a table by its id. */
   const rowOf = <T extends keyof Tables>(table: T, id: unknown) => get<Tables[T]>(`SELECT * FROM ${table} WHERE id = ?`, id);
-  const run = (sql: string, ...args: any[]) => db.prepare(sql).run(...args);
+  const run = (sql: string, ...args: any[]) => prepared(db, sql).run(...args);
   const insert = (sql: string, ...args: any[]) => Number(run(sql, ...args).lastInsertRowid);
   const meaning = new MeaningIndex(db, llm);
   const emit = (e: ServerEvent) => {
