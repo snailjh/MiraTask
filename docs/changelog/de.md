@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.42] - 2026-12-30
+
+- **Mira** zeigt auch beim Wiederherstellen gelöschter Seiten, wo man klickt: Das Board-Menü blinkt und darin **Gelöschte Seiten**. Beginnen die Schritte einer Seite der Anleitung im Board-Menü, blinkt nach dem Menü auch der genannte Eintrag, etwa **Als CSV exportieren** oder **Board-Leitfaden**, nicht nur das Menü.
+
 ## [0.2.41] - 2026-12-30
 
 - **Mira** ist jetzt das Gespräch ganz oben im **Chat** der Mittelleiste, immer da, statt eines eigenen Gesichts und Fensters. Gibt es keine anderen Chats, öffnet der Chat-Knopf sie sofort; ihr Gespräch braucht keine Anfrage, läuft nicht ab und bleibt im Browser. Ihre Antworten sehen aus wie ein Chat mit einer Person, und die gefundenen Seiten der Anleitung sind Links wie eine im Chat geteilte Seite: Sie öffnen sich dahinter, das Gespräch bleibt. Wer neu ist, bekommt sie beim ersten Anmelden einmal von selbst geöffnet.

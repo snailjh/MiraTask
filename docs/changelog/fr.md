@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.42] - 2026-12-30
+
+- **Mira** montre aussi où cliquer pour restaurer des pages supprimées : le menu du tableau clignote, puis **Pages supprimées** dedans. Quand les étapes d’une page du manuel commencent dans le menu du tableau, l’élément nommé clignote après le menu, comme **Exporter en CSV** ou **Guide du tableau**, et non le menu seul.
+
 ## [0.2.41] - 2026-12-30
 
 - **Mira** est désormais la conversation en haut de la **Discussion** de la bande centrale, toujours là, au lieu d’un visage et d’une fenêtre à elle. Sans autre discussion, le bouton l’ouvre aussitôt ; sa conversation ne demande pas d’invitation, n’expire pas et reste dans le navigateur. Ses réponses ressemblent à une discussion avec une personne, et les pages du manuel trouvées sont des liens, comme une page partagée dans la discussion : elles s’ouvrent derrière, la conversation restant. Une personne nouvelle la voit s’ouvrir d’elle-même une fois, à sa première connexion.

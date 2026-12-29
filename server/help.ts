@@ -22,6 +22,13 @@ const TALK = 800;
 const PLACES: [RegExp, HelpPlace][] = [
   [/위쪽 막대(?:에서|의) 보드 이름/, 'boards'],
   [/내 계정/, 'account'],
+  // In the board menu, the thing in it where the step names it, which the menu blinks before.
+  [/보드 메뉴[^\n]*지운 (?:카드|페이지)/, 'boardDeleted'],
+  [/보드 메뉴[^\n]*CSV/, 'boardCsv'],
+  [/보드 메뉴[^\n]*웹훅/, 'boardWebhooks'],
+  [/보드 메뉴[^\n]*보드 지침서/, 'boardGuide'],
+  [/보드 메뉴[^\n]*보드 이름 바꾸기/, 'boardRename'],
+  [/보드 메뉴[^\n]*보드 종료/, 'boardClose'],
   [/보드 메뉴/, 'boardMenu'],
   [/작업 추가/, 'addCard'],
   [/위쪽 막대의 알림/, 'notices'],
@@ -34,8 +41,10 @@ const PLACES: [RegExp, HelpPlace][] = [
   [/점 아홉 개/, 'links'],
 ];
 /** Where the steps of a page begin on the screen, by its first step; null where it begins elsewhere, as in a card. */
-export function placeOf(text: string): HelpPlace | null {
-  const first = /(?:^|\n)## 하는 법\n+1\. ([^\n]+)/.exec(text)?.[1];
+export function placeOf(text: string, title = ''): HelpPlace | null {
+  // Its steps are under 하는 법, or, on a page of two ways as 지우는 법 and 되살리는 법, the one its title is of.
+  const ways = [...text.matchAll(/(?:^|\n)## (?:\S+ )?(\S+)는 법\n+1\. ([^\n]+)/g)].map(([, verb, step]) => ({ verb, step }));
+  const first = (ways.find((w) => w.verb === '하') ?? ways.find((w) => title.includes(w.verb)))?.step;
   return (first && PLACES.find(([said]) => said.test(first))?.[1]) || null;
 }
 
@@ -232,7 +241,7 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // Where to do it, shown on the screen: as the AI picked it of the screen's world, or else where the steps of the page
   // the question is clearly about begin; that the one who asks has, of what is there, as read. One the AI picked that
   // they have not is none: what is near it, as the board list for 새 칸반 보드, is not where they would do it.
-  const fromPage = isClear ? placeOf(chosen[0].text) : null;
+  const fromPage = isClear ? placeOf(chosen[0].text, chosen[0].title) : null;
   const where = read?.place ?? fromPage;
   const place = !onlyFor && (!read || read.has === 'yes') && where && hasPlace(where, mine) ? where : null;
   return { system, prompt, sources, onlyFor, understood, place, about };
@@ -281,9 +290,13 @@ async function readQuestion(x: Ctx, pages: Page[], question: string, before: str
     // Of pages only: a chapter, as '10. 관리자', says where to look, not what does it, and the words find it where it is.
     const own = pages.filter((p) => p.parent_position !== null);
     const titled = (t: string) => own.find((p) => p.title === t) ?? own.find((p) => p.title === bare(t)) ?? own.filter((p) => t.includes(p.title)).toSorted((a, b) => b.title.length - a.title.length)[0];
-    const cards = (Array.isArray(json!.pages) ? json!.pages : []).filter((t): t is string => typeof t === 'string').map((t) => titled(t.trim())?.card_id).filter((id): id is number => id !== undefined);
-    const has = json!.has === '비슷한 것만' ? 'near' : json!.has === '없음' ? 'none' : 'yes';
-    const place = typeof json!.place === 'string' && isUiPlace(json!.place.trim()) ? json!.place.trim() as UiPlaceKey : null;
+    // A page as its title, or as the small model writes it at times: an object with its title, and has and place in it.
+    type Listed = { title?: unknown; has?: unknown; place?: unknown };
+    const listed = (Array.isArray(json!.pages) ? json!.pages as unknown[] : []).map((t): Listed => (t && typeof t === 'object' ? t as Listed : { title: t }));
+    const cards = listed.map((t) => t.title).filter((t): t is string => typeof t === 'string').map((t) => titled(t.trim())?.card_id).filter((id): id is number => id !== undefined);
+    const said = { has: json!.has ?? listed[0]?.has, place: json!.place || listed[0]?.place };
+    const has = said.has === '비슷한 것만' ? 'near' : said.has === '없음' ? 'none' : 'yes';
+    const place = typeof said.place === 'string' && isUiPlace(said.place.trim()) ? said.place.trim() as UiPlaceKey : null;
     return { need, cards: has === 'none' ? [] : [...new Set(cards)].slice(0, 3), has, place, about: json!.about === '보드' ? 'work' : 'use' };
   } catch (e) {
     if (process.env.HELP_READ_LOG === '1') console.info('도움말 해석 실패', JSON.stringify({ question, error: String(e) }));

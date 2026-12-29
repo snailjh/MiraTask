@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.42] - 2026-12-30
+
+- **Mira** indica también dónde hacer clic para recuperar páginas borradas: parpadea el menú del tablero y luego **Páginas eliminadas** dentro. Cuando los pasos de una página del manual empiezan en el menú del tablero, parpadea después el elemento nombrado, como **Exportar como CSV** o **Guía del tablero**, no solo el menú.
+
 ## [0.2.41] - 2026-12-30
 
 - **Mira** es ahora la conversación en lo alto del **Chat** de la franja central, siempre presente, en lugar de una cara y una ventana propias. Si no hay otros chats, el botón la abre al instante; su conversación no necesita solicitud, no caduca y se guarda en el navegador. Sus respuestas parecen un chat con una persona, y las páginas del manual que encontró son enlaces, como una página compartida en el chat: se abren detrás y la conversación sigue. Quien es nuevo la ve abrirse sola una vez, la primera vez que inicia sesión.

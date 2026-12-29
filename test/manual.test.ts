@@ -300,12 +300,14 @@ test('who may do what a page is about is read from it where it says roles only',
 });
 
 test('where the steps of a page begin on the screen is read from its first step', () => {
-  const pages = new Map(readManual('ko')!.pages.map((p) => [p.slug, pageText(p)]));
-  const of = (slug: string) => placeOf(pages.get(slug)!);
+  const pages = new Map(readManual('ko')!.pages.map((p) => [p.slug, p]));
+  const of = (slug: string) => placeOf(pageText(pages.get(slug)!), pages.get(slug)!.title);
   assert.equal(of('보드-만들기'), 'boards');
   assert.equal(of('팀원-초대'), 'team');
   assert.equal(of('2단계-인증'), 'account');
-  assert.equal(of('CSV-내보내기'), 'boardMenu');
+  assert.equal(of('CSV-내보내기'), 'boardCsv', 'in the board menu, the thing in it');
+  assert.equal(of('지운-페이지'), 'boardDeleted', 'of its two ways, 되살리는 법, which its title is of');
+  assert.equal(of('지운-카드'), 'boardDeleted');
   assert.equal(of('회사-휴일'), 'admin');
   assert.equal(of('주간-보고-보기'), 'report');
   assert.equal(of('담당자'), null, 'in a card, which is not one place');
@@ -331,7 +333,7 @@ test('the screen\'s world: each place is inside places of it, who has it has wha
     if (mark) assert.ok(marked.has(mark), `${key} is marked on the page`);
   }
   // Where the steps of a page begin is a place of it too.
-  const pages = readManual('ko')!.pages.map((p) => placeOf(pageText(p))).filter((k) => k !== null);
+  const pages = readManual('ko')!.pages.map((p) => placeOf(pageText(p), p.title)).filter((k) => k !== null);
   assert.ok(pages.length > 20);
   for (const key of pages) assert.ok(isUiPlace(key), key);
 });

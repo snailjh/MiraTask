@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.42] - 2026-12-30
+
+- **Mira** shows where to click for restoring deleted pages too: the board menu blinks, then **Deleted pages** in it. Where the steps of a manual page begin in the board menu, the item named there blinks after the menu, such as **Export as CSV** or **Board guide**, not the menu alone.
+
 ## [0.2.41] - 2026-12-30
 
 - **Mira** is now the conversation at the top of the **Chat** on the strip, always there, instead of a face and a window of her own. With no other chats the Chat button opens her at once; her talk needs no request, does not expire and is kept in the browser. Her answers look like those of a chat with a person, and the pages of the manual she found are links, like a page shared in the chat: they open behind it, the conversation staying. Someone new meets her by herself once, the first time they log in.
