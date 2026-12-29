@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.43] - 2026-12-30
+
+- **Mira** connaît la carte des écrans : sur quel écran se trouve chaque endroit et comment y aller. Quand on demande ce qui se fait sur un autre écran, comme créer une carte alors qu’un **Tableau de documents** est ouvert, elle le dit et propose un bouton qui ouvre un tableau du type voulu et y fait clignoter l’endroit, la conversation restant ouverte. Pour ce qui se fait sur une carte, un tableau qui a des cartes est choisi.
+- Le manuel a une nouvelle page, **화면 지도** (carte des écrans) : chaque écran, comment y aller et ce qu’il contient, écrite à partir de la même carte que celle de Mira.
+
 ## [0.2.42] - 2026-12-30
 
 - **Mira** montre aussi où cliquer pour restaurer des pages supprimées : le menu du tableau clignote, puis **Pages supprimées** dedans. Quand les étapes d’une page du manuel commencent dans le menu du tableau, l’élément nommé clignote après le menu, comme **Exporter en CSV** ou **Guide du tableau**, et non le menu seul.

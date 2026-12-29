@@ -10,7 +10,7 @@ import { openDb } from '../server/db.ts';
 import { HELP_READ_SYSTEM, NOT_FOUND, placeOf, rolesOf } from '../server/help.ts';
 import { pageText, readManual, toDoc } from '../server/manual.ts';
 import type { BoardDetail, BoardItem } from '../shared/types.ts';
-import { hasPlace, isUiPlace, UI_PLACES } from '../shared/uiWorld.ts';
+import { hasPlace, isOn, isUiPlace, isUiScreen, UI_PLACES, UI_SCREENS, uiMapPage, uiWorldText, wayTo } from '../shared/uiWorld.ts';
 
 process.env.HELP_GREETING = 'off';
 process.env.AI_SETUP_CHECK = 'off';
@@ -204,6 +204,7 @@ test('도움말 answers from the pages of the manual that the question is about,
         : /복사/.test(now) ? { need: '카드를 똑같이 하나 더 만들기', pages: ['카드'], has: '비슷한 것만' }
         : /CSV/.test(now) ? { need: '보드의 카드를 표로 받기', pages: ['보드 보기'], has: '있음', place: 'boardCsv' }
         : /새 보드/.test(now) ? { need: '보드 새로 만들기', pages: ['보드 보기'], has: '있음', place: ' newKanban ' }
+        : /카드 상태/.test(now) ? { need: '카드 상태 바꾸기', pages: ['보드 보기'], has: '있음', place: 'cardStatus' }
         : /어디/.test(now) ? { need: '보드 보기', pages: ['보드 보기'], has: '있음', place: '없는 곳' }
         : { need: now, pages: [] };
       return res.end(line({ content: '```json\n' + JSON.stringify(read) + '\n```' }) + line({}, 'stop') + 'data: [DONE]\n\n');
@@ -220,8 +221,8 @@ test('도움말 answers from the pages of the manual that the question is about,
   await admin('POST', '/setup', { name: '관리자', email: 'admin@example.com', password: 'password-1' });
   const member = await s.join(admin, 'member@example.com');
   const { board, byTitle } = (await manualOf(member))!;
-  const ask = async (call: typeof member, question: string) => {
-    const res = await call('POST', '/ai/help', { question });
+  const ask = async (call: typeof member, question: string, screen?: string) => {
+    const res = await call('POST', '/ai/help', { question, ...(screen && { screen }) });
     return { status: res.status, lines: res.status === 200 ? new TextDecoder().decode(res.data).trim().split('\n').map((l) => JSON.parse(l)) : res.data };
   };
 
@@ -276,15 +277,45 @@ test('도움말 answers from the pages of the manual that the question is about,
 
   // Where to do it, as the AI picked it of the screen's world, which it reads with the contents: where the one who asks
   // has it, and nowhere where they have not, nor where it is not of that world.
-  assert.match(reads[0].messages[0].content, /# 화면 \(키: 누를 곳 \(어디에 있는지\)\)\n[^]*\n- boardCsv: CSV로 내보내기 \(보드 메뉴\)\n/);
+  assert.match(reads[0].messages[0].content, /# 화면 \(키: 누를 곳 \(어디에 있는지, 어느 화면에\)\)\n[^]*\n- addCard: 작업 추가\(\+\) \(가운데 띠 맨 위, 칸반 보드[^\n]*\n[^]*\n- boardCsv: CSV로 내보내기 \(보드 메뉴, 모든 보드\)\n/, 'with the screen it is on');
   assert.equal((await ask(member, 'CSV로 받으려면?')).lines[0].place, 'boardCsv');
   assert.equal((await ask(member, '새 보드 만들기')).lines[0].place, undefined, 'only administrators have it');
   assert.equal((await ask(admin, '새 보드 만들기')).lines[0].place, 'newKanban');
   assert.equal((await ask(member, '보드는 어디서 봐?')).lines[0].place, undefined, 'none such');
+  // What is in view, which the answer is told as a fact, and where the place is not on it, that it begins there.
+  assert.equal((await ask(member, '카드 상태 바꾸려면?', 'docs')).lines[0].place, 'cardStatus');
+  assert.match(requests.at(-1).messages[1].content, /# 지금 화면 \(서버가 확인한 사실\)\n- 문서 보드\n- 시작할 곳 '카드 상태'은 칸반 보드에서 연 카드에 있어 지금 화면에는 없습니다\. 먼저 이렇게 하라고 하세요: 위쪽 막대의 보드 이름을 눌러 칸반 보드나 내 작업을 고릅니다\. 칸반 보드에서 카드를 누르면 오른쪽에 열립니다\./);
+  await ask(member, '카드 상태 바꾸려면?', 'card');
+  assert.doesNotMatch(requests.at(-1).messages[1].content, /시작할 곳/, 'in view');
+  assert.equal((await ask(member, '카드 상태 바꾸려면?', 'nowhere')).status, 400, 'a screen of the map only');
 
   // Where the AI is off, or its chat is, nobody asks.
   assert.equal((await admin('PATCH', '/ai/feature', { enabled: false })).status, 200);
   assert.equal((await ask(member, '보드 보기')).status, 403);
+});
+
+test('the map of the screen: the way to a place from what is in view, the screen to go to where nothing here leads there', () => {
+  const way = (key: Parameters<typeof wayTo>[0], now: Parameters<typeof wayTo>[1]) => { const { go, press } = wayTo(key, now); return { go, press }; };
+  for (const [key, s] of Object.entries(UI_SCREENS)) {
+    if (s.in) assert.ok(isUiScreen(s.in), `${key} is in ${s.in}`);
+    if (s.enter) assert.ok(isUiPlace(s.enter), `${key} is entered by ${s.enter}`);
+  }
+  assert.deepEqual(way('addCard', 'docs'), { go: 'kanban', press: ['addCard'] });
+  assert.deepEqual(way('addCard', 'process'), { go: null, press: ['addCard'] }, 'a process board is one of kanban');
+  assert.deepEqual(way('cardStatus', 'docs'), { go: 'kanban', press: ['anyCard', 'cardStatus'] }, 'and a card opened there');
+  assert.deepEqual(way('cardStatus', 'kanban'), { go: null, press: ['anyCard', 'cardStatus'] });
+  assert.deepEqual(way('cardStatus', 'card'), { go: null, press: ['cardStatus'] });
+  assert.deepEqual(way('cardMove', 'kanban'), { go: null, press: ['anyCard', 'cardMenu', 'cardMove'] });
+  assert.deepEqual(way('boardCsv', 'docs'), { go: null, press: ['boardMenu', 'boardCsv'] }, 'on every board');
+  assert.deepEqual(way('boardCsv', 'any'), { go: 'board', press: ['boardMenu', 'boardCsv'] });
+  assert.deepEqual(way('process', 'kanban'), { go: 'process', press: ['process'] });
+  assert.deepEqual(way('adminAi', 'card'), { go: null, press: ['admin', 'adminAi'] }, 'the top bar is on every screen');
+  assert.doesNotMatch(uiWorldText(), /^- anyCard:/m, 'a way into a screen is a step, not what the AI chooses');
+  assert.match(uiWorldText(), /^- cardStatus:/m);
+  assert.deepEqual(wayTo('cardStatus', 'docs').screens, ['kanban', 'card'], 'said as the manual says how');
+  assert.ok(isOn('card', 'board') && !isOn('docs', 'kanban'));
+  // The manual's page of the map is written from it, and stays so.
+  assert.equal(readFileSync('docs/manual/ko/01-시작하기/06-화면-지도.md', 'utf8'), uiMapPage(), 'npm run ui-map writes it again');
 });
 
 test('who may do what a page is about is read from it where it says roles only', () => {

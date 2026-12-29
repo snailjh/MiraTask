@@ -1,4 +1,4 @@
-import { UI_PLACES, type UiPlaceKey } from '../../shared/uiWorld.ts';
+import { UI_PLACES, type UiPlaceKey, type UiScreenKey, wayTo } from '../../shared/uiWorld.ts';
 import { t } from './i18n.ts';
 
 /** How long a place blinks, unless it is pressed first. */
@@ -52,24 +52,20 @@ export const inLanguage = (selector: string) => selector
 const found = (key: UiPlaceKey) =>
   [...document.querySelectorAll<HTMLElement>(inLanguage(UI_PLACES[key].at))].find((e) => e.getClientRects().length > 0) ?? null;
 
-/** The places pressed on the way to this one, the first first, and it last. */
-const wayTo = (key: UiPlaceKey) => {
-  const way: UiPlaceKey[] = [];
-  for (let at: UiPlaceKey | undefined = key; at; at = UI_PLACES[at].within as UiPlaceKey | undefined) way.unshift(at);
-  return way;
-};
-
 /**
  * Makes the place blink where what was asked is done, until it is pressed, a while has passed, or another is shown.
- * Where it is inside a menu or a window that is not open, that blinks first, and pressed, the next on the way.
- * False where nothing on the way is on the screen now, as 작업 추가 away from a board.
+ * The way there is found on the map of the screen from `now`, what is in view: where it is inside a menu or a window
+ * that is not open, or on a card not open, that blinks first, and pressed, the next on the way. Where it is on another
+ * screen, gone to and not pressed to, as 작업 추가 from a board of documents, nothing blinks: that screen is said.
+ * 'none' where nothing on the way is on the screen now.
  */
-export function pointTo(key: UiPlaceKey): boolean {
+export function pointTo(key: UiPlaceKey, now: UiScreenKey): 'shown' | 'none' | { go: UiScreenKey } {
   stopShown?.();
-  const way = wayTo(key);
+  const { go, press: way } = wayTo(key, now);
+  if (go) return { go };
   let step = way.length - 1;
   while (step >= 0 && !found(way[step])) step--;
-  if (step < 0) return false;
+  if (step < 0) return 'none';
   let undo = () => {};
   const stop = () => {
     undo();
@@ -108,5 +104,5 @@ export function pointTo(key: UiPlaceKey): boolean {
   };
   show(step, found(way[step])!);
   stopShown = stop;
-  return true;
+  return 'shown';
 }

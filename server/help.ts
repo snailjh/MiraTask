@@ -6,7 +6,7 @@ import type { HelpPlace, HelpSource, Role, User } from '../shared/types.ts';
 import { wordsOf } from './chat.ts';
 import type { Ctx } from './ctx.ts';
 import { ask } from './llm.ts';
-import { hasPlace, isUiPlace, type UiPlaceKey, uiWorldText } from '../shared/uiWorld.ts';
+import { hasPlace, isOn, isUiPlace, screenOf, UI_PLACES, UI_SCREENS, type UiPlaceKey, type UiScreenKey, uiWorldText, wayTo } from '../shared/uiWorld.ts';
 
 /** Pages that the AI reads, of those the question is about; and of them, those linked under the answer. */
 const READ = 4;
@@ -145,7 +145,10 @@ const purposeOf = (text: string) => {
  * and the conversation before, the question read first by what it means (HELP_READ_SYSTEM). Or, where no page is,
  * what to say instead. Null where there is no manual.
  */
-export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn[], lang = 'ko', signal?: AbortSignal) {
+/** What is in view where the question is asked: the screen, and the board, by its name, where it is one. */
+export type InView = { screen: UiScreenKey; board?: string };
+
+export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn[], lang = 'ko', signal?: AbortSignal, now: InView = { screen: 'any' }) {
   const board = x.get<{ id: number }>('SELECT id FROM boards WHERE manual = ?', lang);
   if (!board) return null;
   const pages = x.all<{ slug: string; text: string; title: string; number: number; card_id: number; chapter: string | null; position: number; parent_position: number | null }>(
@@ -225,6 +228,17 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
     return null;
   }).filter(Boolean);
 
+  // Where to do it, shown on the screen: as the AI picked it of the screen's world, or else where the steps of the page
+  // the question is clearly about begin; that the one who asks has, of what is there, as read. One the AI picked that
+  // they have not is none: what is near it, as the board list for 새 칸반 보드, is not where they would do it.
+  const fromPage = isClear ? placeOf(chosen[0].text, chosen[0].title) : null;
+  const where = read?.place ?? fromPage;
+  const place = !onlyFor && (!read || read.has === 'yes') && where && hasPlace(where, mine) ? where : null;
+  // Where that is not in view, as 작업 추가 on a board of documents: a fact of the map, which the answer begins with,
+  // and how one comes to it, as the map says.
+  const away = place && !isOn(now.screen, screenOf(place)) ? screenOf(place) : null;
+  const how = away ? wayTo(place!, now.screen).screens.map((s) => UI_SCREENS[s].how).join(' ') : '';
+
   const system = HELP_SYSTEM;
   const prompt = [
     opening(me.name, '묻는 사람'),
@@ -236,14 +250,9 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
       ? "사용법에 그 일 자체는 없고, 관련된 다른 일만 있는 것으로 보입니다. 페이지를 보고 그 말이 맞으면, 첫 문장을 'Mira Task 사용법에 ○○ 기능은 없습니다.'로 쓰고 관련된 기능을 한두 문장으로 알려 주세요. 그 기능이 물은 일을 한다고 말하지 마세요."
       : `사용법에 그 일을 하는 페이지가 없는 것으로 보입니다. 페이지를 보고 그 말이 맞으면 '${NOT_IN_MANUAL}'로 시작하세요.`} 페이지에 물은 일이 그대로 있으면 그것으로 답하세요.`,
     `# 묻는 사람의 권한 (서버가 확인한 사실)\n- 역할: ${me.isGuest ? '게스트' : ROLE_NAMES[mine]}${rights.length ? `\n${rights.join('\n')}` : ''}`,
+    `# 지금 화면 (서버가 확인한 사실)\n- ${UI_SCREENS[now.screen].name}${now.board ? ` '${flat(now.board).slice(0, 60)}'` : ''}${away ? `\n- 시작할 곳 '${UI_PLACES[place!].name}'은 ${UI_SCREENS[away].name}에 있어 지금 화면에는 없습니다. 먼저 이렇게 하라고 하세요: ${how}` : ''}`,
     `# 질문\n${flat(question)}`,
   ].filter(Boolean).join('\n\n');
-  // Where to do it, shown on the screen: as the AI picked it of the screen's world, or else where the steps of the page
-  // the question is clearly about begin; that the one who asks has, of what is there, as read. One the AI picked that
-  // they have not is none: what is near it, as the board list for 새 칸반 보드, is not where they would do it.
-  const fromPage = isClear ? placeOf(chosen[0].text, chosen[0].title) : null;
-  const where = read?.place ?? fromPage;
-  const place = !onlyFor && (!read || read.has === 'yes') && where && hasPlace(where, mine) ? where : null;
   return { system, prompt, sources, onlyFor, understood, place, about };
 }
 
@@ -278,7 +287,7 @@ async function readQuestion(x: Ctx, pages: Page[], question: string, before: str
   const timeout = AbortSignal.timeout(READ_TIME);
   try {
     // The contents come first and are the same each time, so that the server keeps them read between questions.
-    const parts = await ask(x.llm, { system: `${HELP_READ_SYSTEM}\n\n# 사용법 목차 (페이지 제목: 이럴 때 씁니다)\n${contentsOf(pages)}\n\n# 화면 (키: 누를 곳 (어디에 있는지))\n${uiWorldText()}`, prompt: asked, deep: false, temperature: 0 }, signal ? AbortSignal.any([signal, timeout]) : timeout);
+    const parts = await ask(x.llm, { system: `${HELP_READ_SYSTEM}\n\n# 사용법 목차 (페이지 제목: 이럴 때 씁니다)\n${contentsOf(pages)}\n\n# 화면 (키: 누를 곳 (어디에 있는지, 어느 화면에))\n${uiWorldText()}`, prompt: asked, deep: false, temperature: 0 }, signal ? AbortSignal.any([signal, timeout]) : timeout);
     let text = '';
     for await (const part of parts) if ('text' in part) text += part.text;
     const json = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? 'null') as { need?: unknown; pages?: unknown; has?: unknown; place?: unknown; about?: unknown } | null;

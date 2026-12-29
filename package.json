@@ -1,6 +1,6 @@
 {
   "name": "mira-task",
-  "version": "0.2.42",
+  "version": "0.2.43",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -23,6 +23,7 @@
     "ai-eval": "node e2e/ai/eval.mjs",
     "ai-eval:help": "node e2e/ai/help-eval.mjs",
     "locales": "node scripts/locales.mjs",
+    "ui-map": "node scripts/ui-map.ts",
     "locales:check": "node scripts/locales.mjs --check",
     "screenshots": "node scripts/screenshots.mjs",
     "perf": "node scripts/perf.mjs"

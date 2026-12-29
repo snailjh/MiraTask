@@ -3,7 +3,8 @@ import { BookOpen, LinkHorizontal, MessageSquarePlus } from 'lucide-react';
 import { getLanguage } from './i18n.ts';
 import { MiraFace } from './DirectChat.tsx';
 import { useEffect, useRef, useState } from 'react';
-import type { HelpFound, HelpSource, Role, User } from '../../shared/types.ts';
+import type { BoardItem, HelpFound, HelpSource, Role, User } from '../../shared/types.ts';
+import { screenOf as placeScreen, type UiPlaceKey, type UiScreenKey } from '../../shared/uiWorld.ts';
 import { clean } from '../../shared/summaryText.ts';
 import { useAiEnabled, useBoards } from './api.ts';
 import { WorkAnswer, WorkDraft } from './BoardChat.tsx';
@@ -59,6 +60,10 @@ function HelpChat({ me }: { me: User }) {
   const turns = useHelpTurns(me.id);
   const route = useRoute();
   const boardId = route.page === 'board' ? route.boardId : null;
+  const boards = useBoards().data ?? [];
+  // What is in view, on the map of the screen, as it is when an answer comes: the page may have changed meanwhile.
+  const inView = useRef<UiScreenKey>('any');
+  inView.current = screenOf(route, boards);
   const [draft, setDraft] = useState<{ text: string; boardId: number | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const running = useRef<AbortController | null>(null);
@@ -80,12 +85,13 @@ function HelpChat({ me }: { me: User }) {
       if (found.about === 'work') return setHelpTurns((t) => [...t, { role: 'ai', text: said, at: new Date().toISOString(), about: 'work', boardId: boardId! }]);
       const shown = tidy(said, found.sources, found.onlyFor, found.understood);
       // Where it is done, on the screen as it is now: only for an answer that says how, not one that says it is not there.
-      const pointed = !!found.place && !!shown.sources.length && pointTo(found.place);
-      setHelpTurns((t) => [...t, { role: 'ai', at: new Date().toISOString(), about: 'use', ...shown, pointed }]);
+      const way = found.place && shown.sources.length ? pointTo(found.place, inView.current) : 'none';
+      const go = typeof way === 'object' && found.place ? { screen: way.go, place: found.place } : undefined;
+      setHelpTurns((t) => [...t, { role: 'ai', at: new Date().toISOString(), about: 'use', ...shown, pointed: way === 'shown', ...(go && { go }) }]);
     };
     try {
       await askAi(
-        { question, turns: asked.slice(-KEPT).map(({ role, text, at }) => ({ role, text, at })) },
+        { question, turns: asked.slice(-KEPT).map(({ role, text, at }) => ({ role, text, at })), screen: inView.current },
         {
           thought: () => {},
           text: (part) => { text += part; setDraft({ text: clean(text), boardId: found.about === 'work' ? boardId : null }); },
@@ -135,6 +141,7 @@ function HelpChat({ me }: { me: User }) {
                     {t.onlyFor && <p className="help-limit" role="note">{limitOf(t.onlyFor)}</p>}
                     {t.pointed && <p className="help-point" role="note">{tr("반짝이는 곳을 누르세요.")}</p>}
                     <p className="turn" data-role="ai">{t.text}</p>
+                    {t.go && <GoThere go={t.go} boards={boards} onArrived={(at) => setHelpTurns((all) => all.map((one) => (one === t ? { ...one, pointed: at === 'shown' } : one)))} />}
                     {/* The pages she found, as a page is shared in the chat: opened behind it, the conversation staying. */}
                     {!!t.sources?.length && (
                       <ul className="help-sources" aria-label={tr("찾은 페이지")}>
@@ -173,3 +180,50 @@ function HelpChat({ me }: { me: User }) {
 
 /** When it was said, under it, as in the chat with people. */
 const Said = ({ at }: { at: string }) => <time dateTime={at}>{new Date(at).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })}</time>;
+
+/** What is in view, on the map of the screen (shared/uiWorld.ts): the kind of the board open, and a card open on it. */
+function screenOf(route: ReturnType<typeof useRoute>, boards: BoardItem[]): UiScreenKey {
+  if (route.page !== 'board') return 'any';
+  const board = boards.find((b) => b.id === route.boardId);
+  if (board?.kind === 'docs') return 'docs';
+  if (route.cardNumber) return 'card';
+  return board?.isProcess ? 'process' : 'kanban';
+}
+
+/**
+ * The board to go to for a screen not in view: of the kind it is, one's own 내 작업 first where it is of that kind,
+ * and for what is done on a card, one with cards on it.
+ */
+function boardFor(screen: UiScreenKey, place: UiPlaceKey, boards: BoardItem[]): BoardItem | undefined {
+  const open = boards.filter((b) => !b.closedAt && !b.isManual);
+  const kanban = open.filter((b) => b.kind !== 'docs').toSorted((a, b) => Number(b.isPersonal) - Number(a.isPersonal));
+  if (screen === 'docs') return open.find((b) => b.kind === 'docs');
+  if (screen === 'process') return open.find((b) => b.isProcess);
+  if (screen === 'card' || placeScreen(place) === 'card') return kanban.find((b) => b.cards > 0);
+  return kanban[0];
+}
+
+/**
+ * Where what was asked is done on another screen: the one who asked goes there by pressing, not Mira by herself, so
+ * that the page under them does not change while they are on it; there the way blinks, the conversation staying.
+ */
+function GoThere({ go, boards, onArrived }: { go: { screen: UiScreenKey; place: UiPlaceKey }; boards: BoardItem[]; onArrived: (at: 'shown' | 'none') => void }) {
+  const board = boardFor(go.screen, go.place, boards);
+  if (!board) return <p className="help-limit" role="note">{go.screen === 'docs' ? tr("문서 보드가 없어 보여 드릴 수 없습니다.") : go.screen === 'process' ? tr("프로세스 보드가 없어 보여 드릴 수 없습니다.") : tr("카드가 있는 보드가 없어 보여 드릴 수 없습니다.")}</p>;
+  const name = board.isPersonal ? tr("내 작업") : board.name;
+  const goThere = () => {
+    navigate(`/b/${board.id}`);
+    // Shown once the board is there: what is in view is told by the page, as the map of the screen says it.
+    const since = Date.now();
+    const look = setInterval(() => {
+      const now: UiScreenKey = go.screen === 'docs' ? 'docs' : board.isProcess ? 'process' : 'kanban';
+      const at = document.querySelector('.strip') ? pointTo(go.place, now) : 'none';
+      if (at === 'shown' || Date.now() - since > 6000) {
+        clearInterval(look);
+        onArrived(at === 'shown' ? 'shown' : 'none');
+      }
+    }, 200);
+  };
+  return <button type="button" className="button small help-go" onClick={goThere}><LinkHorizontal size={14} />{tr("{0} 열고 보여 주기", { 0: name })}</button>;
+}
+

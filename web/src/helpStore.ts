@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { HelpSource, Role } from '../../shared/types.ts';
+import type { UiPlaceKey, UiScreenKey } from '../../shared/uiWorld.ts';
 
 /**
  * The conversation with Mira, in the chat, as the whole page has it, apart from the board in view: it stays while one
@@ -21,6 +22,8 @@ export interface HelpTurn {
   understood?: string;
   /** The place on the screen where it is done was made to blink. */
   pointed?: boolean;
+  /** Where that place is on a screen not in view, as 작업 추가 from a board of documents: the screen to go to, and it. */
+  go?: { screen: UiScreenKey; place: UiPlaceKey };
 }
 
 /** Turns kept, of the conversation. */

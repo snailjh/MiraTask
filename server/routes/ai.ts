@@ -7,6 +7,7 @@ import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { chatPrompt, resultFacts, type Turn as ChatTurn } from '../chat.ts';
 import { helpPrompt } from '../help.ts';
+import { isOn, isUiScreen } from '../../shared/uiWorld.ts';
 import { AI_FEATURE_OFF, aiOn, ask, canEmbed, listModels, LlmError, serverUrl, teamLanguage } from '../llm.ts';
 import { aiRequest } from '../schemas.ts';
 import { tx } from '../db.ts';
@@ -16,6 +17,8 @@ const turn = z.object({ role: z.enum(['me', 'ai']), text: z.string().max(4000), 
 const chatRequest = z.object({
   question: z.string().trim().min(1).max(2000),
   turns: z.array(turn).max(12).default([]),
+  /** What is in view where Mira is asked (shared/uiWorld.ts): what the page says, which only tells her where to begin. */
+  screen: z.string().max(20).refine(isUiScreen).optional(),
 });
 /** Turns of a conversation that are kept. */
 export const KEPT_TURNS = 100;
@@ -231,8 +234,8 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
    * conversation is not kept, as one asks there now and again, and of something else each time.
    */
   app.post('/api/ai/help', async (c) => {
-    const { question, turns } = await body(c, chatRequest);
-    const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal);
+    const { question, turns, screen } = await body(c, chatRequest);
+    const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: screen ?? 'any' });
     if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
     if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true }, { text: request.direct }]);
     return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) });
@@ -245,8 +248,10 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
    */
   app.post('/api/boards/:id/ask', async (c) => {
     const b = boardRow(c);
-    const { question, turns } = await body(c, chatRequest);
-    const help = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal);
+    const { question, turns, screen } = await body(c, chatRequest);
+    // The board in view as the server knows it; of a kanban one, what the page says more, as a card open on it.
+    const kind = b.kind === 'docs' ? 'docs' : screen && isOn(screen, 'kanban') ? screen : 'kanban';
+    const help = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: kind, board: b.personal_of ? '내 작업' : b.name });
     if (!help || help.about === 'work') {
       const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns);
       if (!request) throw fail(404, '보드를 찾을 수 없습니다.');

@@ -2278,3 +2278,7 @@ AI가 꺼져 있어 질문에는 답하지 못합니다.	The AI is off, so quest
 미라	Mira	ミラ	Mira	Mira	Mira
 사용법도, 이 보드의 일도 물어보세요	Ask how things work, or about this board	使い方も、このボードの仕事も聞いてください	Fragen Sie, wie etwas geht oder was auf diesem Board ansteht	Demandez comment faire, ou ce qui se passe sur ce tableau	Pregunta cómo se hace algo o qué hay en este tablero
 채팅의 미라에게 보고 있는 보드의 일과 사용법을 묻기	Ask Mira in the chat about the board in view and how to use Mira Task	チャットのミラに、開いているボードの仕事と使い方を聞く	Mira im Chat zum offenen Board und zur Bedienung fragen	Demander à Mira, dans le chat, ce qui se passe sur le tableau ouvert et comment utiliser Mira Task	Preguntar a Mira en el chat por el tablero abierto y por cómo se usa Mira Task
+{0} 열고 보여 주기	Open {0} and show me	{0}を開いて見せる	{0} öffnen und zeigen	Ouvrir {0} et me montrer	Abrir {0} y mostrármelo
+문서 보드가 없어 보여 드릴 수 없습니다.	There is no documents board to show it on.	文書ボードがないため、お見せできません。	Es gibt kein Dokumenten-Board, um es zu zeigen.	Aucun tableau de documents pour vous le montrer.	No hay ningún tablero de documentos para mostrártelo.
+프로세스 보드가 없어 보여 드릴 수 없습니다.	There is no process board to show it on.	プロセスボードがないため、お見せできません。	Es gibt kein Prozess-Board, um es zu zeigen.	Aucun tableau de processus pour vous le montrer.	No hay ningún tablero de procesos para mostrártelo.
+카드가 있는 보드가 없어 보여 드릴 수 없습니다.	There is no board with cards to show it on.	カードのあるボードがないため、お見せできません。	Es gibt kein Board mit Karten, um es zu zeigen.	Aucun tableau avec des cartes pour vous le montrer.	No hay ningún tablero con tarjetas para mostrártelo.

@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.43] - 2026-12-30
+
+- **Mira** knows the map of the screen: which screen each place is on and how to get there. When what you ask is done on another screen, such as making a card while a **Docs board** is open, she says so and offers a button that opens a board of the kind needed and makes the place blink there, the conversation staying. A board with cards is chosen for what is done on a card.
+- The manual has a new page, **화면 지도** (map of the screen): every screen, how to get to it and what is on it, written from the same map Mira uses.
+
 ## [0.2.42] - 2026-12-30
 
 - **Mira** shows where to click for restoring deleted pages too: the board menu blinks, then **Deleted pages** in it. Where the steps of a manual page begin in the board menu, the item named there blinks after the menu, such as **Export as CSV** or **Board guide**, not the menu alone.

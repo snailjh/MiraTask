@@ -2277,5 +2277,9 @@ export default {
  "보드를 다른 사람과 같이 쓰려면?": "¿Cómo comparto un tablero con otros?",
  "미라": "Mira",
  "사용법도, 이 보드의 일도 물어보세요": "Pregunta cómo se hace algo o qué hay en este tablero",
- "채팅의 미라에게 보고 있는 보드의 일과 사용법을 묻기": "Preguntar a Mira en el chat por el tablero abierto y por cómo se usa Mira Task"
+ "채팅의 미라에게 보고 있는 보드의 일과 사용법을 묻기": "Preguntar a Mira en el chat por el tablero abierto y por cómo se usa Mira Task",
+ "{0} 열고 보여 주기": "Abrir {0} y mostrármelo",
+ "문서 보드가 없어 보여 드릴 수 없습니다.": "No hay ningún tablero de documentos para mostrártelo.",
+ "프로세스 보드가 없어 보여 드릴 수 없습니다.": "No hay ningún tablero de procesos para mostrártelo.",
+ "카드가 있는 보드가 없어 보여 드릴 수 없습니다.": "No hay ningún tablero con tarjetas para mostrártelo."
 } as Record<string, string>;

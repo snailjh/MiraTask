@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.43] - 2026-12-30
+
+- **Mira** conoce el mapa de las pantallas: en qué pantalla está cada sitio y cómo llegar a ella. Cuando se pregunta por algo que se hace en otra pantalla, como crear una tarjeta con un **Tablero de documentos** abierto, lo dice y ofrece un botón que abre un tablero del tipo necesario y hace parpadear allí el sitio, sin cerrar la conversación. Para lo que se hace en una tarjeta se elige un tablero con tarjetas.
+- El manual tiene una página nueva, **화면 지도** (mapa de las pantallas): cada pantalla, cómo llegar a ella y lo que contiene, escrita a partir del mismo mapa que usa Mira.
+
 ## [0.2.42] - 2026-12-30
 
 - **Mira** indica también dónde hacer clic para recuperar páginas borradas: parpadea el menú del tablero y luego **Páginas eliminadas** dentro. Cuando los pasos de una página del manual empiezan en el menú del tablero, parpadea después el elemento nombrado, como **Exportar como CSV** o **Guía del tablero**, no solo el menú.

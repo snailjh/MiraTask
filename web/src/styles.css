@@ -2212,3 +2212,5 @@ dialog.side-panel.schedule { width: min(100vw - 96px, 1080px); }
 .board-move-choice label.check { display: flex; justify-content: flex-start; gap: 8px; padding: 0; white-space: normal; font-size: inherit; }
 .board-move-choice label.check input { flex: none; width: auto; margin: 0; }
 .board-move-choice small { margin-left: 24px; }
+
+.help-go { justify-self: start; }

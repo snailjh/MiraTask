@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.43] - 2026-12-30
+
+- **Mira** kennt die Karte der Ansichten: in welcher Ansicht jede Stelle liegt und wie man dorthin kommt. Fragt man nach etwas, das in einer anderen Ansicht getan wird, etwa eine Karte anlegen, während ein **Dokumentenboard** offen ist, sagt sie das und bietet eine Schaltfläche, die ein passendes Board öffnet und die Stelle dort blinken lässt; das Gespräch bleibt. Für das, was auf einer Karte getan wird, wird ein Board mit Karten gewählt.
+- Die Anleitung hat eine neue Seite, **화면 지도** (Karte der Ansichten): jede Ansicht, wie man zu ihr kommt und was darin ist, geschrieben aus derselben Karte, die Mira verwendet.
+
 ## [0.2.42] - 2026-12-30
 
 - **Mira** zeigt auch beim Wiederherstellen gelöschter Seiten, wo man klickt: Das Board-Menü blinkt und darin **Gelöschte Seiten**. Beginnen die Schritte einer Seite der Anleitung im Board-Menü, blinkt nach dem Menü auch der genannte Eintrag, etwa **Als CSV exportieren** oder **Board-Leitfaden**, nicht nur das Menü.
