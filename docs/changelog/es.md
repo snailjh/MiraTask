@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.40] - 2026-12-30
+
+- **Mira** sustituye a la **Ayuda**: su cara asoma, medio escondida tras el borde de la franja encima de la papelera, en el lado pulsado por último, el tablero o la parte derecha, y así muestra también dónde estás. Al pulsarla, sale con el tutorial y las preguntas sobre Mira Task; el cuadro de pregunta se queda abajo y solo se desplaza la conversación. El botón de Ayuda de la barra superior ya no está: el manual se lee en su tablero, y su página sobre la pantalla recoge ahora los atajos.
+- **Mira** muestra dónde hacer clic: dile lo que quieres hacer, como crear un tablero, y hará parpadear el sitio donde empezar, como el tutorial, diciéndote que hagas clic ahí. Si solo lo hacen los administradores, no parpadea nada y te dice a quién pedirlo.
+
 ## [0.2.39] - 2026-12-30
 
 - **Ayuda** dice cuándo Mira Task no tiene una función, en lugar de responder con otra parecida: si se pregunta por copiar una tarjeta, Slack o videollamadas, dice que no existe y luego indica lo más cercano, como los webhooks. La IA juzga si las páginas encontradas hacen exactamente lo preguntado; si el título de una página lo nombra, se da por existente.

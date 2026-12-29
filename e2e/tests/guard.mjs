@@ -72,7 +72,7 @@ await step('새 버전이 올라오면 다시 연결할 때 새로고침하라�
   assert.match(await bar.innerText(), /새 버전이 나왔습니다/);
   await p.screenshot({ path: 'guard-version.png' });
   // Above a dialog that opens after it.
-  await p.getByRole('button', { name: '도움말' }).click();
+  await p.getByRole('button', { name: '팀원' }).click();
   await p.locator('dialog[open]').first().waitFor();
   await bar.getByRole('button', { name: '새로고침' }).click({ timeout: 3000 }).catch(() => {}); // the route still answers the old page...
   await p.unroute(`${base}/`);

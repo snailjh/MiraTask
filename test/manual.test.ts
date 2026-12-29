@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
-import { HELP_READ_SYSTEM, NOT_FOUND, rolesOf } from '../server/help.ts';
+import { HELP_READ_SYSTEM, NOT_FOUND, placeOf, rolesOf } from '../server/help.ts';
 import { pageText, readManual, toDoc } from '../server/manual.ts';
 import type { BoardDetail, BoardItem } from '../shared/types.ts';
 
@@ -285,4 +285,17 @@ test('who may do what a page is about is read from it where it says roles only',
   assert.equal(of('카드-만들기'), null, 'the members of a board');
   assert.equal(of('보드-공유'), null, 'one thing by one, another by another');
   assert.equal(of('틀-만들기'), null, 'more than roles is said');
+});
+
+test('where the steps of a page begin on the screen is read from its first step', () => {
+  const pages = new Map(readManual('ko')!.pages.map((p) => [p.slug, pageText(p)]));
+  const of = (slug: string) => placeOf(pages.get(slug)!);
+  assert.equal(of('보드-만들기'), 'boards');
+  assert.equal(of('팀원-초대'), 'team');
+  assert.equal(of('2단계-인증'), 'account');
+  assert.equal(of('CSV-내보내기'), 'boardMenu');
+  assert.equal(of('회사-휴일'), 'admin');
+  assert.equal(of('주간-보고-보기'), 'report');
+  assert.equal(of('담당자'), null, 'in a card, which is not one place');
+  assert.equal(of('역할과-권한'), null, 'no steps');
 });

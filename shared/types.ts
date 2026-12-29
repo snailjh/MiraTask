@@ -71,18 +71,23 @@ export interface Board {
 export const canManageBoardSharing = (board: Pick<Board, 'createdBy' | 'isPublic'>, me: Pick<User, 'id' | 'role'>) =>
   me.role !== 'admin' || board.isPublic || board.createdBy === me.id;
 
-/** A page of the manual that an answer of 도움말 is from. */
+/** A page of the manual that an answer of Mira's is from. */
 export interface HelpSource {
   title: string;
   /** Where it opens; none for who does not see the manual board, as a guest. */
   path: string | null;
 }
 
-/** What 도움말 found for a question, before the answer: the pages, and whether the one who asks may do what it is about. */
+/** What Mira found for a question, before the answer: the pages, and whether the one who asks may do what it is about. */
+/** A place on the screen where the steps of a page of the manual begin, which Help makes blink. */
+export type HelpPlace = 'boards' | 'account' | 'boardMenu' | 'addCard' | 'notices' | 'calendar' | 'process' | 'report' | 'search' | 'team' | 'admin' | 'links';
+
 export interface HelpFound {
   sources: HelpSource[];
   /** No page is about the question. */
   notFound?: boolean;
+  /** Where on the screen to begin what was asked: the first step of the page it is most about, where the one who asks may. */
+  place?: HelpPlace;
   /** What the AI read the question to want, where the page found is not named in it: a reading, not the manual. */
   understood?: string;
   /** Only these roles do what it is about, and the one who asks has none of them. */

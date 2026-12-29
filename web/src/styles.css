@@ -377,7 +377,7 @@ main:focus { outline: none; }
 .strip-board { z-index: 7; top: 10px; }
 /* The icons for the parts of the right side follow below. */
 .strip-pages { z-index: 6; top: var(--pages-top); justify-items: end; }
-.strip-trash { bottom: 8px; }
+.strip-trash { z-index: 6; bottom: 8px; }
 .strip-own { display: grid; gap: 6px; justify-items: center; margin-top: 8px; pointer-events: none; }
 .strip-own > * { pointer-events: auto; }
 /* Like a bookmark in the side that a button is for: flat where it is attached, round where it sticks out. */
@@ -405,26 +405,9 @@ main:focus { outline: none; }
 .trash[data-active] { z-index: 1000; height: 56px; background: color-mix(in srgb, var(--danger) 14%, var(--ground)); color: var(--danger); }
 .trash[data-over] { background: var(--danger); color: var(--ground); }
 .workspace:has(.trash[data-over]) .card.lifted { opacity: 0.55; }
-.help-dialog { width: min(100% - 32px, 600px); background: var(--raised); }
 /* Each panel of the top bar is named with the icon of its button there. */
 .side-panel > .dialog-body > h2:first-child, .side-panel > .dialog-body > header:first-child > h2 { display: flex; align-items: center; gap: 9px; }
 .side-panel > .dialog-body > h2:first-child > svg, .side-panel > .dialog-body > header:first-child > h2 > svg { flex: none; color: var(--accent); }
-.help-dialog h3 { margin: 20px 0 8px; font-size: 15px; }
-.help-dialog p { margin: 0 0 8px; line-height: 1.6; }
-.help-strip, .help-list { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
-.help-strip li { display: flex; align-items: center; gap: 12px; }
-.help-strip li > span { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--column); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
-.help-strip [data-side='left'] { border-radius: 0 8px 8px 0; box-shadow: inset 0 0 0 1px var(--line), inset 3px 0 0 var(--muted); }
-.help-strip [data-side='right'] { border-radius: 8px 0 0 8px; box-shadow: inset 0 0 0 1px var(--line), inset -3px 0 0 var(--muted); }
-.help-strip b { margin-right: 6px; }
-.help-strip svg { vertical-align: -2px; }
-.help-list li { line-height: 1.5; }
-.help-words { display: grid; gap: 10px; margin: 0; }
-.help-words div { display: grid; grid-template-columns: 124px 1fr; gap: 12px; }
-.help-words dt { font-weight: 700; }
-.help-words dd { margin: 0; color: var(--ink); line-height: 1.5; }
-.help-words + .muted { margin-top: 12px; }
-.help-dialog kbd { padding: 1px 6px; border-radius: 4px; background: var(--column); box-shadow: inset 0 0 0 1px var(--line); font: inherit; font-size: 12.5px; font-weight: 600; }
 .report-draft { width: min(100% - 32px, 620px); background: var(--raised); }
 .report-draft h2 > svg { margin-right: 7px; color: var(--muted); vertical-align: -3px; }
 .report-draft .card-line { margin: 10px 0 12px; }
@@ -1935,26 +1918,37 @@ textarea.editable[readonly] { cursor: default; }
 .help-tutorial > div { flex: 1; }
 .help-tutorial p { margin: 2px 0 0; font-size: 13px; }
 /* 도움말: questions answered from the manual, and its contents. */
-.help-dialog h3 { display: flex; align-items: center; gap: 7px; }
-.help-dialog h3 > svg { color: var(--accent); }
-.help-talk .talk-form { margin-top: 2px; }
 .help-talk .answer { display: grid; gap: 6px; }
+/* The question is asked at the bottom, and only the talk above it scrolls. */
+.help-talk { display: flex; flex-direction: column; min-height: 0; }
+.help-turns { display: grid; flex: 1; align-content: start; gap: 10px; min-height: 0; overflow: auto; }
 .help-limit { justify-self: start; margin: 0; padding: 6px 11px; border-radius: 8px; background: color-mix(in srgb, var(--warning, #d29922) 14%, transparent); font-size: 13px; }
+/* Where to begin what was asked, which Help makes blink: as the tutorial's, until pressed. */
+[data-point] { position: relative; z-index: 4; animation: blink-ring 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-point] { animation: none; box-shadow: 0 0 0 2px var(--tutorial-now); } }
+.help-point { justify-self: start; margin: 0; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tutorial-now) 16%, transparent); font-size: 13px; font-weight: 600; }
+/* Mira, peeking in at the lower right corner from beyond the window's edge, her head tilted; nearer when looked at. */
+.mira-peek { position: relative; width: var(--rail); height: 32px; padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer; }
+/* Half hidden behind the edge of the side one is on; running across to the other, and out when pressed. */
+.mira-peek-face { position: absolute; top: 2px; left: 1px; width: 37px; height: 28px; transform: translateX(-52%); transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.mira-peek[data-side='right'] .mira-peek-face { transform: translateX(52%); }
+.mira-peek:hover .mira-peek-face { transform: translateX(-32%); }
+.mira-peek[data-side='right']:hover .mira-peek-face { transform: translateX(32%); }
+.mira-peek[data-open] .mira-peek-face, .mira-peek[data-open]:hover .mira-peek-face { transform: none; }
+.mira-peek:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 9px; }
+.mira-peek-face > .mira-face { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .mira-peek-face { transition: none; } }
+.mira-chat { position: fixed; z-index: 41; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(380px, calc(100vw - 36px)); max-height: min(560px, calc(100vh - 80px)); border-radius: 14px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / 0.22), inset 0 0 0 1px var(--line); overflow: hidden; }
+.mira-chat > header { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+.mira-chat > header > .muted { grid-column: 1; font-size: 12.5px; }
+.mira-chat > header > button { grid-row: 1 / span 2; grid-column: 2; align-self: start; }
+.mira-chat .help-turns { padding: 12px 14px; }
+.mira-chat .help-tutorial { margin: 0 0 4px; padding: 10px 12px; gap: 10px; }
+.mira-chat .talk-form { padding: 10px 14px 14px; }
 .help-understood { justify-self: start; margin: 0; color: var(--muted); font-size: 12.5px; font-style: italic; }
 .help-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .help-sources .link, .help-sources span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--column); color: var(--ink); font-size: 12.5px; box-shadow: inset 0 0 0 1px var(--line); }
 .help-sources .link:hover { color: var(--accent); }
-.help-find { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 10px; border-radius: 8px; background: var(--ground); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
-.help-find input { flex: 1; min-width: 0; padding: 7px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; }
-.help-find:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
-.help-chapters, .help-pages { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.help-chapter { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 4px; border-radius: 6px; color: var(--ink); font-size: 14px; font-weight: 600; text-align: left; }
-.help-chapter:hover { background: var(--column); }
-.help-chapter svg { color: var(--muted); transition: transform 0.15s; }
-.help-chapters [data-open] > .help-chapter svg { transform: rotate(90deg); }
-.help-chapters .help-pages { margin: 0 0 6px 24px; }
-.help-pages .link { padding: 4px 0; color: var(--ink); font-size: 13.5px; text-align: left; }
-.help-pages .link:hover { color: var(--accent); }
 
 /* ---- 즐겨찾기: links to the other systems, left of the logo ---- */
 .topbar > .menu:has(> .launcher) { margin-left: -6px; }

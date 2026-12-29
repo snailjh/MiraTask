@@ -57,15 +57,15 @@ await step('다른 사람의 시작하기 보드는 슈퍼관리자도 보지 �
  const theirs=(await req(B,'GET','/boards')).find(x=>x.isTutorial).id;assert.equal((await A.request.get(base+`/api/boards/${theirs}`)).status(),404);assert.equal((await req(A,'GET','/boards')).filter(x=>x.isTutorial).length,0);
  await B.locator('.tutorial-bar').getByRole('button',{name:'나중에'}).click();await B.locator('.tutorial-bar').waitFor({state:'detached'});await B.getByText('시작하기 보드를 지웠습니다',{exact:false}).waitFor();assert.notEqual(await B.locator('.picker-name').innerText(),'시작하기','내 보드로');
  assert.equal((await req(B,'GET','/boards')).filter(x=>x.isTutorial).length,0,'나중에면 보드를 지움');assert.equal(await B.locator('[data-blink]').count(),0);
- await B.getByLabel('도움말').click();await B.locator('dialog.help-dialog').getByRole('button',{name:'시작하기',exact:true}).click();await B.locator('.tutorial-bar b',{hasText:'미션 1/10'}).waitFor();await B.close()});
+ await B.getByLabel('미라에게 묻기').click();await B.locator('.mira-chat').getByRole('button',{name:'시작하기',exact:true}).click();await B.locator('.tutorial-bar b',{hasText:'미션 1/10'}).waitFor();await B.close()});
 
 await step('먼저 가입한 사람에게는 한 번 권함: 괜찮아요면 아무것도 만들지 않고, 시작이면 시작하기 보드로',async()=>{const join=async(name,email)=>{const {token}=await req(A,'POST','/invites',{role:'member'});const P=await open();await P.request.post(base+'/api/invites/'+token,{headers:H,data:{name,email,password:'password-3'}});return P};
  const C=await join('이수진','c@example.com'),D=await join('최민재','d@example.com');
  const db=new DatabaseSync(process.env.E2E_DATA+'/mira.db');db.prepare("UPDATE users SET tutorial = 'offer' WHERE email IN ('c@example.com', 'd@example.com')").run();db.close();
  await C.goto(base);const cb=C.locator('.tutorial-bar');await cb.getByText('미션을 따라 하며 주요 기능을 익혀 보세요.').waitFor();assert.notEqual(await C.locator('.picker-name').innerText(),'시작하기','권하기만, 보드는 아직');await C.waitForTimeout(200);await C.screenshot({path:'t3-offer.png'});
- await cb.getByRole('button',{name:'괜찮아요'}).click();await cb.waitFor({state:'detached'});await C.getByText('도움말에서 언제든 튜토리얼을 시작할 수 있습니다.').waitFor();
+ await cb.getByRole('button',{name:'괜찮아요'}).click();await cb.waitFor({state:'detached'});await C.getByText('띠의 미라를 누르면 언제든 튜토리얼을 시작할 수 있습니다.').waitFor();
  assert.equal((await req(C,'GET','/boards')).filter(x=>x.isTutorial).length,0,'아무것도 만들지 않음');await C.reload();await C.locator('.picker-name').waitFor();await C.waitForTimeout(300);assert.equal(await cb.count(),0,'다시 묻지 않음');
- await C.getByLabel('도움말').click();await C.locator('dialog.help-dialog').getByRole('button',{name:'시작하기',exact:true}).waitFor();await C.close();
+ await C.getByLabel('미라에게 묻기').click();await C.locator('.mira-chat').getByRole('button',{name:'시작하기',exact:true}).waitFor();await C.close();
  await D.goto(base);const db2=D.locator('.tutorial-bar');await db2.getByRole('button',{name:'시작'}).click();await D.locator('.tutorial-bar b',{hasText:'미션 1/10'}).waitFor();assert.equal(await D.locator('.picker-name').innerText(),'시작하기');await D.close()});
 
 console.log('errors',errs);await b.close();

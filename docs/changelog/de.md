@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.40] - 2026-12-30
+
+- **Mira** ersetzt die **Hilfe**: Ihr Gesicht schaut über dem Papierkorb halb verborgen hinter dem Rand der Leiste hervor, auf der Seite, die zuletzt gedrückt wurde, dem Board oder der rechten Seite, und zeigt so auch, wo man gerade ist. Gedrückt kommt sie hervor, mit dem Tutorial und den Fragen zu Mira Task; das Eingabefeld bleibt unten, nur das Gespräch scrollt. Die Hilfe-Schaltfläche in der oberen Leiste ist weg: Die Anleitung liest man auf ihrem Board, und ihre Seite zum Bildschirm nennt jetzt die Tastenkürzel.
+- **Mira** zeigt, wo man klickt: Sagt man ihr, was man tun möchte, etwa ein Board anlegen, lässt sie die Stelle zum Beginnen blinken, wie das Tutorial, und sagt, dort zu klicken. Machen das nur Administratoren, blinkt nichts, und sie sagt, wen man fragen kann.
+
 ## [0.2.39] - 2026-12-30
 
 - **Hilfe** sagt, wenn Mira Task eine Funktion nicht hat, statt mit einer ähnlichen zu antworten: Gefragt nach dem Kopieren einer Karte, nach Slack oder Videokonferenzen, sagt sie, dass es das nicht gibt, und nennt dann das Nächstliegende, etwa Webhooks. Die KI prüft, ob die gefundenen Seiten genau das Gefragte tun; nennt der Titel einer Seite es, gilt es als vorhanden.

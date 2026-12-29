@@ -1,13 +1,13 @@
 import { t as tr, getLanguage, subscribeLanguage } from './i18n.ts';
 import { TranslationActivity } from './ContentTranslation.tsx';
-import { Bell, CalendarDays, CircleQuestionMark, LogOut, Search, Settings, UserRound, Users } from 'lucide-react';
+import { Bell, CalendarDays, LogOut, Search, Settings, UserRound, Users } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { isAdmin as isAdminRole, isSuper as isSuperRole, type Me, type User } from '../../shared/types.ts';
 import { api, isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial, useUpdate } from './api.ts';
 import { AuthScreen, InviteScreen } from './Auth.tsx';
 import { AnnouncementBars } from './Announcement.tsx';
 import { backupTrouble } from './backupTrouble.ts';
-import { AccountDialog, AdminDialog, HelpDialog, TeamDialog } from './lazyParts.tsx';
+import { AccountDialog, AdminDialog, TeamDialog } from './lazyParts.tsx';
 import { BoardView } from './BoardView.tsx';
 import { CalendarView } from './CalendarView.tsx';
 import { DirectChatProvider } from './DirectChat.tsx';
@@ -86,7 +86,6 @@ function Shell({ user }: { user: User }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticesOpen, setNoticesOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
   const boardId = route.page === 'board' ? route.boardId : null;
   // The start page is the board used last, or else the 시작하기 one of who is new, or else the one that everyone has.
   const last = boardId ?? Number(localStorage.getItem(LAST_BOARD));
@@ -168,7 +167,7 @@ function Shell({ user }: { user: User }) {
           openBoardId={boardId}
           onTidy={() => {
             // Not 팀원, where the last mission of an admin leaves a link to hand on.
-            for (const close of [setAdminOpen, setAccountOpen, setSearchOpen, setNoticesOpen, setCalendarOpen, setHelpOpen]) close(false);
+            for (const close of [setAdminOpen, setAccountOpen, setSearchOpen, setNoticesOpen, setCalendarOpen]) close(false);
           }}
         />
         <div className="top-end">
@@ -197,9 +196,6 @@ function Shell({ user }: { user: User }) {
             </button>
           )}
           <hr />
-          <button aria-label={tr("도움말")} data-tip={tr("도움말: 화면과 말뜻")} onClick={() => setHelpOpen(true)}>
-            <CircleQuestionMark size={18} />
-          </button>
           <Menu label={tr("내 계정")} tip={tr("내 계정 ({0})", { 0: user.name })} className="account-menu" trigger={<Avatar user={user} />}>
             {(close) => <>
               <p className="account-who"><Avatar user={user} /><span><b>{user.name}</b><small>{user.email}</small></span></p>
@@ -225,7 +221,6 @@ function Shell({ user }: { user: User }) {
       {calendarOpen && <Guard kind="window" onClose={() => setCalendarOpen(false)}><CalendarView key={user.id} userId={user.id} onClose={() => setCalendarOpen(false)} /></Guard>}
       {accountOpen && <Guard kind="window" onClose={() => { setAccountOpen(false); setAccountTab(undefined); }}><AccountDialog me={user} tab={accountTab} onClose={() => { setAccountOpen(false); setAccountTab(undefined); }} /></Guard>}
       {adminOpen && <Guard kind="window" onClose={() => setAdminOpen(false)}><AdminDialog me={user} needsOtp={needsOtp} onOtp={() => { setAdminOpen(false); setAccountTab('security'); setAccountOpen(true); }} onClose={() => setAdminOpen(false)} /></Guard>}
-      {helpOpen && <Guard kind="window" onClose={() => setHelpOpen(false)}><HelpDialog onClose={() => setHelpOpen(false)} /></Guard>}
       {teamOpen && <Guard kind="window" onClose={() => setTeamOpen(false)}><TeamDialog me={user} onClose={() => setTeamOpen(false)} /></Guard>}
     </div>
   );

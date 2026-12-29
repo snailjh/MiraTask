@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.40] - 2026-12-30
+
+- **Mira** remplace l'**Aide** : son visage regarde, à moitié caché derrière le bord de la bande au-dessus de la corbeille, du côté pressé en dernier, le tableau ou la partie droite, et montre ainsi où l'on se trouve. Pressée, elle sort avec le tutoriel et les questions sur Mira Task ; la zone de saisie reste en bas et seule la conversation défile. Le bouton Aide de la barre du haut a disparu : le manuel se lit sur son tableau, et sa page sur l'écran donne maintenant les raccourcis.
+- **Mira** montre où cliquer : dites-lui ce que vous voulez faire, comme créer un tableau, et elle fait clignoter l'endroit où commencer, comme le tutoriel, en disant de cliquer là. Si seuls les administrateurs le font, rien ne clignote et elle dit à qui demander.
+
 ## [0.2.39] - 2026-12-30
 
 - **Aide** dit quand Mira Task n’a pas une fonction, au lieu de répondre avec une fonction voisine : interrogée sur la copie d’une carte, Slack ou la visioconférence, elle dit qu’il n’y en a pas, puis indique ce qui s’en approche le plus, comme les webhooks. L’IA juge si les pages trouvées font exactement ce qui est demandé ; si le titre d’une page le nomme, elle le tient pour présent.

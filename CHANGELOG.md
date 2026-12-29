@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.40] - 2026-12-30
+
+- **Mira** takes the place of **Help**: her face looks out, half hidden, from behind the edge of the strip above the trash, on the side last pressed, the board's or the right one, so that she also shows where one is. Pressed, she comes out with the tutorial and the questions about Mira Task; the question box stays at the bottom and only the talk scrolls. The Help button in the top bar is gone: the manual is read on its board, and its page about the screen now lists the shortcuts.
+- **Mira** shows where to click: told what one wants to do, such as making a board, she makes the place on the screen to begin blink, as the tutorial does, and says to click there. Where only administrators do it, nothing blinks and she says whom to ask.
+
 ## [0.2.39] - 2026-12-30
 
 - **Help** says when Mira Task has no such feature, rather than answering with a nearby one: asked to copy a card, about Slack or video calls, it says there is none and then names what comes closest, such as webhooks. The AI judges whether the pages it found do the very thing asked; where a page's title names it, it is taken to be there.

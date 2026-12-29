@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { linkTo } from './router.ts';
 import { DirectChatButton } from './DirectChat.tsx';
 import { useChat } from './chatLaunch.ts';
+import { MiraPeek } from './MiraPeek.tsx';
 
 /** What the right side can show, besides a card. */
 export interface StripPage {
@@ -66,7 +67,7 @@ export function Strip({ board, boardPages, ownPages, cardPages, cardTools, right
         </nav>
       )}
       {right && <div className="strip-pages">{right}</div>}
-      <div className="strip-trash">{trash}</div>
+      <div className="strip-trash"><MiraPeek />{trash}</div>
     </div>
   );
 }

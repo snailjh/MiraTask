@@ -225,7 +225,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   });
 
   /**
-   * A question about Mira Task itself, in 도움말: answered from the manual, the pages it was from linked under it. The
+   * A question about Mira Task itself, asked of Mira: answered from the manual, the pages it was from linked under it. The
    * conversation is not kept, as one asks there now and again, and of something else each time.
    */
   app.post('/api/ai/help', async (c) => {
@@ -237,7 +237,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
       c.header('cache-control', 'no-store');
       return c.body(`${JSON.stringify({ sources: request.sources, notFound: true })}\n${JSON.stringify({ text: request.direct })}\n{"done":true}\n`);
     }
-    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }) });
+    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) });
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

@@ -2,7 +2,7 @@
 // the few pages that the question is about, found by its words and by what it means. Which pages those were the server
 // says itself, with links to them, so that the answer can be checked, and a model cannot make one up.
 import { flat, opening, SELF_RULE, talkLine, type Turn } from '../shared/aiText.ts';
-import type { HelpSource, Role, User } from '../shared/types.ts';
+import type { HelpPlace, HelpSource, Role, User } from '../shared/types.ts';
 import { wordsOf } from './chat.ts';
 import type { Ctx } from './ctx.ts';
 import { ask } from './llm.ts';
@@ -13,6 +13,30 @@ const LINKED = 3;
 /** The most of a page that the AI reads: they are short, and only a page about two things is cut. */
 const PAGE = 3000;
 const TALK = 800;
+
+/**
+ * The places on the screen, as the manual names them in the first step of a page, which the screen makes blink: as
+ * few as the screen has, and said as the manual says them, not a list of each page's own.
+ */
+const PLACES: [RegExp, HelpPlace][] = [
+  [/위쪽 막대(?:에서|의) 보드 이름/, 'boards'],
+  [/내 계정/, 'account'],
+  [/보드 메뉴/, 'boardMenu'],
+  [/작업 추가/, 'addCard'],
+  [/위쪽 막대의 알림/, 'notices'],
+  [/내 일정/, 'calendar'],
+  [/프로세스 책갈피/, 'process'],
+  [/가운데 띠의 주간 보고/, 'report'],
+  [/검색창/, 'search'],
+  [/위쪽 막대의 팀원/, 'team'],
+  [/관리 →|위쪽 막대의 관리|톱니바퀴/, 'admin'],
+  [/점 아홉 개/, 'links'],
+];
+/** Where the steps of a page begin on the screen, by its first step; null where it begins elsewhere, as in a card. */
+export function placeOf(text: string): HelpPlace | null {
+  const first = /(?:^|\n)## 하는 법\n+1\. ([^\n]+)/.exec(text)?.[1];
+  return (first && PLACES.find(([said]) => said.test(first))?.[1]) || null;
+}
 
 /** What a page says under '누가 할 수 있나요', or undefined where it says nothing of who may. */
 const whoMayOf = (text: string) => /(?:^|\n)## 누가 할 수 있나요\n+([\s\S]*?)(?=\n## |$)/.exec(text)?.[1].trim() || undefined;
@@ -53,7 +77,7 @@ export const HELP_SYSTEM = `당신은 Mira Task를 쓰는 사람에게 사용법
 ${SELF_RULE}`;
 
 /** When no page is about the question: said without the AI, as there is nothing for it to answer from. */
-export const NOT_FOUND = '사용법에서 이 질문에 맞는 페이지를 찾지 못했습니다. 기능이나 화면의 이름을 넣어 다시 물어보거나, 아래 목차에서 찾아보세요.';
+export const NOT_FOUND = '사용법에서 이 질문에 맞는 페이지를 찾지 못했습니다. 기능이나 화면의 이름을 넣어 다시 물어보거나, 사용법 보드에서 찾아보세요.';
 
 /** Words that say nothing of what a question about Mira Task is about. Not 카드 and 보드, which here say much. */
 const STOP = new Set(['뭐야', '뭐지', '무엇', '어떤', '알려', '알려줘', '언제', '누가', '어디', '어떻게', '있어', '있나', '있는', '지금', '현재', '방법', '하는', '하나요', '되나요', '싶어', '싶어요', 'mira', 'task',
@@ -199,7 +223,10 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
     `# 묻는 사람의 권한 (서버가 확인한 사실)\n- 역할: ${me.isGuest ? '게스트' : ROLE_NAMES[mine]}${rights.length ? `\n${rights.join('\n')}` : ''}`,
     `# 질문\n${flat(question)}`,
   ].filter(Boolean).join('\n\n');
-  return { system, prompt, sources, onlyFor, understood };
+  // Where to begin, shown on the screen: what the question is clearly about, that the one who asks may do and that is
+  // there, as read.
+  const place = isClear && !onlyFor && (!read || read.has === 'yes') ? placeOf(chosen[0].text) : null;
+  return { system, prompt, sources, onlyFor, understood, place };
 }
 
 /**

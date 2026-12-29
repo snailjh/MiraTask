@@ -55,7 +55,7 @@ function Finished({ onClose }: { onClose: () => void }) {
       <GraduationCap size={32} className="tutorial-done-mark" />
       <h2>{tr("튜토리얼을 마쳤습니다")}</h2>
       <p>{tr("주요 기능을 모두 해 보았습니다. 연습에 쓴 시작하기 보드는 정리했습니다.")}</p>
-      <p className="muted">{tr("이제 내 작업 보드에서 실제 일을 시작하세요. 도움말에서 언제든 다시 해 볼 수 있습니다.")}</p>
+      <p className="muted">{tr("이제 내 작업 보드에서 실제 일을 시작하세요. 띠의 미라를 누르면 언제든 다시 해 볼 수 있습니다.")}</p>
       <div className="dialog-foot">
         <button className="button primary" data-autofocus onClick={onClose}>{tr("내 작업 시작하기")}</button>
       </div>
@@ -78,7 +78,7 @@ function Bar({ t, openBoardId }: { t: Tutorial | undefined; openBoardId: number 
   // Away from its board first, which then goes; the bar goes before it is told, so the rest goes on the promise.
   const putOff = () => {
     if (openBoardId === t.boardId) goToOwnBoard();
-    action.mutateAsync({ method: 'PUT', path: '/tutorial', body: { state: 'later' } }).then(() => toast(tr("시작하기 보드를 지웠습니다. 도움말에서 언제든 다시 시작할 수 있습니다.")), () => {});
+    action.mutateAsync({ method: 'PUT', path: '/tutorial', body: { state: 'later' } }).then(() => toast(tr("시작하기 보드를 지웠습니다. 띠의 미라를 누르면 언제든 다시 시작할 수 있습니다.")), () => {});
   };
   return (
     <div className="tutorial-bar" role="status" aria-label={tr("튜토리얼")}>
@@ -88,7 +88,7 @@ function Bar({ t, openBoardId }: { t: Tutorial | undefined; openBoardId: number 
         {tr(mission.hints?.[at] ?? mission.hint)}
       </a>
       {openBoardId !== t.boardId && <a className="tutorial-go" {...linkTo(`/b/${t.boardId}`)}>{tr("시작하기 보드로")}</a>}
-      <button title={tr("시작하기 보드를 지웁니다. 도움말에서 처음부터 다시 할 수 있습니다.")} disabled={action.isPending} onClick={putOff}>{tr("나중에")}</button>
+      <button title={tr("시작하기 보드를 지웁니다. 띠의 미라를 누르면 처음부터 다시 할 수 있습니다.")} disabled={action.isPending} onClick={putOff}>{tr("나중에")}</button>
     </div>
   );
 }
@@ -103,13 +103,13 @@ export function useIsMission(boardId: number, number: number) {
   return t?.boardId === boardId && t.missions.some((m) => m.cardNumber === number);
 }
 
-/** Asked once of who was here before the tutorial: start it, or not, which leaves it in 도움말. */
+/** Asked once of who was here before the tutorial: start it, or not, which leaves it with Mira on the strip. */
 function TutorialOffer() {
   // Either answer takes this away before it is told, so what follows goes on the promise, not on callbacks of it.
   const action = useAction();
   const answer = (state: 'on' | 'later') =>
     action.mutateAsync({ method: 'PUT', path: '/tutorial', body: { state } }).then(
-      (t) => (state === 'on' ? navigate(`/b/${(t as unknown as Tutorial).boardId}`) : toast(tr("도움말에서 언제든 튜토리얼을 시작할 수 있습니다."))),
+      (t) => (state === 'on' ? navigate(`/b/${(t as unknown as Tutorial).boardId}`) : toast(tr("띠의 미라를 누르면 언제든 튜토리얼을 시작할 수 있습니다."))),
       () => {},
     );
   const start = () => answer('on');
