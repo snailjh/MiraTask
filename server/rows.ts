@@ -141,6 +141,8 @@ export interface BoardRow {
   closed_at: string | null;
   /** Who it is across servers, once it has been moved: the same board moved again changes the one it became. */
   move_id: string | null;
+  /** The language of the manual of Mira Task, where it is that, which the server writes and nobody changes (manual.ts). */
+  manual: string | null;
 }
 
 /** A row of missions: one of the tutorial, and the card that tells of it. */

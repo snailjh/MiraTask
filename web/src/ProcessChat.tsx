@@ -117,7 +117,7 @@ export function useChat(process: Talk, users: User[], me: User, onSteps: (steps:
 export const EXAMPLE_CHANGE = '예: 보안 교육을 계정 발급 뒤로 옮기고 3일로 늘려 줘';
 
 /** `children` stand beside the button that sends. */
-function EnabledTalkForm({ chat, placeholder, children }: { chat: Pick<Chat, 'isBusy' | 'send' | 'stop'> & { isReady?: boolean }; placeholder: string; children?: ReactNode }) {
+export function EnabledTalkForm({ chat, placeholder, children }: { chat: Pick<Chat, 'isBusy' | 'send' | 'stop'> & { isReady?: boolean }; placeholder: string; children?: ReactNode }) {
   const { isBusy } = chat;
   const [text, setText] = useState('');
   const send = () => {

@@ -173,7 +173,7 @@ export function makeCore(db: Db, filesDir: string, llm: LlmConfig, backups?: Bac
     const owner = get('SELECT name FROM users WHERE id = ?', board.personal_of)!.name;
     return board.name === OWN_BOARD ? `${owner}의 작업` : `${owner}의 ${board.name}`;
   };
-  const toBoard = (r: BoardRow): Board => ({ id: r.id, name: r.name, createdBy: r.created_by, isPublic: !!r.is_public, kind: (r.kind ?? 'tasks') as BoardKind, closedAt: r.closed_at ?? null });
+  const toBoard = (r: BoardRow): Board => ({ id: r.id, name: r.name, createdBy: r.created_by, isPublic: !!r.is_public, kind: (r.kind ?? 'tasks') as BoardKind, closedAt: r.closed_at ?? null, ...(r.manual && { isManual: true }) });
 
   return { db, llm, backups, inside, listeners, get, all, rowOf, run, insert, meaning, emit, autoLabels, batch, reportDrafts, emitNotices, now, audit, files, fileTexts, sweepFiles, trash, emptyTrash, toTrash, patch, body, row, toUser, toFile, remembered, nameOf, toBoard };
 }

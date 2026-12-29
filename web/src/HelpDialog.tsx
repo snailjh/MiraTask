@@ -1,84 +1,205 @@
 import { t as tr, messages } from './i18n.ts';
-import { CircleQuestionMark, GraduationCap, Grip, Lock, Plus, RotateCcwClock, Send, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronRight, CircleQuestionMark, GraduationCap, MessageCircleQuestionMark, Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tutorial } from '../../shared/tutorial.ts';
-import { useAction, useAiEnabled, useTutorial } from './api.ts';
+import type { Card, HelpSource, Role } from '../../shared/types.ts';
+import { clean } from '../../shared/summaryText.ts';
+import { useAction, useAiEnabled, useBoard, useBoards, useTutorial } from './api.ts';
+import { askAi } from './livenote/client.ts';
+import { EnabledTalkForm } from './ProcessChat.tsx';
 import { navigate } from './router.ts';
 import { Dialog } from './ui.tsx';
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const EXAMPLES = messages(['카드를 다른 보드로 옮기려면?', '알림이 오지 않아요', '2단계 인증은 어떻게 켜나요?']);
+/** Turns that the AI is told again, besides the question. */
+const KEPT = 6;
+const NOT_FOUND = tr("사용법에서 이 질문에 맞는 페이지를 찾지 못했습니다. 기능이나 화면의 이름을 넣어 다시 물어보거나, 아래 목차에서 찾아보세요.");
 
-/** The words of processes, which a newcomer has not met in a kanban board. */
-const WORDS: [string, string][] = messages([
-  ['프로세스 틀', '순서가 있는 업무를 단계로 적어 둔 것입니다. 보드 이름을 눌러 목록 아래의 ‘새 프로세스’로 들어가고, AI에게 단계를 그려 달라고 할 수도 있습니다.'],
-  ['프로세스', '틀로 만든 업무입니다. 새 보드에 단계마다 카드가 생기거나, 있는 보드에 카드 하나와 단계마다 하위 작업으로 들어갑니다.'],
-  ['반복 업무', '같은 틀로 여러 번 만드는 업무입니다. 켜면 옆에 빈도가 나오고, 매일(근무일), 매주, 매월, 분기, 매년으로 정하면 다음 그날부터 저절로 만들어집니다.'],
-  ['선행 단계', "그 단계보다 먼저 있는 단계입니다. '끝나야 시작'이면 앞 단계가 끝나야, '함께 시작'(점선)이면 앞 단계와 같이 시작합니다. 시작할 수 없는 카드에는 대기가 붙습니다."],
-  ['크리티컬 패스', '가장 오래 걸리는 단계들의 줄입니다. 여기 있는 단계가 하루 늦으면 전체도 하루 늦습니다. 붉은색으로 보입니다.'],
-  ['여유', "그만큼 늦어져도 전체 일정은 그대로인 근무일 수입니다. 단계 창의 '일반 작업으로 바꾸기'로 만들 수 있습니다."],
-  ['근무일', '주말, 공휴일, 회사 휴일을 뺀 날입니다. 일정은 모두 근무일로 셉니다.'],
-  ['처음 계획', '프로세스를 만들 때의 일정입니다. 지금 일정과 비교해 얼마나 늦었는지 봅니다.'],
-]);
+/**
+ * An answer without what the pages under it say again: a small model names its sources at the end, told not to or not.
+ * One where the manual does not say has no pages under it, nor whom to ask, as those found are not what it is about.
+ */
+const tidy = (text: string, sources: HelpSource[], onlyFor?: Role[]) => {
+  const lines = text.split('\n');
+  const at = lines.findIndex((l, i) => i > 0 && /^\s*(?:[-*(\[]\s*)?(?:근거|출처|참고한 페이지)|^\s*-{3,}\s*$/.test(l));
+  const said = (at > 0 ? lines.slice(0, at) : lines).join('\n').trim();
+  const isNone = /찾지 못했|찾을 수 없/.test(said.split('\n')[0]);
+  return { text: said || text, sources: isNone ? [] : sources, onlyFor: isNone ? undefined : onlyFor };
+};
 
-/** What a newcomer needs first: how the screen is laid out, how cards move, what the words mean, the AI, and the shortcuts. */
+interface HelpTurn {
+  role: 'me' | 'ai';
+  text: string;
+  at: string;
+  /** The pages of the manual that an answer is from. */
+  sources?: HelpSource[];
+  /** Who does what it is about, where the one who asked does not. */
+  onlyFor?: Role[];
+}
+
+/** Where only admins do what was asked: whom to ask, as the AI is not relied on to say it. */
+const limitOf = (roles: Role[]) => (roles.includes('admin') ? tr("서브관리자와 슈퍼관리자가 하는 일입니다. 필요하면 관리자에게 부탁하세요.") : tr("슈퍼관리자가 하는 일입니다. 필요하면 슈퍼관리자에게 부탁하세요."));
+
+/**
+ * 도움말: the tutorial, questions about Mira Task that the AI answers from its manual, and the contents of the manual,
+ * which are there to look in also where the AI is not.
+ */
 export function HelpDialog({ onClose }: { onClose: () => void }) {
-  const aiEnabled = useAiEnabled();
+  const manual = (useBoards().data ?? []).find((b) => b.isManual);
+  const open = (path: string) => {
+    onClose();
+    navigate(path);
+  };
   return (
     <Dialog label={tr("도움말")} className="side-panel help-dialog" onClose={onClose}>
       <h2><CircleQuestionMark size={18} aria-hidden="true" />{tr("도움말")}</h2>
       <TutorialStart onClose={onClose} />
-      <h3>{tr("화면")}</h3>
-      <p>{tr("왼쪽은 보드, 오른쪽은 연 카드나 요약입니다. 가운데 띠의 버튼은 어디에 붙어 있는지로 무엇의 것인지 알 수 있습니다.")}</p>
-      <ul className="help-strip">
-        <li><span data-side="left"><Plus size={16} /></span><div><b>{tr("왼쪽에 붙은 것: 보드")}</b>{tr(" 누가 봐도 같습니다. 작업 추가, 보드 메뉴, 프로세스, 주간 보고, 맨 아래 휴지통")}</div></li>
-        <li><span><Sparkles size={16} /></span><div><b>{tr("둥근 것: 나")}</b>{tr(" 보는 사람마다 다릅니다. ")}{aiEnabled ? tr("AI 요약과 묻기, 내가 맡긴 일 ") : tr("내가 맡긴 일 ")}<Send size={12} /></div></li>
-        <li><span data-side="right"><RotateCcwClock size={16} /></span><div><b>{tr("오른쪽에 붙은 것: 카드")}</b>{tr(" 카드를 열면 나옵니다. 본문 버전 기록, 담당 이력, 카드 안의 위치로 가는 버튼")}</div></li>
-      </ul>
-      <p className="muted">{tr("버튼에 마우스를 올리면 이름이 나옵니다. 띠를 끌면 너비가 바뀌고, 띠의 양쪽 선을 누르면 한쪽 화면을 접습니다. 프로세스 틀 화면도 같아서, 왼쪽은 틀, 오른쪽은 단계 추가입니다.")}</p>
-      <p className="muted">{tr("로고 왼쪽의 ")}<Grip size={12} />{tr("(즐겨찾기)에는 회사의 다른 시스템 링크가 있고, 누르면 새 창에서 열립니다. 슈퍼관리자가 넣은 것은 팀 전체가, 서브관리자가 넣은 것은 그 사람과 그 사람이 데려온 사람이 봅니다.")}</p>
+      {manual && <HelpChat onOpen={open} />}
+      {manual && <Contents boardId={manual.id} onOpen={open} />}
 
-      <h3>{tr("카드")}</h3>
+      <h3>{tr("단축키")}</h3>
       <ul className="help-list">
-        <li>{tr("다른 컬럼으로 끌면 상태가 바뀌고, 같은 컬럼 안에서 끌면 순서가 바뀝니다. 휴지통에 끌어다 놓으면 삭제합니다.")}</li>
-        <li>{tr("지운 카드는 30일 동안 보드 메뉴의 '지운 카드'에 남아, 지운 사람이나 보드 오너가 하위 작업, 댓글, 첨부파일과 함께 되살릴 수 있습니다.")}</li>
-        <li>{tr("완료 컬럼에는 2주 안에 완료한 카드만 보입니다. 그보다 전에 완료한 카드는 컬럼 맨 아래 버튼을 누르면 보이고, 검색과 보고에는 그대로 나옵니다.")}</li>
-        <li>{tr("하위 작업은 상위 카드 밑에 붙어 다닙니다. 앞의 상태를 고르거나 다른 컬럼으로 끌면 상태만 바뀌고, 휴지통에 끌어다 놓으면 그 하위 작업만 삭제합니다.")}</li>
-        <li>{tr("내 보드는 나만 보는 보드입니다. 다른 보드에서 나에게 맡겨진 카드도 함께 모여 보입니다.")}</li>
-      </ul>
-
-      <h3>{tr("프로세스")}</h3>
-      <dl className="help-words">
-        {WORDS.map(([word, meaning]) => (
-          <div key={word}>
-            <dt>{word === '선행 단계' ? <>{word} <span className="waiting-mark"><Lock size={12} />{tr(" 대기")}</span></> : word}</dt>
-            <dd>{aiEnabled ? meaning : meaning.replace(tr(", AI에게 단계를 그려 달라고 할 수도 있습니다."), '.')}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="muted">{tr("흐름도와 일정에서 단계를 끌어 순서나 날짜를 바꾸고, 휴지통에 끌어다 놓아 지웁니다.")}</p>
-
-      {aiEnabled && <><h3>AI</h3>
-      <ul className="help-list">
-        <li><b>{tr("요약과 묻기")}</b>{tr(" 보드의 AI 요약 아래에서 그 보드의 카드에 대해 물어볼 수 있습니다. 보드의 카드에서만 찾아 답합니다.")}</li>
-        <li><b>{tr("본문에 쓰기")}</b>{tr(" 본문에서 ")}<kbd>@@</kbd>{tr(" 뒤에 부탁을 쓰고 Enter를 누르면 AI가 그 자리에 씁니다. ")}<kbd>@@</kbd>{tr("만 치면 글, 체크리스트, 다이어그램, 차트 가운데 고를 수 있습니다. 글을 선택하고 쓰면 그 부분을 고쳐 쓰고, '깊게'를 고르면 충분히 생각하고 씁니다.")}</li>
-        <li><b>{tr("본문 정리")}</b>{tr(" 카드를 열고 띠의 지팡이 버튼을 누르면 AI가 본문 전체의 오탈자를 고치고 제목, 표, 차트, 순서도로 정리합니다. 되돌리기 한 번으로 원래대로 돌아갑니다.")}</li>
-        <li><b>{tr("댓글에서 부르기")}</b>{tr(" 댓글에서 ")}<kbd>@</kbd>{tr("로 AI 에이전트를 부르면 댓글로 답합니다.")}</li>
-        <li><b>{tr("보드 지침서")}</b>{tr(" 보드 메뉴에 있습니다. 그 보드에서 일하는 방식을 AI가 카드에서 정리한 글로, 고쳐 쓸 수 있고 AI가 그 보드를 도울 때 참고합니다.")}</li>
-        <li><b>{tr("라벨")}</b>{tr(" 아무도 라벨을 붙이지 않은 새 카드에는 AI가 그 보드의 라벨 가운데서 붙입니다.")}</li>
-      </ul></>}
-
-      <h3>{tr("쓰기와 단축키")}</h3>
-      <ul className="help-list">
-        <li>{tr("본문과 댓글에서 ")}<kbd>@</kbd>{tr(" 뒤에 이름을 쓰면 그 사람에게 알림이 갑니다.")}</li>
         <li><kbd>{IS_MAC ? '⌘ K' : 'Ctrl K'}</kbd>{tr(" 검색. 오른쪽에서 검색 화면이 열립니다. 왼쪽의 필터로 좁히고, 담당자와 보드는 눌러서 이름을 입력해 찾습니다.")}</li>
         <li>{tr("위쪽의 보드 이름을 누르고 바로 입력하면 보드를 찾습니다. 화살표로 고르고 ")}<kbd>Enter</kbd>{tr("로 엽니다.")}</li>
-        <li>{tr("본문 서식의 팔레트 버튼으로 글자 색과 글자 배경을, 표 안에서는 셀 배경도 바꿉니다.")}</li>
-        <li>{tr("페이지를 열고 처음 ")}<kbd>Tab</kbd>{tr("을 누르면 '본문 바로가기'가 나옵니다. ")}<kbd>Enter</kbd>{tr("를 누르면 위쪽 막대를 건너뛰어 첫 카드로 갑니다.")}</li>
-        <li>{tr("계정 설정 › 화면의 '알림 메일'을 켜면 평일 아침 9시에 읽지 않은 알림을 메일로 받습니다. 서버에 메일 설정이 있을 때만 보입니다.")}</li>
         <li><kbd>Esc</kbd>{tr(" 열린 것을 닫거나 한 단계 돌아가기")}</li>
-        <li>{tr("내 계정의 2단계 인증을 켜면 로그인할 때 휴대폰 인증 앱(Google Authenticator 등)의 6자리 코드도 입력합니다.")}</li>
         <li>{tr("댓글은 ")}<kbd>Enter</kbd>{tr("로 올리고 ")}<kbd>Shift Enter</kbd>{tr("로 줄을 바꿉니다.")}</li>
       </ul>
     </Dialog>
+  );
+}
+
+/** Questions about Mira Task, kept only while 도움말 is open: one asks there now and again, of something else each time. */
+function HelpChat({ onOpen }: { onOpen: (path: string) => void }) {
+  const enabled = useAiEnabled('chat');
+  const [turns, setTurns] = useState<HelpTurn[]>([]);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const running = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => () => running.current?.abort(), []);
+  useEffect(() => { if (turns.length || draft) end.current?.scrollIntoView({ block: 'nearest' }); }, [turns.length, draft]);
+  if (!enabled) return null;
+
+  const send = async (question: string) => {
+    if (running.current) return;
+    const before = turns;
+    const stop = new AbortController();
+    running.current = stop;
+    setError(null);
+    setTurns([...before, { role: 'me', text: question, at: new Date().toISOString() }]);
+    setDraft('');
+    let text = '';
+    let sources: HelpSource[] = [];
+    let notFound = false;
+    let onlyFor: Role[] | undefined;
+    const answered = (said: string, found = sources) => setTurns((t) => [...t, { role: 'ai', at: new Date().toISOString(), ...tidy(said, found, onlyFor) }]);
+    try {
+      await askAi(
+        { question, turns: before.slice(-KEPT).map(({ role, text, at }) => ({ role, text, at })) },
+        { thought: () => {}, text: (part) => { text += part; setDraft(clean(text)); }, cut: () => {}, sources: (found) => { sources = found.sources; notFound = !!found.notFound; onlyFor = found.onlyFor; } },
+        stop.signal,
+        '/api/ai/help',
+      );
+      if (notFound) return answered(NOT_FOUND, []);
+      if (!clean(text)) throw new Error(tr("AI의 답이 비어 있습니다. 다시 물어봐 주세요."));
+      answered(clean(text));
+    } catch (e) {
+      if (stop.signal.aborted) { if (clean(text)) answered(`${clean(text)} …`); }
+      else setError((e as Error).message);
+    } finally {
+      running.current = null;
+      setDraft(null);
+    }
+  };
+  const chat = { isBusy: draft !== null, send: (q: string) => void send(q), stop: () => running.current?.abort() };
+
+  return (
+    <section className="talk help-talk" aria-label={tr("AI에게 묻기")} aria-live="polite">
+      <h3><MessageCircleQuestionMark size={16} />{tr("AI에게 묻기")}</h3>
+      {!turns.length && (
+        <>
+          <p className="muted">{tr("Mira Task 사용법에서 찾아 답하고, 찾은 페이지를 아래에 붙입니다.")}</p>
+          <div className="talk-examples">
+            {EXAMPLES.map((e) => <button key={e} className="button small" disabled={chat.isBusy} onClick={() => chat.send(e)}>{e}</button>)}
+          </div>
+        </>
+      )}
+      {turns.map((t, i) => (t.role === 'me'
+        ? <p key={i} className="turn" data-role="me">{t.text}</p>
+        : (
+          <div key={i} className="answer">
+            {t.onlyFor && <p className="help-limit" role="note">{limitOf(t.onlyFor)}</p>}
+            <p className="turn" data-role="ai">{t.text}</p>
+            {!!t.sources?.length && (
+              <ul className="help-sources" aria-label={tr("찾은 페이지")}>
+                {t.sources.map((s) => (
+                  <li key={s.title}>
+                    {s.path ? <button className="link" onClick={() => onOpen(s.path!)}><BookOpen size={12} />{s.title}</button> : <span><BookOpen size={12} />{s.title}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )))}
+      {chat.isBusy && (
+        <p className="turn" data-role="ai" aria-busy="true">
+          {draft}
+          <span className="caret" role="status" aria-label={tr("쓰는 중")} />
+        </p>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div ref={end} />
+      <EnabledTalkForm chat={chat} placeholder={tr("예: 보드를 다른 사람과 같이 쓰려면?")} />
+    </section>
+  );
+}
+
+/** The contents of the manual: its chapters with their pages, and their titles to find. */
+function Contents({ boardId, onOpen }: { boardId: number; onOpen: (path: string) => void }) {
+  const pages = useBoard(boardId).data?.cards;
+  const [query, setQuery] = useState('');
+  const [opened, setOpened] = useState<number | null>(null);
+  const tree = useMemo(() => {
+    const all = (pages ?? []).toSorted((a, b) => (a.pagePosition ?? 0) - (b.pagePosition ?? 0));
+    return all.filter((c) => !c.pageParentId).map((chapter) => ({ chapter, pages: all.filter((c) => c.pageParentId === chapter.id) }));
+  }, [pages]);
+  if (!pages) return null;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const fits = (c: Card) => words.every((w) => c.title.toLowerCase().includes(w));
+  const link = (c: Card) => (
+    <button className="link" onClick={() => onOpen(`/b/${boardId}/${c.number}`)}>{c.title}</button>
+  );
+  return (
+    <section className="help-contents" aria-label={tr("사용법 목차")}>
+      <h3><BookOpen size={16} />{tr("사용법 목차")}</h3>
+      <label className="help-find">
+        <Search size={14} aria-hidden="true" />
+        <input type="search" placeholder={tr("페이지 제목 찾기")} aria-label={tr("페이지 제목 찾기")} value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      {words.length ? (
+        <ul className="help-pages">
+          {tree.flatMap(({ chapter, pages }) => [chapter, ...pages]).filter(fits).map((c) => <li key={c.id}>{link(c)}</li>)}
+          {!tree.some(({ chapter, pages }) => [chapter, ...pages].some(fits)) && <li className="muted">{tr("맞는 페이지가 없습니다.")}</li>}
+        </ul>
+      ) : (
+        <ul className="help-chapters">
+          {tree.map(({ chapter, pages }) => (
+            <li key={chapter.id} data-open={opened === chapter.id || undefined}>
+              <button className="help-chapter" aria-expanded={opened === chapter.id} onClick={() => setOpened(opened === chapter.id ? null : chapter.id)}>
+                <ChevronRight size={14} aria-hidden="true" />{chapter.title}
+              </button>
+              {opened === chapter.id && (
+                <ul className="help-pages">
+                  <li><button className="link" onClick={() => onOpen(`/b/${boardId}/${chapter.number}`)}>{tr("이 장 소개")}</button></li>
+                  {pages.map((p) => <li key={p.id}>{link(p)}</li>)}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

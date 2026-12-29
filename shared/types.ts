@@ -63,11 +63,29 @@ export interface Board {
    * calendar or the summaries any more. It is still read, searched and asked about. Null while it is in use.
    */
   closedAt?: string | null;
+  /** The manual of Mira Task, which the server writes again with each version that changes it: everyone reads it, nobody changes it. */
+  isManual?: boolean;
 }
 
 /** Subadministrators manage sharing only on private boards they created. */
 export const canManageBoardSharing = (board: Pick<Board, 'createdBy' | 'isPublic'>, me: Pick<User, 'id' | 'role'>) =>
   me.role !== 'admin' || board.isPublic || board.createdBy === me.id;
+
+/** A page of the manual that an answer of 도움말 is from. */
+export interface HelpSource {
+  title: string;
+  /** Where it opens; none for who does not see the manual board, as a guest. */
+  path: string | null;
+}
+
+/** What 도움말 found for a question, before the answer: the pages, and whether the one who asks may do what it is about. */
+export interface HelpFound {
+  sources: HelpSource[];
+  /** No page is about the question. */
+  notFound?: boolean;
+  /** Only these roles do what it is about, and the one who asks has none of them. */
+  onlyFor?: Role[];
+}
 
 /** A board in the list of boards. */
 export interface BoardItem extends Board {

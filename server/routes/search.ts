@@ -72,6 +72,8 @@ export function searchRoutes(app: App, x: Ctx) {
     const isEmpty = !words.length && !conditions.length;
     const me = c.get('user').id;
     must(seenCards(me).sql, ...seenCards(me).args);
+    // The manual is looked up in 도움말, not among the work of the team, unless its board is the one searched.
+    if (!Number(q('board'))) must('c.board_id NOT IN (SELECT id FROM boards WHERE manual IS NOT NULL)');
 
     const has = (column: string, word: string) =>
       word.length >= ANY_SPACING

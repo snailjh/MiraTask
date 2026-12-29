@@ -21,6 +21,8 @@ COPY --from=build /app/dist ./dist
 # What each version brings, which goes up as a notice once it runs, where the 슈퍼관리자 wants that.
 COPY CHANGELOG.md ./
 COPY docs/changelog ./docs/changelog
+# The manual, which the server writes to a board of its own (server/manual.ts).
+COPY docs/manual ./docs/manual
 USER node
 VOLUME /data
 EXPOSE 4000

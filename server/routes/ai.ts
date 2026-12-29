@@ -6,6 +6,7 @@ import type { Context } from 'hono';
 import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { chatPrompt, resultFacts, type Turn as ChatTurn } from '../chat.ts';
+import { helpPrompt } from '../help.ts';
 import { AI_FEATURE_OFF, aiOn, ask, canEmbed, listModels, LlmError, serverUrl, teamLanguage } from '../llm.ts';
 import { aiRequest } from '../schemas.ts';
 import { tx } from '../db.ts';
@@ -162,7 +163,8 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   const MOST_AT_ONCE = 3;
 
   // Answers with one JSON object per line. The last one is {"done":true} or {"error":"…"}.
-  const answer = async (c: Context<Env>, request: { system: string; prompt: string; deep: boolean }) => {
+  /** `first`: a line that comes before the answer, such as the pages it is from. */
+  const answer = async (c: Context<Env>, request: { system: string; prompt: string; deep: boolean }, first?: object) => {
     const userId = c.get('user').id;
     request = { ...request, system: request.system + languageInstruction(resolveLanguage(null, [c.req.header('accept-language') ?? 'ko'])) };
     if ((writing.get(userId) ?? 0) >= MOST_AT_ONCE) throw fail(429, 'AI가 아직 앞의 답을 쓰고 있습니다. 끝난 뒤에 다시 시도해 주세요.');
@@ -189,6 +191,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
       s.onAbort(() => stop.abort());
       const write = (line: object) => s.write(`${JSON.stringify(line)}\n`);
       try {
+        if (first) await write(first);
         for await (const part of parts) await write(part);
         await write({ done: true });
       } catch (e) {
@@ -219,6 +222,22 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
       return c.body(JSON.stringify({ text: request.direct }) + '\n{"done":true}\n');
     }
     return answer(c, { ...request, deep: false });
+  });
+
+  /**
+   * A question about Mira Task itself, in 도움말: answered from the manual, the pages it was from linked under it. The
+   * conversation is not kept, as one asks there now and again, and of something else each time.
+   */
+  app.post('/api/ai/help', async (c) => {
+    const { question, turns } = await body(c, chatRequest);
+    const request = await helpPrompt(x, c.get('user'), question, turns);
+    if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
+    if ('direct' in request) {
+      c.header('content-type', 'application/x-ndjson; charset=utf-8');
+      c.header('cache-control', 'no-store');
+      return c.body(`${JSON.stringify({ sources: request.sources, notFound: true })}\n${JSON.stringify({ text: request.direct })}\n{"done":true}\n`);
+    }
+    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }) });
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

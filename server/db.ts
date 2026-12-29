@@ -884,6 +884,18 @@ const migrations: (string | ((db: Db) => void))[] = [
   // Who a board is across servers, given the first time it is moved: moved again, it changes the one it became (boardMove.ts).
   `ALTER TABLE boards ADD COLUMN move_id TEXT;
    CREATE UNIQUE INDEX boards_move_id ON boards (move_id);`,
+  // The manual of Mira Task, in a language, as a board of documents that the server writes from docs/manual/ whenever
+  // that changes (manual.ts): read by everyone, changed by nobody. Its pages by their names there, so that a page keeps
+  // its number, and links to it hold, through every version; and its words as the AI reads them in 도움말 (help.ts).
+  `ALTER TABLE boards ADD COLUMN manual TEXT;
+   CREATE UNIQUE INDEX boards_manual ON boards (manual);
+   CREATE TABLE manual_pages (
+     card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+     board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+     slug TEXT NOT NULL,
+     text TEXT NOT NULL DEFAULT '',
+     UNIQUE (board_id, slug)
+   );`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-29
+
+- **Le manuel de Mira Task** est livré avec le serveur : un tableau de documents en lecture seule, **Mira Task 사용법**, qui présente chaque fonction en 115 pages courtes avec des images des écrans, en coréen pour l’instant. Le serveur l’écrit au démarrage, puis de nouveau après une mise à jour qui le change. Les pages gardent leur numéro, les liens vers elles restent valables. Personne ne le modifie, pas même un super administrateur, et la recherche de l’équipe le laisse de côté.
+- **Aide** répond aux questions sur Mira Task à partir de ce manuel, avec sous la réponse les liens des pages trouvées. Pour ce que seuls les administrateurs font, elle dit à qui demander ; si le manuel ne le dit pas, elle le dit. Elle s’active et se désactive avec **Questions sur le tableau** dans **Administration → Paramètres IA**. Quand l’IA est désactivée, l’aide montre le sommaire du manuel et trouve les pages par leur titre.
+
 ## [0.2.34] - 2026-12-29
 
 - **Envoyer vers un autre serveur** dans le menu du tableau : un propriétaire du tableau qui est administrateur met ce tableau, avec ses pages ou cartes, commentaires, historique des versions, pièces jointes et images, dans un fichier verrouillé par une phrase secrète, et un administrateur d’un autre Mira Task l’importe dans **Administration → Importer**, en voyant d’abord son contenu et à qui ses personnes correspondent (même e-mail, ou la personne choisie). Les liens vers le tableau mènent au nouveau tableau. Envoyé de nouveau, il ne remplace que le contenu de ce tableau et garde qui peut le voir et y travailler : un tableau comme un manuel reste ainsi à jour sur un autre serveur.

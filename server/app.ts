@@ -46,6 +46,7 @@ import { boardMoveRoutes } from './routes/boardMove.ts';
 import { announcementRoutes } from './routes/announcement.ts';
 import { announceRelease } from './releaseNotice.ts';
 import { pageRoutes } from './routes/pages.ts';
+import { ManualBoard } from './manual.ts';
 import { collabRoutes } from './routes/collab.ts';
 import { type ActAs, Agents } from './agent.ts';
 import { type AsUser, SummaryBatch } from './summaries.ts';
@@ -96,6 +97,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
     return res.ok ? res.json() : null;
   };
   const agents = new Agents(x, as, act);
+  const manual = new ManualBoard(x);
   const summaries = new SummaryBatch(
     db,
     llm,
@@ -118,7 +120,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   // what someone logged in did and the server took: anyone else's requests, which fail, would put updates off for good.
   let lastChange = 0;
   // Requests that leave nothing changed: they do not put off an update by themselves.
-  const NO_CHANGE = /^\/api\/(?:logout|login(?:\/.*)?|notices\/read|direct-chats\/\d+\/read|cards\/\d+\/collab\/presence|ai|ai\/translate|update|update\/check|admin\/mail\/test|email-codes\/resend)$/;
+  const NO_CHANGE = /^\/api\/(?:logout|login(?:\/.*)?|notices\/read|direct-chats\/\d+\/read|cards\/\d+\/collab\/presence|ai|ai\/translate|ai\/help|update|update\/check|admin\/mail\/test|email-codes\/resend)$/;
   app.use('/api/*', async (c, next) => {
     await next();
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.res.status < 400 && c.get('user') && !NO_CHANGE.test(c.req.path)) lastChange = Date.now();
@@ -186,7 +188,10 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
    */
   app.use('/api/setup', async (c, next) => {
     await next();
-    if (c.req.method !== 'POST' || c.res.status !== 200 || !checksAi()) return;
+    if (c.req.method !== 'POST' || c.res.status !== 200) return;
+    // The manual is written in the name of the first 슈퍼관리자, who is there now.
+    manual.put();
+    if (!checksAi()) return;
     const { problem, embeds } = await aiReadiness(llm);
     if (problem) setAi(false, null);
     else if (!embeds) searchOff();
@@ -238,7 +243,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
     : /^\/api\/agents(?:\/|$)/.test(path) ? 'agents'
     : /^\/api\/batch(?:\/|$)/.test(path) ? 'guides'
     : /^\/api\/summary-batch(?:\/|$)|^\/api\/boards\/\d+\/(?:summaries|calendar-summary)(?:\/|$)/.test(path) ? 'summaries'
-    : /^\/api\/boards\/\d+\/chat(?:\/|$)/.test(path) ? 'chat'
+    : /^\/api\/boards\/\d+\/chat(?:\/|$)|^\/api\/ai\/help$/.test(path) ? 'chat'
     : /^\/api\/boards\/\d+\/result-facts$/.test(path) ? 'writing'
     : /^\/api\/search\/similar$/.test(path) ? 'search'
     : undefined;
@@ -289,7 +294,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   });
 
   return Object.assign(app, {
-    repeats: makeRepeats(x), noticeMail: makeNoticeMail(x, mails), syncCalendars, webhooks: x.webhooks, stopAutoUpdate, lastChange: () => lastChange,
+    manual, repeats: makeRepeats(x), noticeMail: makeNoticeMail(x, mails), syncCalendars, webhooks: x.webhooks, stopAutoUpdate, lastChange: () => lastChange,
     announceRelease: (o: Parameters<typeof announceRelease>[1]) => announceRelease(x, o),
   });
 }

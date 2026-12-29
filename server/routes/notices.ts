@@ -10,12 +10,13 @@ import type { Agents } from '../agent.ts';
 
 /** Comments, and what people are told of. */
 export function noticeRoutes(app: App, x: Ctx, agents: Agents) {
-  const { db, all, run, insert, emit, emitNotices, now, body, row, rowOf, nameOf, cardRow, cardOf, touch, notify, mentioned, isSuperId, isClosed, CLOSED, allowed } = x;
+  const { db, all, run, insert, emit, emitNotices, now, body, row, rowOf, nameOf, cardRow, cardOf, touch, notify, mentioned, isSuperId, isClosed, CLOSED, isManual, MANUAL, allowed } = x;
 
   // ---- Comments ----
 
   app.post('/api/cards/:id/comments', async (c) => {
     const card = cardRow(c, 'see');
+    if (isManual(card.board_id)) throw fail(403, MANUAL);
     if (isClosed(card.board_id)) throw fail(403, CLOSED);
     const p = await body(c, z.object({ body: text(10_000) }));
     const userId = c.get('user').id;

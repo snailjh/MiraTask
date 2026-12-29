@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-29
+
+- **The Mira Task manual** comes with the server: a read-only docs board, **Mira Task 사용법**, of every feature in 115 short pages with pictures of the screens, in Korean for now. The server writes it when it starts, and again after an update that changes it. Pages keep their numbers, so links to them hold. Nobody changes it, a super administrator neither, and the team's search leaves it out.
+- **Help** answers questions about Mira Task from that manual, with the pages it found linked under the answer. Where only administrators do what was asked, it says whom to ask, and where the manual has no answer, it says so. It goes on and off with **Ask about the board** under **Administration → AI settings**. With the AI off, Help shows the contents of the manual and finds pages by their titles.
+
 ## [0.2.34] - 2026-12-29
 
 - **Send to another server** in the board menu: an owner of a board who is an administrator puts that board in one file locked with a passphrase, with its pages or cards, comments, version history, attachments and pictures, and an administrator of another Mira Task takes it in under **Administration → Import**, seeing first what is in it and who its people are there (the same email, or whom they choose). Links to the board lead to the board it became. Sent again, it changes the contents of that board and keeps who may see and work on it, so a board such as a manual stays up to date on another server.

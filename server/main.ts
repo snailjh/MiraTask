@@ -57,6 +57,7 @@ const app = createApp(db, join(dataDir, 'files'), llmFromEnv(), backups, undefin
 }, undefined, updater);
 backups.start();
 updater.start();
+app.manual.start();
 app.repeats.start();
 app.noticeMail.start();
 const refreshCalendars = () => void app.syncCalendars().catch(() => console.error('캘린더 자동 동기화 실패'));

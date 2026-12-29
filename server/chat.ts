@@ -98,11 +98,11 @@ export type { Turn };
 
 /** The words of a question, without the endings that Korean puts after them, nor the ones that every question has. */
 const STOP = new Set(['카드', '보드', '뭐야', '뭐지', '무엇', '어떤', '알려', '알려줘', '언제', '누가', '어디', '어떻게', '있어', '있나', '있는', '지금', '현재', '정리', '요약']);
-export function wordsOf(text: string): string[] {
+export function wordsOf(text: string, stop: ReadonlySet<string> = STOP): string[] {
   return [...new Set(
     text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/)
       .map((w) => (w.length > 2 ? w.replace(/(으로|에서|까지|부터|에게|한테|이랑|하고|이야|은|는|이|가|을|를|에|의|도|로|와|과|만|요|야)$/, '') : w))
-      .filter((w) => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w)),
+      .filter((w) => w.length >= 2 && !stop.has(w) && !/^\d+$/.test(w)),
   )].slice(0, 12);
 }
 

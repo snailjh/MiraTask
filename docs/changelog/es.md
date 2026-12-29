@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-29
+
+- **El manual de Mira Task** viene con el servidor: un tablero de documentos de solo lectura, **Mira Task 사용법**, con todas las funciones en 115 páginas cortas con imágenes de las pantallas, por ahora en coreano. El servidor lo escribe al arrancar y de nuevo tras una actualización que lo cambie. Las páginas conservan su número, así que los enlaces a ellas siguen valiendo. Nadie lo cambia, tampoco un superadministrador, y la búsqueda del equipo lo deja fuera.
+- **Ayuda** responde preguntas sobre Mira Task a partir de ese manual, con los enlaces de las páginas encontradas debajo de la respuesta. Para lo que solo hacen los administradores, dice a quién pedírselo; si el manual no lo dice, lo dice. Se enciende y se apaga con **Preguntar sobre el tablero** en **Administración → Ajustes de IA**. Con la IA apagada, Ayuda muestra el índice del manual y encuentra páginas por su título.
+
 ## [0.2.34] - 2026-12-29
 
 - **Enviar a otro servidor** en el menú del tablero: un propietario del tablero que es administrador guarda ese tablero, con sus páginas o tarjetas, comentarios, historial de versiones, adjuntos e imágenes, en un archivo bloqueado con una frase de contraseña, y un administrador de otro Mira Task lo trae en **Administración → Importar**, viendo primero lo que contiene y a quién corresponde cada persona (el mismo correo, o quien elija). Los enlaces al tablero llevan al tablero nuevo. Si se envía otra vez, solo cambia el contenido de ese tablero y mantiene quién puede verlo y trabajar en él, así un tablero como un manual se mantiene al día en otro servidor.

@@ -127,7 +127,10 @@ test('the notice there was before there could be three moves in, and who closed 
     ALTER TABLE users DROP COLUMN email_verified;
     DROP INDEX boards_move_id;
     ALTER TABLE boards DROP COLUMN move_id;
-    PRAGMA user_version = ${SCHEMA - 3};`);
+    DROP TABLE manual_pages;
+    DROP INDEX boards_manual;
+    ALTER TABLE boards DROP COLUMN manual;
+    PRAGMA user_version = ${SCHEMA - 4};`);
   db.close();
   const again = openDb(file);
   const x = ctxOf(again) as any;

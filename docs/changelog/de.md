@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-29
+
+- **Die Anleitung von Mira Task** kommt mit dem Server: ein schreibgeschütztes Dokumentenboard, **Mira Task 사용법**, mit allen Funktionen auf 115 kurzen Seiten mit Bildern der Ansichten, vorerst auf Koreanisch. Der Server schreibt es beim Start und nach einer Aktualisierung, die es ändert, erneut. Die Seiten behalten ihre Nummern, Links auf sie bleiben gültig. Niemand ändert es, auch kein Superadministrator, und die Suche des Teams lässt es aus.
+- **Hilfe** beantwortet Fragen zu Mira Task aus dieser Anleitung und verlinkt die gefundenen Seiten unter der Antwort. Was nur Administratoren tun, sagt sie, wen man fragen soll; steht etwas nicht in der Anleitung, sagt sie das. Sie wird mit **Zum Board fragen** unter **Verwaltung → KI-Einstellungen** ein- und ausgeschaltet. Ist die KI aus, zeigt die Hilfe das Inhaltsverzeichnis der Anleitung und findet Seiten nach ihrem Titel.
+
 ## [0.2.34] - 2026-12-29
 
 - **An anderen Server senden** im Board-Menü: Ein Eigentümer eines Boards, der Administrator ist, legt das Board mit Seiten oder Karten, Kommentaren, Versionsverlauf, Anhängen und Bildern in eine mit einer Passphrase gesperrte Datei, und ein Administrator eines anderen Mira Task übernimmt sie unter **Verwaltung → Importieren**. Zuerst sieht er, was darin ist und wem die Personen dort zugeordnet werden (dieselbe E-Mail oder wen er wählt). Links auf das Board führen zum neuen Board. Erneut gesendet, ändert es nur den Inhalt dieses Boards und lässt, wer es sehen und bearbeiten darf, wie es ist; so bleibt ein Board wie ein Handbuch auf einem anderen Server aktuell.

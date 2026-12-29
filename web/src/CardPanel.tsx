@@ -291,7 +291,7 @@ export function CardPanel(props: {
         </div>}
         {!rights.work && (
           <p className="read-only-note">
-            {board.board.closedAt ? tr("종료된 보드라 읽기만 할 수 있습니다.") : page ? tr("보기 전용입니다. 의견은 댓글로 남겨 주세요.") : isMission ? tr("튜토리얼 미션 카드입니다. 아래 순서대로 해 보세요. 해내면 저절로 완료로 옮겨집니다.") : card.assigneeId === null ? tr("담당자가 없는 카드입니다. 담당자가 정해지면 그 사람이 작업합니다.") : tr("담당자만 고칠 수 있습니다. 의견은 댓글로 남겨 주세요.")}
+            {board.board.isManual ? tr("Mira Task 사용법은 새 버전이 나올 때마다 다시 쓰이므로 읽기만 할 수 있습니다.") : board.board.closedAt ? tr("종료된 보드라 읽기만 할 수 있습니다.") : page ? tr("보기 전용입니다. 의견은 댓글로 남겨 주세요.") : isMission ? tr("튜토리얼 미션 카드입니다. 아래 순서대로 해 보세요. 해내면 저절로 완료로 옮겨집니다.") : card.assigneeId === null ? tr("담당자가 없는 카드입니다. 담당자가 정해지면 그 사람이 작업합니다.") : tr("담당자만 고칠 수 있습니다. 의견은 댓글로 남겨 주세요.")}
           </p>
         )}
 
@@ -320,7 +320,7 @@ export function CardPanel(props: {
           {detail && (
             <>
               <Files cardId={card.id} files={detail.files} body={detail.description} onAttach={props.onAttach} isReadOnly={!rights.work} />
-              <Comments card={card} detail={detail} users={users} me={me} isClosed={!!board.board.closedAt} />
+              <Comments card={card} detail={detail} users={users} me={me} isClosed={!!board.board.closedAt || !!board.board.isManual} />
               <p className="muted">{formatTime(detail.createdAt)}{tr(" 작성")}</p>
             </>
           )}

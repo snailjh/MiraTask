@@ -1,12 +1,13 @@
 import { getLanguage } from '../i18n.ts';
 import { ApiError, queryClient } from '../api.ts';
+import type { HelpFound } from '../../../shared/types.ts';
 
-type Line = { thought: string } | { text: string } | { cut: true } | { done: true } | { error: string };
+type Line = { thought: string } | { text: string } | { cut: true } | { done: true } | { error: string } | HelpFound;
 
 /** Asks the model and reports the answer as it is written. */
 export async function askAi(
   request: { system: string; prompt: string; deep: boolean } | object,
-  on: { thought: (part: string) => void; text: (part: string) => void; cut: () => void },
+  on: { thought: (part: string) => void; text: (part: string) => void; cut: () => void; sources?: (found: HelpFound) => void },
   signal: AbortSignal,
   /** Where else the server answers, from what it knows itself. */
   path = '/api/ai',
@@ -34,7 +35,8 @@ export async function askAi(
       const line = JSON.parse(text) as Line;
       if ('done' in line) return;
       if ('error' in line) throw new ApiError(502, line.error);
-      if ('thought' in line) on.thought(line.thought);
+      if ('sources' in line) on.sources?.(line);
+      else if ('thought' in line) on.thought(line.thought);
       else if ('text' in line) on.text(line.text);
       else on.cut();
     }

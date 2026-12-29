@@ -81,12 +81,18 @@ export function makeAccess(x: Core) {
    * they see and comment, and make, change and are given nothing.
    */
   const viewsOnly = (boardId: number, userId: number) =>
-    !!get(`SELECT 1 FROM boards b, (SELECT ? AS me) m WHERE b.id = ? AND b.personal_of IS NULL AND (b.closed_at IS NOT NULL OR (NOT ${memberOf('b.id', 'm.me')} AND ${viewerOf('b.id', 'm.me')}))`, userId, boardId);
+    !!get(`SELECT 1 FROM boards b, (SELECT ? AS me) m WHERE b.id = ? AND b.personal_of IS NULL AND (b.closed_at IS NOT NULL OR b.manual IS NOT NULL OR (NOT ${memberOf('b.id', 'm.me')} AND ${viewerOf('b.id', 'm.me')}))`, userId, boardId);
   /** Whether a board was closed, its work over: everyone only looks at it then, its owners too, and nobody comments. */
   const isClosed = (boardId: number) => !!rowOf('boards', boardId)?.closed_at;
   const CLOSED = '종료된 보드라 바꿀 수 없습니다. 보드 오너가 다시 열면 고칠 수 있습니다.';
+  /**
+   * Whether a board is the manual of Mira Task, which the server writes again with each version that changes it: so
+   * nobody changes it, a 슈퍼관리자 neither, nor comments on it, and nobody runs it.
+   */
+  const isManual = (boardId: number) => !!rowOf('boards', boardId)?.manual;
+  const MANUAL = 'Mira Task 사용법은 새 버전이 나올 때마다 다시 쓰이므로 고칠 수 없습니다. 팀의 안내는 다른 문서 보드에 써 주세요.';
   /** Why the user only looks at a board. */
-  const lookOnly = (boardId: number) => (isClosed(boardId) ? CLOSED : VIEW_ONLY);
+  const lookOnly = (boardId: number) => (isManual(boardId) ? MANUAL : isClosed(boardId) ? CLOSED : VIEW_ONLY);
   const VIEW_ONLY = '보기 전용 멤버는 보고 댓글만 달 수 있습니다. 보드 오너에게 멤버로 바꿔 달라고 하세요.';
   /**
    * Why a board does not open, which the page says as it goes back to the user's own board: it was deleted, or the
@@ -124,7 +130,8 @@ export function makeAccess(x: Core) {
    * board is theirs, and a 슈퍼관리자 runs every team board. An owner does by name, or by a group that is its owner.
    */
   const owns = (board: Pick<BoardRow, 'id' | 'personal_of'>, userId: number) =>
-    board.personal_of
+    isManual(board.id) ? false
+    : board.personal_of
       ? board.personal_of === userId
       : isSuperId(userId) || !!get("SELECT 1 FROM board_members WHERE board_id = ? AND user_id = ? AND role = 'owner'", board.id, userId)
         || !!get(`SELECT 1 WHERE ${inGroupOf('?', '?', ['owner'])}`, board.id, userId);
@@ -192,7 +199,7 @@ export function makeAccess(x: Core) {
     const userId = c.get('user').id;
     if (!card || !sees(card, userId)) throw fail(404, gone);
     if (!mayDo(act, card, userId)) {
-      throw fail(403, rowOf('boards', card.board_id)!.kind === 'docs' ? (act === 'assign' ? '문서 페이지에는 담당자가 없습니다.' : '페이지를 만든 사람이나 보드 오너만 할 수 있습니다.') : act !== 'see' && isMission(card) ? '튜토리얼 미션 카드는 고칠 수 없습니다.' : viewsOnly(card.board_id, userId) ? lookOnly(card.board_id) : refusal(act, held(card), isPrivate(rowOf('boards', card.board_id)!, c)));
+      throw fail(403, isManual(card.board_id) ? MANUAL : rowOf('boards', card.board_id)!.kind === 'docs' ? (act === 'assign' ? '문서 페이지에는 담당자가 없습니다.' : '페이지를 만든 사람이나 보드 오너만 할 수 있습니다.') : act !== 'see' && isMission(card) ? '튜토리얼 미션 카드는 고칠 수 없습니다.' : viewsOnly(card.board_id, userId) ? lookOnly(card.board_id) : refusal(act, held(card), isPrivate(rowOf('boards', card.board_id)!, c)));
     }
     return card;
   }
@@ -252,6 +259,6 @@ export function makeAccess(x: Core) {
     return f!;
   };
 
-  return { actsAsAdmin, isSuperId, looksAfter, requireSuper, boardRow, seesBoard, viewsOnly, lookOnly, isClosed, CLOSED, workBoardRow, owns, ownBoardRow, isPrivate, openBoardRow, partRow, columnRow, labelRow, sees, mayDo, allowed, cardRow, cardOf, mayAddTo, seenBoardRow, requireAdmin, processRow, ownProcessRow, ownRunBoardRow, versionRow, fileRow };
+  return { actsAsAdmin, isSuperId, looksAfter, requireSuper, boardRow, seesBoard, viewsOnly, lookOnly, isClosed, CLOSED, isManual, MANUAL, workBoardRow, owns, ownBoardRow, isPrivate, openBoardRow, partRow, columnRow, labelRow, sees, mayDo, allowed, cardRow, cardOf, mayAddTo, seenBoardRow, requireAdmin, processRow, ownProcessRow, ownRunBoardRow, versionRow, fileRow };
 }
 export type AccessTools = ReturnType<typeof makeAccess>;

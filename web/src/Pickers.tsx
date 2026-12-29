@@ -102,7 +102,7 @@ export function BoardPicker({ openId, homePath, mayCreate }: { openId: number | 
     isClosed: !!b.closedAt,
     isProcess: b.isProcess,
     reach: b.isPersonal || b.isTutorial ? undefined : b.isPublic ? 'public' : 'private',
-    about: b.closedAt ? [tr("{0} 종료", { 0: formatDay(b.closedAt.slice(0, 10)) })] : [b.isProcess ? tr("진행 {0}/{1}", { 0: b.cards - b.openCards, 1: b.cards }) : b.kind === 'docs' ? tr("페이지 {0}개", { 0: b.cards }) : left(b.openCards)],
+    about: b.isManual ? [tr("페이지 {0}개", { 0: b.cards }), tr("읽기 전용")] : b.closedAt ? [tr("{0} 종료", { 0: formatDay(b.closedAt.slice(0, 10)) })] : [b.isProcess ? tr("진행 {0}/{1}", { 0: b.cards - b.openCards, 1: b.cards }) : b.kind === 'docs' ? tr("페이지 {0}개", { 0: b.cards }) : left(b.openCards)],
   }));
   const open = items.find((i) => i.id === openId);
   const { Icon = SquareKanban, kind } = open ?? kindOf(undefined);
