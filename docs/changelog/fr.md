@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.37] - 2026-12-29
+
+- **Aide** lit chaque question pour elle-même : une question nouvelle après une autre, comme savoir s’il y a un chat après avoir demandé le rapport hebdomadaire, n’est plus prise pour la précédente, et la réponse dit comment la nouvelle a été comprise. Une question qui renvoie à la précédente, comme qui peut le faire, est toujours lue avec elle. Elle trouve aussi plus souvent la bonne page, car elle ne s’arrête plus à un chapitre du manuel.
+
 ## [0.2.36] - 2026-12-29
 
 - **Aide** comprend les questions qui nomment les choses autrement que le manuel : interrogée sur les messages privés, une messagerie ou Slack, elle trouve le chat en tête-à-tête ou les webhooks. L’IA lit d’abord ce que la personne veut faire et quelles pages du sommaire du manuel le font ; la réponse vient toujours de ces seules pages. Quand elle a lu la question ainsi, la réponse dit comment elle l’a comprise. Si rien dans le manuel ne fait ce qui est demandé, l’aide le dit sans interroger l’IA. L’indication de à qui demander n’apparaît que pour ce dont la question parle clairement.

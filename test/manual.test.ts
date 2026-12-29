@@ -198,7 +198,8 @@ test('도움말 answers from the pages of the manual that the question is about,
     // The question read first: what the one who asks wants, and the pages of the contents that do it.
     if (system.startsWith(HELP_READ_SYSTEM)) {
       reads.push(request);
-      const read = /DM/.test(asked) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] } : { need: asked, pages: [] };
+      const now = asked.split('# 질문\n').at(-1);
+      const read = /DM/.test(now) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] } : { need: now, pages: [] };
       return res.end(line({ content: '```json\n' + JSON.stringify(read) + '\n```' }) + line({}, 'stop') + 'data: [DONE]\n\n');
     }
     requests.push(request);
@@ -253,9 +254,14 @@ test('도움말 answers from the pages of the manual that the question is about,
   assert.match(requests[3].messages[1].content, /## 카드 \(시작하기\)/, 'answered from the page that does it');
   assert.doesNotMatch(requests[3].messages[1].content, /다른 사람에게 글로 말하기/, 'and from it only: the reading finds, the manual says');
 
+  // A new question after one before is read as itself: the one before is there apart, for a question that points to it.
+  await member('POST', '/ai/help', { question: '보드는 어떻게 보나요?', turns: [{ role: 'me', text: 'DM 보내려면?' }, { role: 'ai', text: '1:1 대화를 쓰세요.' }] });
+  assert.equal(reads.at(-1).messages[1].content, '# 앞의 질문\n- DM 보내려면?\n\n# 질문\n보드는 어떻게 보나요?');
+  assert.equal(requests.length, 5);
+
   // Read, nothing in the manual does what is wanted, and the question names no page: not asked of the AI.
   assert.deepEqual((await ask(member, '모바일 앱 있어?')).lines[0], { sources: [], notFound: true });
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 5);
 
   // Where the AI is off, or its chat is, nobody asks.
   assert.equal((await admin('PATCH', '/ai/feature', { enabled: false })).status, 200);

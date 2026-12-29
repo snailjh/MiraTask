@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.37] - 2026-12-29
+
+- **Hilfe** liest jede Frage für sich: Wer nach einer Frage zum Wochenbericht etwas Neues fragt, etwa ob es einen Chat gibt, bekommt sie nicht mehr als die vorige gelesen, und die Antwort sagt, wie die neue verstanden wurde. Eine Frage, die zurückverweist, etwa wer das darf, wird weiter mit der vorigen gelesen. Sie findet auch öfter die passende Seite, da sie nicht mehr bei einem Kapitel der Anleitung stehen bleibt.
+
 ## [0.2.36] - 2026-12-29
 
 - **Hilfe** versteht Fragen, die Dinge anders nennen als die Anleitung: Gefragt nach DMs, einem Messenger oder Slack, findet sie den 1:1-Chat oder Webhooks. Die KI liest zuerst, was die fragende Person tun will und welche Seiten im Inhaltsverzeichnis der Anleitung das tun; die Antwort kommt weiterhin nur aus diesen Seiten. Wo sie die Frage so gelesen hat, sagt die Antwort, wie sie sie verstanden hat. Tut nichts in der Anleitung, was gefragt wurde, sagt die Hilfe das, ohne die KI zu fragen. Wen man fragen soll, steht nur dort, wo die Frage eindeutig davon handelt.

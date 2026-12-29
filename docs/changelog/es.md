@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.37] - 2026-12-29
+
+- **Ayuda** lee cada pregunta por sí misma: una pregunta nueva tras otra, como si hay chat después de preguntar por el informe semanal, ya no se toma por la anterior, y la respuesta dice cómo se entendió la nueva. Una pregunta que remite a la anterior, como quién puede hacerlo, se sigue leyendo con ella. También encuentra la página adecuada más a menudo, porque ya no se queda en un capítulo del manual.
+
 ## [0.2.36] - 2026-12-29
 
 - **Ayuda** entiende preguntas que nombran las cosas de otra forma que el manual: si se pregunta por mensajes directos, un mensajero o Slack, encuentra el chat 1:1 o los webhooks. La IA lee primero lo que la persona quiere hacer y qué páginas del índice del manual lo hacen; la respuesta sigue saliendo solo de esas páginas. Cuando ha leído así la pregunta, la respuesta dice cómo la entendió. Si nada en el manual hace lo que se pidió, Ayuda lo dice sin preguntar a la IA. El aviso de a quién pedírselo solo aparece para lo que la pregunta trata claramente.

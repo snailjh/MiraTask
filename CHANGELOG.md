@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.37] - 2026-12-29
+
+- **Help** reads each question as itself: asked something new after another question, as whether there is chat after asking about weekly reports, it no longer takes it for the one before, and says how it understood the new one. A question that points back, as who may do that, is still read with the one before. It also finds the page for a question more often, as it no longer stops at a chapter of the manual.
+
 ## [0.2.36] - 2026-12-29
 
 - **Help** understands questions that name things otherwise than the manual does: asked about DMs, a messenger or Slack, it finds 1:1 chat or webhooks. The AI first reads what the asker wants to do and which pages of the manual's contents do that; the answer still comes from those pages only. Where it read the question so, the answer says how it understood it. Where nothing in the manual does what was asked, Help says so without asking the AI. The notice of whom to ask shows only for what the question is clearly about.

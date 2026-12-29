@@ -1,6 +1,6 @@
 {
   "name": "mira-task",
-  "version": "0.2.36",
+  "version": "0.2.37",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -21,6 +21,7 @@
     "e2e": "bash e2e/run.sh",
     "ai-check": "bash e2e/ai/check.sh",
     "ai-eval": "node e2e/ai/eval.mjs",
+    "ai-eval:help": "node e2e/ai/help-eval.mjs",
     "locales": "node scripts/locales.mjs",
     "locales:check": "node scripts/locales.mjs --check",
     "screenshots": "node scripts/screenshots.mjs",
