@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.32] - 2026-12-29
+
+- The **Update** button takes a release only where its tag is signed by a key in `release-signers`, as the version that runs has it, and the key is kept off GitHub: a release put up by someone who got into the GitHub repository is refused, with the reason, and the code that runs stays. Releases are signed from this version on.
+
 ## [0.2.31] - 2026-12-29
 
 - In a company network that inspects HTTPS, `./install.sh` no longer stops at "self-signed certificate in certificate chain". In WSL it finds, among the root certificates that Windows trusts, the one that vouches for what the network presents, shows it and, asked, adds it to Linux with sudo; elsewhere it says which root to get and how to add it. Where Node.js does not trust it while the system does, Node.js is given the system's certificates, for the packages, the server and the **Update** button. The check is never turned off.

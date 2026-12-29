@@ -25,6 +25,14 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME, package.json $version"; exit 1; }
+      # Servers take a release only with a tag signed by a key of release-signers: one without is stopped here, before
+      # it is offered to them. This guards against forgetting to sign, not against someone who could change the file.
+      - name: The tag is signed by a key of release-signers
+        if: hashFiles('release-signers') != ''
+        run: |
+          git fetch --force origin "+refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          git cat-file tag "$GITHUB_REF_NAME" | grep -q -- '-----BEGIN SSH SIGNATURE-----' || { echo "::error::$GITHUB_REF_NAME has no SSH signature"; exit 1; }
+          git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=release-signers verify-tag "$GITHUB_REF_NAME"
       - name: The notes of the version, in English and in every language of docs/changelog
         run: |
           version="${GITHUB_REF_NAME#v}"

@@ -7,7 +7,7 @@ import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
 import { SCHEMA } from '../server/db.ts';
 import { pendingFile, pendingUpdate, PREVIOUS_DIST } from '../server/launcher.ts';
-import { inWindow, isNewer, notesOf, QUIET, type Runner, startAutoUpdate, Updater, type UpdaterOptions, updateIsDue } from '../server/update.ts';
+import { inWindow, isNewer, notesOf, QUIET, type Runner, SIGNERS, startAutoUpdate, Updater, type UpdaterOptions, updateIsDue } from '../server/update.ts';
 import type { AuditEntry, UpdateStatus } from '../shared/types.ts';
 import { removeTemp } from './temp.ts';
 
@@ -208,6 +208,30 @@ test('the 슈퍼관리자 chooses the notice of a new version and an update by i
   assert.equal((await mate('PATCH', '/update/settings', { autoUpdate: false })).status, 403);
   const log = ((await call('GET', '/audit')).data as AuditEntry[]).filter((e) => e.action === 'feature').map((e) => e.detail);
   assert.deepEqual(log.sort(), ['autoUpdate on 23-2', 'releaseNotice on']);
+});
+
+test('with release-signers, the tag is checked before the code moves to it, and one not signed is not taken', async () => {
+  const signed = await setup({ answers: { 'git cat-file tag v0.2.0': 'object abc\n-----BEGIN SSH SIGNATURE-----\n...' } });
+  writeFileSync(join(signed.appDir, SIGNERS), 'mira-task-release namespaces="git" ssh-ed25519 AAAA\n');
+  await signed.call('POST', '/update/check');
+  await signed.call('POST', '/update');
+  assert.equal((await settled(signed.call)).applying?.error, null);
+  const order = signed.ran.filter((l) => /fetch|cat-file|verify-tag|merge/.test(l)).map((l) => l.replace(/allowedSignersFile=\S+/, 'allowedSignersFile=…'));
+  assert.deepEqual(order, [
+    'git fetch --force --tags origin',
+    'git cat-file tag v0.2.0',
+    'git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=… -c gpg.minTrustLevel=fully verify-tag v0.2.0',
+    'git merge --ff-only refs/tags/v0.2.0',
+  ]);
+  const forged = await setup({ answers: { 'git cat-file tag v0.2.0': 'object abc\ntag v0.2.0\n\nno signature' } });
+  writeFileSync(join(forged.appDir, SIGNERS), 'mira-task-release namespaces="git" ssh-ed25519 AAAA\n');
+  await forged.call('POST', '/update/check');
+  await forged.call('POST', '/update');
+  const s = await settled(forged.call);
+  assert.match(s.applying?.error ?? '', /v0\.2\.0의 서명이/);
+  assert.ok(!forged.ran.some((l) => l.startsWith('git merge')), 'the code stays');
+  assert.ok(!forged.ran.some((l) => l.startsWith('npm')));
+  assert.equal(forged.restarts(), 0);
 });
 
 test('in the hours chosen, with nobody at work, the server asks GitHub and updates by itself', async () => {

@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.32] - 2026-12-29
+
+- Le bouton **Mise à jour** n’accepte une version que si son tag est signé par une clé de `release-signers`, tel que la version en cours possède ce fichier ; la clé est gardée hors de GitHub. Une version publiée par quelqu’un qui se serait introduit dans le dépôt GitHub est refusée, avec la raison, et le code en cours reste. Les versions sont signées à partir de celle-ci.
+
 ## [0.2.31] - 2026-12-29
 
 - Dans le réseau d’une entreprise qui inspecte le HTTPS, `./install.sh` ne s’arrête plus sur « self-signed certificate in certificate chain ». Sous WSL, il cherche parmi les certificats racines auxquels Windows fait confiance celui qui garantit le certificat présenté par le réseau, l’affiche et, après confirmation, l’ajoute à Linux avec sudo ; ailleurs, il indique quel certificat racine obtenir et comment l’ajouter. Si le système lui fait confiance mais pas Node.js, Node.js reçoit les certificats du système, pour les paquets, le serveur et le bouton **Mise à jour**. La vérification n’est jamais désactivée.

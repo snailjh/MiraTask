@@ -101,7 +101,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.31`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.32`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -562,6 +562,8 @@ BACKUP_DIR=/Volumes/백업디스크/mira
 새 버전이 DB 구조를 바꾸면 서버가 바꾸기 전에 `backups/`에 알아서 백업합니다. 이 백업은 직접 지울 때까지 남습니다. 버전마다 바뀐 점은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
 서버는 GitHub에 새 릴리스가 있는지 하루 두 번 확인합니다. 새 버전이 나오면 슈퍼관리자에게 위쪽 톱니바퀴와 **관리 → 업데이트**에 릴리스 노트와 함께 보입니다. `git clone`으로 받아 `./install.sh`로 설치한 서버는 그 화면의 **업데이트** 버튼으로 먼저 백업하고, 릴리스의 코드를 받아 설치하고 빌드한 뒤, 서비스가 새 버전으로 다시 시작합니다. 중간에 실패하면 돌고 있던 코드로 되돌리고 서버는 그대로 돕니다. Docker로 설치했거나 그렇게 받은 폴더가 아니면, 같은 화면이 실행할 명령을 알려 줍니다. `UPDATE_CHECK=off`이면 GitHub에 묻지 않습니다.
+
+업데이트 버튼은 태그가 [release-signers](release-signers)에 있는 키로 서명된 릴리스만 받습니다. 이 파일은 지금 돌고 있는 버전의 것을 쓰고, 서명 키는 GitHub 밖에 둡니다. 누가 GitHub 저장소에 들어와 릴리스를 올려도 서명은 할 수 없으므로, 서버는 그 릴리스를 거절하고 이유를 보여 주며 돌던 코드는 그대로 둡니다. 새 버전이 이 파일을 바꾸면 그다음 릴리스부터 적용됩니다. 직접 확인하려면 `git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=release-signers verify-tag v<버전>`을 실행합니다. 포크는 자기 릴리스에 서명하는 키를 이 파일에 넣거나, 서명 없이 받으려면 파일을 지웁니다.
 
 새 버전이 처음 켜질 때는 제대로 동작하는지 지켜봅니다.
 

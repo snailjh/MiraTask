@@ -193,7 +193,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.31` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.32` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -445,6 +445,13 @@ gear of the top bar and under **Administration → Update**, with its release no
 lets the service start the new version; if a step fails, the code that runs is put back and the server goes on. With
 Docker, or a folder that is not such a clone, the same screen gives the command to run instead.
 `UPDATE_CHECK=off` asks nothing of GitHub.
+
+The button takes a release only where its tag is signed by a key in [release-signers](release-signers), as the
+version that runs has that file; the key is kept off GitHub. Someone who got into the GitHub repository could put up a
+release, but not sign it, so servers refuse it and say so, and the code that runs stays. A new version can change the
+file only for the releases after it. To check a tag yourself:
+`git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=release-signers verify-tag v<version>`. A fork puts the keys
+that sign its own releases in the file, or removes it to take releases unsigned.
 
 The first start of the new version is watched. It has to answer as that version with the page just built within three
 minutes, and then keep running for a minute. If it does not, the version before is put back by itself: its code, its

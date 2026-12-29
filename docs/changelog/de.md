@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.32] - 2026-12-29
+
+- Die Schaltfläche **Aktualisierung** nimmt eine Version nur, wenn ihr Tag mit einem Schlüssel aus `release-signers` signiert ist, wie die laufende Version die Datei hat; der Schlüssel liegt nicht bei GitHub. Eine Version, die jemand nach einem Einbruch ins GitHub-Repository einstellt, wird mit Begründung abgelehnt, und der laufende Code bleibt. Ab dieser Version werden die Versionen signiert.
+
 ## [0.2.31] - 2026-12-29
 
 - In einem Firmennetz, das HTTPS prüft, bleibt `./install.sh` nicht mehr bei „self-signed certificate in certificate chain“ stehen. Unter WSL sucht es unter den Stammzertifikaten, denen Windows vertraut, das eine, das für das vom Netz vorgelegte Zertifikat bürgt, zeigt es und fügt es nach Rückfrage mit sudo zu Linux hinzu; anderswo sagt es, welches Stammzertifikat zu besorgen ist und wie man es hinzufügt. Vertraut das System ihm, Node.js aber nicht, bekommt Node.js die Zertifikate des Systems, für die Pakete, den Server und die Schaltfläche **Aktualisierung**. Die Prüfung wird nie abgeschaltet.

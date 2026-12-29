@@ -63,6 +63,29 @@ export function notesOf(body: string): { notes: string; notesIn: Partial<Record<
 }
 
 /** owner/name of a remote's address, in lower case, so that an https and an ssh address of one repository are alike. */
+/** The keys that sign the tags of releases, one per line as ssh-keygen's allowed signers: in the folder of the app. */
+export const SIGNERS = 'release-signers';
+
+/**
+ * That the tag of `version` is signed by a key of release-signers as the version that runs has it, so that a release
+ * put on GitHub by someone who got in there is not taken: it is checked before the code moves to the tag, and a new
+ * version that changes the file changes it only for the releases after it. The signature has to be SSH's, from a key
+ * named in the file; git verify-tag says no otherwise, and a GPG signature is held to a key trusted fully. Without the
+ * file, as in a fork that took it out, nothing is asked.
+ */
+export async function verifyTag(run: Runner, appDir: string, version: string) {
+  const signers = join(appDir, SIGNERS);
+  if (!existsSync(signers)) return;
+  const tag = `v${version}`;
+  try {
+    const raw = await run('git', ['cat-file', 'tag', tag]);
+    if (!raw.includes('-----BEGIN SSH SIGNATURE-----')) throw new Error(`${tag}: no SSH signature`);
+    await run('git', ['-c', 'gpg.format=ssh', '-c', `gpg.ssh.allowedSignersFile=${signers}`, '-c', 'gpg.minTrustLevel=fully', 'verify-tag', tag]);
+  } catch (e) {
+    throw new Error(`${tag}의 서명이 이 서버가 믿는 키(${SIGNERS})와 맞지 않아 설치하지 않았습니다. GitHub의 릴리스가 Mira Task가 만든 것이 아닐 수 있습니다.\n${(e as Error).message}`);
+  }
+}
+
 const repoOf = (address: string) =>
   address.trim().replace(/\.git$/, '').replace(/^(?:https?:\/\/|ssh:\/\/)?(?:[^@/]+@)?github\.com[:/]/i, '').toLowerCase();
 
@@ -196,6 +219,7 @@ export class Updater {
         step('download');
         before = await this.run('git', ['rev-parse', 'HEAD']);
         await this.run('git', ['fetch', '--force', '--tags', 'origin']);
+        await verifyTag(this.run, this.appDir, version);
         await this.run('git', ['merge', '--ff-only', `refs/tags/v${version}`]);
         step('build');
         // The page of this version, to put back without building where the new one fails.

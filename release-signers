@@ -1,0 +1,4 @@
+# The keys that sign the release tags of Mira Task. The Update button takes a release only where its tag is signed
+# by one of these, as this file is in the version that runs. A fork that signs its own releases puts its keys here;
+# one that does not removes the file. Format: principal namespaces="git" key (man ssh-keygen, ALLOWED SIGNERS).
+mira-task-release namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIk8hlHkEO+TFRreUojxfsXtobUQECQZtvqDL87Pu8i9
