@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.38] - 2026-12-30
+
+- **Help** knows what the one who asks may do: the server tells the AI which of the things asked about they may do, as the manual says by role. A member who cannot create a board is told that administrators do it, and the AI no longer makes up rules such as only a board's owner creating boards; whether someone owns a board it does not guess, as that differs by board.
+
 ## [0.2.37] - 2026-12-29
 
 - **Help** reads each question as itself: asked something new after another question, as whether there is chat after asking about weekly reports, it no longer takes it for the one before, and says how it understood the new one. A question that points back, as who may do that, is still read with the one before. It also finds the page for a question more often, as it no longer stops at a chapter of the manual.

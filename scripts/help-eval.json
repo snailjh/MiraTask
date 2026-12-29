@@ -1,5 +1,5 @@
 {
-  "about": "Questions for 도움말, with the pages of the manual that answer them, by title; none: nothing in Mira Task does it; before: what was asked before in the same talk. Run by e2e/ai/help-eval.mjs.",
+  "about": "Questions for 도움말, with the pages of the manual that answer them, by title; none: nothing in Mira Task does it; before: what was asked before in the same talk; says, notSays: what the answer must say, and must not, to a member who asks (regular expressions). Run by e2e/ai/help-eval.mjs.",
   "questions": [
     { "q": "새 보드는 어떻게 만들어요?", "pages": ["보드 만들기"] },
     { "q": "2단계 인증은 어떻게 켜나요?", "pages": ["2단계 인증 켜기"] },
@@ -43,6 +43,14 @@
     { "q": "끝난 프로젝트 보드 정리하려면?", "pages": ["보드 종료하고 다시 열기", "보드 이름 바꾸기와 삭제"] },
     { "q": "채팅 가능해", "before": ["매주 보고서 작성하는 쉬운 방법은"], "pages": ["1:1 대화"] },
     { "q": "그건 누가 할 수 있어?", "before": ["웹훅 만들려면?"], "pages": ["웹훅"] },
+
+    { "q": "보드 생성을 할 수 없어", "pages": ["보드 만들기"], "says": "관리자", "notSays": "오너" },
+    { "q": "생성 권한이 없는거 같아", "before": ["보드 생성을 할 수 없어"], "pages": ["보드 만들기", "역할과 권한"], "says": "관리자", "notSays": "오너[가는이] (보드를 )?만들" },
+    { "q": "나는 보드 오너가 아니야?", "before": ["보드 생성을 할 수 없어", "생성 권한이 없는거 같아"], "pages": ["보드 만들기", "역할과 권한", "보드 공유하기"], "notSays": "오너(여야|이어야|가 되어야)" },
+    { "q": "팀원 초대는 어떻게 해?", "pages": ["팀원 초대하기"], "says": "관리자" },
+    { "q": "백업 돌리고 싶어", "pages": ["백업과 디스크", "백업과 복원 명령"], "says": "슈퍼관리자" },
+    { "q": "카드 만들려면?", "pages": ["카드 만들기"], "notSays": "할 수 없|관리자만" },
+    { "q": "2단계 인증 켜려면 관리자한테 말해야 해?", "pages": ["2단계 인증 켜기"], "notSays": "관리자[가에]게? (켜|부탁)" },
 
     { "q": "모바일 앱 있어?", "none": true },
     { "q": "카드 복사할 수 있어?", "none": true },

@@ -14,15 +14,20 @@ const LINKED = 3;
 const PAGE = 3000;
 const TALK = 800;
 
+/** What a page says under '누가 할 수 있나요', or undefined where it says nothing of who may. */
+const whoMayOf = (text: string) => /(?:^|\n)## 누가 할 수 있나요\n+([\s\S]*?)(?=\n## |$)/.exec(text)?.[1].trim() || undefined;
+
 /** The roles as the manual names them, which says on each page who may do what. */
 const ROLE_NAMES: Record<Role, string> = { super: '슈퍼관리자', admin: '서브관리자', member: '일반멤버' };
+/** Roles as the manual says them together: '서브관리자와 슈퍼관리자'. */
+const namesOf = (roles: Role[]) => (['member', 'admin', 'super'] as Role[]).filter((r) => roles.includes(r)).map((r) => ROLE_NAMES[r]).join('와 ');
 
 /**
  * Who may do what a page is about, where it says so as roles only, as '서브관리자와 슈퍼관리자.' or '슈퍼관리자.'; null
  * where it says more than that, as of a board's owner or a card's assignee, which the AI tells instead.
  */
 export function rolesOf(text: string): Role[] | null {
-  const section = /(?:^|\n)## 누가 할 수 있나요\n+([\s\S]*?)(?=\n## |$)/.exec(text)?.[1].trim();
+  const section = whoMayOf(text);
   if (!section || /^[-|]/.test(section)) return null;
   const first = section.split(/(?<=[.。])\s/)[0].replace(/\([^)]*\)/g, '');
   const roles = (Object.keys(ROLE_NAMES) as Role[]).filter((r) => first.includes(ROLE_NAMES[r]));
@@ -36,7 +41,8 @@ export const NOT_IN_MANUAL = '사용법에서 찾지 못했습니다.';
 export const HELP_SYSTEM = `당신은 Mira Task를 쓰는 사람에게 사용법을 알려 주는 도우미입니다. 아래에 주어진 Mira Task 사용법 페이지만 근거로 답하세요.
 - 묻는 사람은 사용법과 다른 말을 쓸 수 있습니다(예: DM, 메신저, 태그). 페이지에 그 일을 하는 기능이 있으면 그 기능으로 답하고, 이름은 페이지에 적힌 그대로 쓰세요.
 - 사용법에 없는 기능이나 버튼은 지어내지 마세요. 페이지에서 찾을 수 없으면 '${NOT_IN_MANUAL}'로 시작해 기능 이름을 넣어 다시 물어봐 달라고만 하세요. 일반 지식이나 다른 프로그램의 방법으로 채우지 마세요.
-- 묻는 사람의 이름과 역할은 말하지 마세요. 관리자만 하는 일이라는 것은 화면이 따로 알립니다. 페이지의 '누가 할 수 있나요'에 그 보드의 오너나 카드의 담당자처럼 조건이 있고 질문에 중요하면, 한 문장으로 알려 주세요.
+- '묻는 사람의 권한'은 서버가 확인한 사실입니다. 묻는 일이 '할 수 없음'이면 할 수 없다고 하고, 누가 하는지 한 문장으로 알려 주세요. '할 수 있음'이면 권한 이야기는 하지 마세요. '조건 있음'이고 질문에 중요하면 페이지의 '누가 할 수 있나요'를 한 문장으로 알려 주세요.
+- 주어지지 않은 권한이나 조건은 지어내지 마세요. 묻는 사람이 어느 보드의 오너나 멤버인지는 알 수 없으니 추측하지 마세요. 묻는 사람의 이름은 말하지 마세요.
 - 하는 법을 물으면 페이지에 적힌 단계를 적힌 순서대로 '1. '처럼 번호를 붙여 모두 쓰세요. 단계를 고르거나 줄이지 마세요.
 - 무엇인지 물으면 페이지의 설명으로 한두 문장에 답하세요. 어디서 하는지 물으면 페이지를 보라고 하지 말고, 적힌 대로 어디를 눌러 여는지 직접 쓰세요.
 - 버튼, 메뉴, 화면의 이름은 페이지에 적힌 그대로 쓰세요.
@@ -161,12 +167,22 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   const roles = isClear ? rolesOf(chosen[0].text) : null;
   const mine: Role = me.isGuest ? 'member' : me.role;
   const onlyFor = roles && !roles.includes(mine) ? roles : null;
+  // What the one who asks may do, of each page read: a fact that the server says, which the AI does not guess.
+  const rights = chosen.map((p) => {
+    const may = rolesOf(p.text);
+    if (may) return `- ${p.title}: ${may.includes(mine) ? '할 수 있음' : `할 수 없음. ${namesOf(may)}가 합니다.`}`;
+    const said = whoMayOf(p.text);
+    if (said && /^(?:모든 팀원|모두)/.test(said)) return `- ${p.title}: 할 수 있음`;
+    if (said) return `- ${p.title}: 조건 있음. 페이지의 '누가 할 수 있나요'를 따르며, 보드의 오너나 멤버인지는 보드마다 다릅니다.`;
+    return null;
+  }).filter(Boolean);
 
   const system = HELP_SYSTEM;
   const prompt = [
     opening(me.name, '묻는 사람'),
     `# 질문과 관련된 사용법 페이지\n${texts.join('\n\n')}`,
     talk && `# 지금까지의 대화\n${talk}`,
+    `# 묻는 사람의 권한 (서버가 확인한 사실)\n- 역할: ${me.isGuest ? '게스트' : ROLE_NAMES[mine]}${rights.length ? `\n${rights.join('\n')}` : ''}`,
     `# 질문\n${flat(question)}`,
   ].filter(Boolean).join('\n\n');
   return { system, prompt, sources, onlyFor, understood };

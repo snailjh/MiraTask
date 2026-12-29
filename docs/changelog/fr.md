@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.38] - 2026-12-30
+
+- **Aide** sait ce que la personne qui demande peut faire : le serveur dit à l’IA, selon les rôles du manuel, lesquelles des choses demandées elle peut faire. Un membre qui ne peut pas créer de tableau apprend que ce sont les administrateurs qui le font, et l’IA n’invente plus de règles comme celle où seul le propriétaire d’un tableau en crée ; elle ne devine pas qui est propriétaire d’un tableau, car cela change d’un tableau à l’autre.
+
 ## [0.2.37] - 2026-12-29
 
 - **Aide** lit chaque question pour elle-même : une question nouvelle après une autre, comme savoir s’il y a un chat après avoir demandé le rapport hebdomadaire, n’est plus prise pour la précédente, et la réponse dit comment la nouvelle a été comprise. Une question qui renvoie à la précédente, comme qui peut le faire, est toujours lue avec elle. Elle trouve aussi plus souvent la bonne page, car elle ne s’arrête plus à un chapitre du manuel.

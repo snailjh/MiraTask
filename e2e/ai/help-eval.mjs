@@ -90,7 +90,7 @@ async function ask(q, before = []) {
     if (PAGES_ONLY && first && !first.notFound) break;
   }
   return {
-    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null,
+    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null,
     findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim(),
   };
 }
@@ -100,7 +100,11 @@ function scoreOf(x, r) {
   if (r.error) return { top: false, any: false, none: false };
   const saysNone = r.notFound || (!PAGES_ONLY && /^(?:사용법에서 )?(?:찾지 못|찾을 수 없)|없습니다\.?$/.test(r.text.split('\n')[0]));
   if (x.none) return { none: saysNone };
-  return { top: !r.notFound && x.pages.includes(r.sources[0]), any: !r.notFound && r.sources.some((s) => x.pages.includes(s)), missed: r.notFound };
+  // What it says of the rights of the one who asks, a member, where the answer was written: in it, or above it on the
+  // screen, where the server says whom to ask.
+  const notice = r.onlyFor ? (r.onlyFor.includes('admin') ? '서브관리자와 슈퍼관리자가 하는 일입니다.' : '슈퍼관리자가 하는 일입니다.') : '';
+  const said = PAGES_ONLY || (!x.says && !x.notSays) ? {} : { rightly: (!x.says || new RegExp(x.says).test(`${notice} ${r.text}`)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) };
+  return { top: !r.notFound && x.pages.includes(r.sources[0]), any: !r.notFound && r.sources.some((s) => x.pages.includes(s)), missed: r.notFound, ...said };
 }
 
 const results = [];
@@ -110,7 +114,7 @@ for (const way of WAYS) {
     const r = await ask(x.q, x.before);
     const s = scoreOf(x, r);
     results.push({ way, q: x.q, expected: x.none ? null : x.pages, ...r, ...s });
-    const mark = x.none ? (s.none ? '○' : '×') : s.top ? '◎' : s.any ? '○' : '×';
+    const mark = (x.none ? (s.none ? '○' : '×') : s.top ? '◎' : s.any ? '○' : '×') + (s.rightly === false ? '!' : '');
     console.log(`${way.padEnd(5)} ${mark} ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q} → ${r.error ?? (r.notFound ? '(찾지 못함)' : r.sources.join(' | '))}${r.understood ? ` · 이해: ${r.understood}` : ''} · ${r.findMs}ms`);
   }
 }
@@ -129,13 +133,14 @@ const summary = WAYS.map((way) => {
     any: pct(found.filter((r) => r.any).length, found.length),
     missed: found.filter((r) => r.missed).length,
     none: pct(none.filter((r) => r.none).length, none.length),
+    rights: pct(of.filter((r) => r.rightly).length, of.filter((r) => 'rightly' in r).length),
     findP50: quantile(of.map((r) => r.findMs), 0.5), findP95: quantile(of.map((r) => r.findMs), 0.95),
     ...(!PAGES_ONLY && { totalP50: quantile(of.map((r) => r.totalMs), 0.5), totalP95: quantile(of.map((r) => r.totalMs), 0.95) }),
   };
 });
-const head = `| 방식 | 1등이 정답 | 3개 안에 정답 | 있는데 못 찾음 | 없는 것을 없다고 | 찾기 p50 / p95 |${PAGES_ONLY ? '' : ' 답까지 p50 / p95 |'}`;
+const head = `| 방식 | 1등이 정답 | 3개 안에 정답 | 있는데 못 찾음 | 없는 것을 없다고 |${PAGES_ONLY ? '' : ' 권한을 맞게 |'} 찾기 p50 / p95 |${PAGES_ONLY ? '' : ' 답까지 p50 / p95 |'}`;
 const table = [head, head.replace(/[^|]/g, '-'), ...summary.map((s) =>
-  `| ${s.way} | ${s.top} | ${s.any} | ${s.missed} | ${s.none} | ${s.findP50} / ${s.findP95}ms |${PAGES_ONLY ? '' : ` ${s.totalP50} / ${s.totalP95}ms |`}`)].join('\n');
+  `| ${s.way} | ${s.top} | ${s.any} | ${s.missed} | ${s.none} |${PAGES_ONLY ? '' : ` ${s.rights} |`} ${s.findP50} / ${s.findP95}ms |${PAGES_ONLY ? '' : ` ${s.totalP50} / ${s.totalP95}ms |`}`)].join('\n');
 console.log(`\n${table}\n(질문 ${asked.length}개: 답이 있는 것 ${asked.filter((x) => !x.none).length}, 없는 것 ${asked.filter((x) => x.none).length})`);
 
 for (const name of ['help.json', 'help.md']) if (existsSync(join(OUT, name))) renameSync(join(OUT, name), join(OUT, name.replace('help.', 'help.prev.')));
@@ -143,7 +148,7 @@ writeFileSync(join(OUT, 'help.json'), JSON.stringify({ at: new Date().toISOStrin
 const md = [`# 도움말 평가 ${new Date().toISOString().slice(0, 16)}`, '', table, '', ...asked.flatMap((x) => [
   `## ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q}`, `정답: ${x.none ? '없음' : x.pages.join(' | ')}`, '',
   ...results.filter((r) => r.q === x.q).flatMap((r) => [
-    `**${r.way}** ${r.notFound ? '(찾지 못함)' : r.sources.join(' | ')}${r.understood ? ` · 이해: ${r.understood}` : ''}`,
+    `**${r.way}** ${r.notFound ? '(찾지 못함)' : r.sources.join(' | ')}${r.understood ? ` · 이해: ${r.understood}` : ''}${r.onlyFor ? ` · 화면 알림: ${r.onlyFor.join(',')}만` : ''}`,
     ...(r.text ? ['', r.text, ''] : ['']),
   ]),
 ])].join('\n');

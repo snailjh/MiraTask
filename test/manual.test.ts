@@ -226,8 +226,8 @@ test('도움말 answers from the pages of the manual that the question is about,
     ['시작하기', `/b/${board.id}/${byTitle('시작하기').number}`],
   ], 'the pages it was from first, with links that the server makes');
   assert.deepEqual(answered.lines.slice(1), [{ text: '보드 메뉴를 누르세요.' }, { done: true }]);
-  const [system, prompt] = requests[0].messages.map((m: { content: string }) => m.content);
-  assert.doesNotMatch(system, /일반멤버/, 'who asks is told by the page, not by the AI');
+  const prompt = requests[0].messages[1].content as string;
+  assert.match(prompt, /# 묻는 사람의 권한 \(서버가 확인한 사실\)\n- 역할: 일반멤버\n- 보드 보기: 할 수 있음/, 'what the one who asks may do, as the server says');
   assert.match(prompt, /## 보드 보기 \(시작하기\)\n보드입니다\./);
   assert.match(prompt, /모두 합니다\./, 'without the Markdown');
   assert.match(prompt, /\(화면: 첫 화면\)/, 'a picture by what it shows');
@@ -239,6 +239,7 @@ test('도움말 answers from the pages of the manual that the question is about,
 
   // What only admins do: the page says whom to ask, to one who is not one, and to them nothing.
   assert.deepEqual((await ask(member, '카드 설명')).lines[0].onlyFor, ['super', 'admin']);
+  assert.match(requests.at(-1).messages[1].content, /- 역할: 일반멤버\n- 카드: 할 수 없음\. 서브관리자와 슈퍼관리자가 합니다\./, 'and the AI is told it as a fact');
   assert.equal((await ask(admin, '카드 설명')).lines[0].onlyFor, undefined);
 
   // A question that no page is about is not asked of the AI.

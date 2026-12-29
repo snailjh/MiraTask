@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.38] - 2026-12-30
+
+- **Hilfe** weiß, was die fragende Person darf: Der Server sagt der KI, welche der erfragten Dinge sie nach den Rollen der Anleitung tun darf. Ein Mitglied, das kein Board anlegen kann, erfährt, dass Administratoren das tun, und die KI erfindet keine Regeln mehr, etwa dass nur der Eigentümer eines Boards Boards anlegt; ob jemand ein Board besitzt, rät sie nicht, da das je Board verschieden ist.
+
 ## [0.2.37] - 2026-12-29
 
 - **Hilfe** liest jede Frage für sich: Wer nach einer Frage zum Wochenbericht etwas Neues fragt, etwa ob es einen Chat gibt, bekommt sie nicht mehr als die vorige gelesen, und die Antwort sagt, wie die neue verstanden wurde. Eine Frage, die zurückverweist, etwa wer das darf, wird weiter mit der vorigen gelesen. Sie findet auch öfter die passende Seite, da sie nicht mehr bei einem Kapitel der Anleitung stehen bleibt.

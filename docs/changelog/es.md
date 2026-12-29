@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.38] - 2026-12-30
+
+- **Ayuda** sabe lo que puede hacer quien pregunta: el servidor dice a la IA cuáles de las cosas preguntadas puede hacer, según los roles del manual. A un miembro que no puede crear tableros se le dice que lo hacen los administradores, y la IA ya no inventa reglas como que solo el propietario de un tablero crea tableros; no adivina quién es propietario de un tablero, porque cambia de un tablero a otro.
+
 ## [0.2.37] - 2026-12-29
 
 - **Ayuda** lee cada pregunta por sí misma: una pregunta nueva tras otra, como si hay chat después de preguntar por el informe semanal, ya no se toma por la anterior, y la respuesta dice cómo se entendió la nueva. Una pregunta que remite a la anterior, como quién puede hacerlo, se sigue leyendo con ella. También encuentra la página adecuada más a menudo, porque ya no se queda en un capítulo del manual.
