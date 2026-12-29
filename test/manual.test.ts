@@ -199,7 +199,9 @@ test('도움말 answers from the pages of the manual that the question is about,
     if (system.startsWith(HELP_READ_SYSTEM)) {
       reads.push(request);
       const now = asked.split('# 질문\n').at(-1);
-      const read = /DM/.test(now) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] } : { need: now, pages: [] };
+      const read = /DM/.test(now) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] }
+        : /복사/.test(now) ? { need: '카드를 똑같이 하나 더 만들기', pages: ['카드'], has: '비슷한 것만' }
+        : { need: now, pages: [] };
       return res.end(line({ content: '```json\n' + JSON.stringify(read) + '\n```' }) + line({}, 'stop') + 'data: [DONE]\n\n');
     }
     requests.push(request);
@@ -253,16 +255,20 @@ test('도움말 answers from the pages of the manual that the question is about,
   assert.deepEqual(read.lines[0].sources.map((p: { title: string }) => p.title), ['카드']);
   assert.equal(read.lines[0].understood, '다른 사람에게 글로 말하기');
   assert.match(requests[3].messages[1].content, /## 카드 \(시작하기\)/, 'answered from the page that does it');
-  assert.doesNotMatch(requests[3].messages[1].content, /다른 사람에게 글로 말하기/, 'and from it only: the reading finds, the manual says');
+  assert.doesNotMatch(requests[3].messages[1].content, /다른 사람에게 글로 말하기|질문을 읽은 결과/, 'and from it only: the reading finds, the manual says');
+
+  // Read as wanting what no page does, only something near it: the AI is told so, as a reading, not a fact.
+  await ask(member, '카드 복사할 수 있어?');
+  assert.match(requests[4].messages[1].content, /# 질문을 읽은 결과 \(AI의 해석, 사실이 아님\)\n묻는 사람이 하려는 일: 카드를 똑같이 하나 더 만들기\n사용법에 그 일 자체는 없고/);
 
   // A new question after one before is read as itself: the one before is there apart, for a question that points to it.
   await member('POST', '/ai/help', { question: '보드는 어떻게 보나요?', turns: [{ role: 'me', text: 'DM 보내려면?' }, { role: 'ai', text: '1:1 대화를 쓰세요.' }] });
   assert.equal(reads.at(-1).messages[1].content, '# 앞의 질문\n- DM 보내려면?\n\n# 질문\n보드는 어떻게 보나요?');
-  assert.equal(requests.length, 5);
+  assert.equal(requests.length, 6);
 
   // Read, nothing in the manual does what is wanted, and the question names no page: not asked of the AI.
   assert.deepEqual((await ask(member, '모바일 앱 있어?')).lines[0], { sources: [], notFound: true });
-  assert.equal(requests.length, 5);
+  assert.equal(requests.length, 6);
 
   // Where the AI is off, or its chat is, nobody asks.
   assert.equal((await admin('PATCH', '/ai/feature', { enabled: false })).status, 200);

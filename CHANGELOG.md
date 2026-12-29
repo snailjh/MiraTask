@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.39] - 2026-12-30
+
+- **Help** says when Mira Task has no such feature, rather than answering with a nearby one: asked to copy a card, about Slack or video calls, it says there is none and then names what comes closest, such as webhooks. The AI judges whether the pages it found do the very thing asked; where a page's title names it, it is taken to be there.
+
 ## [0.2.38] - 2026-12-30
 
 - **Help** knows what the one who asks may do: the server tells the AI which of the things asked about they may do, as the manual says by role. A member who cannot create a board is told that administrators do it, and the AI no longer makes up rules such as only a board's owner creating boards; whether someone owns a board it does not guess, as that differs by board.

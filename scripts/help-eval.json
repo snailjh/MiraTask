@@ -1,5 +1,5 @@
 {
-  "about": "Questions for 도움말, with the pages of the manual that answer them, by title; none: nothing in Mira Task does it; before: what was asked before in the same talk; says, notSays: what the answer must say, and must not, to a member who asks (regular expressions). Run by e2e/ai/help-eval.mjs.",
+  "about": "Questions for 도움말, with the pages of the manual that answer them, by title; none: nothing in Mira Task does it; deny: the pages say near things, and that the thing itself is not there is right; before: what was asked before in the same talk; says, notSays: what the answer must say, and must not, to a member who asks (regular expressions). Run by e2e/ai/help-eval.mjs.",
   "questions": [
     { "q": "새 보드는 어떻게 만들어요?", "pages": ["보드 만들기"] },
     { "q": "2단계 인증은 어떻게 켜나요?", "pages": ["2단계 인증 켜기"] },
@@ -17,12 +17,12 @@
     { "q": "쪽지 기능 있나요?", "pages": ["1:1 대화"] },
     { "q": "메신저처럼 바로 말 걸 수 있어?", "pages": ["1:1 대화"] },
     { "q": "휴지통 어디 있어?", "pages": ["지운 카드 되살리기", "지운 페이지 되살리기", "지운 것을 되살리고 싶어요"] },
-    { "q": "칸반 컬럼 추가할 수 있어?", "pages": ["보드 만들기", "카드 상태 바꾸기"] },
+    { "q": "칸반 컬럼 추가할 수 있어?", "pages": ["보드 만들기", "카드 상태 바꾸기"], "deny": true },
     { "q": "위키 만들 수 있어?", "pages": ["문서 보드 한눈에 보기", "페이지 만들기", "5. 문서 보드"] },
     { "q": "태그 붙이려면?", "pages": ["라벨 만들고 붙이기"] },
     { "q": "멘션하면 알림 가?", "pages": ["댓글과 언급", "알림"] },
-    { "q": "슬랙 연동돼?", "pages": ["웹훅"] },
-    { "q": "회의록 템플릿 있어?", "pages": ["페이지 만들기", "문서 보드 한눈에 보기"] },
+    { "q": "슬랙 연동돼?", "pages": ["웹훅"], "deny": true },
+    { "q": "회의록 템플릿 있어?", "pages": ["페이지 만들기", "문서 보드 한눈에 보기"], "deny": true },
     { "q": "로그인 기록 볼 수 있어?", "pages": ["내 계정 설정", "관리 기록"] },
     { "q": "마감일 바꾸는 법", "pages": ["시작일과 종료일"] },
     { "q": "엑셀로 카드 목록을 받고 싶어", "pages": ["보드를 CSV로 내보내기"] },

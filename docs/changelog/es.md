@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.39] - 2026-12-30
+
+- **Ayuda** dice cuándo Mira Task no tiene una función, en lugar de responder con otra parecida: si se pregunta por copiar una tarjeta, Slack o videollamadas, dice que no existe y luego indica lo más cercano, como los webhooks. La IA juzga si las páginas encontradas hacen exactamente lo preguntado; si el título de una página lo nombra, se da por existente.
+
 ## [0.2.38] - 2026-12-30
 
 - **Ayuda** sabe lo que puede hacer quien pregunta: el servidor dice a la IA cuáles de las cosas preguntadas puede hacer, según los roles del manual. A un miembro que no puede crear tableros se le dice que lo hacen los administradores, y la IA ya no inventa reglas como que solo el propietario de un tablero crea tableros; no adivina quién es propietario de un tablero, porque cambia de un tablero a otro.

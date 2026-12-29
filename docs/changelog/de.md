@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.39] - 2026-12-30
+
+- **Hilfe** sagt, wenn Mira Task eine Funktion nicht hat, statt mit einer ähnlichen zu antworten: Gefragt nach dem Kopieren einer Karte, nach Slack oder Videokonferenzen, sagt sie, dass es das nicht gibt, und nennt dann das Nächstliegende, etwa Webhooks. Die KI prüft, ob die gefundenen Seiten genau das Gefragte tun; nennt der Titel einer Seite es, gilt es als vorhanden.
+
 ## [0.2.38] - 2026-12-30
 
 - **Hilfe** weiß, was die fragende Person darf: Der Server sagt der KI, welche der erfragten Dinge sie nach den Rollen der Anleitung tun darf. Ein Mitglied, das kein Board anlegen kann, erfährt, dass Administratoren das tun, und die KI erfindet keine Regeln mehr, etwa dass nur der Eigentümer eines Boards Boards anlegt; ob jemand ein Board besitzt, rät sie nicht, da das je Board verschieden ist.

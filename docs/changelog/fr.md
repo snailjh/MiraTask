@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.39] - 2026-12-30
+
+- **Aide** dit quand Mira Task n’a pas une fonction, au lieu de répondre avec une fonction voisine : interrogée sur la copie d’une carte, Slack ou la visioconférence, elle dit qu’il n’y en a pas, puis indique ce qui s’en approche le plus, comme les webhooks. L’IA juge si les pages trouvées font exactement ce qui est demandé ; si le titre d’une page le nomme, elle le tient pour présent.
+
 ## [0.2.38] - 2026-12-30
 
 - **Aide** sait ce que la personne qui demande peut faire : le serveur dit à l’IA, selon les rôles du manuel, lesquelles des choses demandées elle peut faire. Un membre qui ne peut pas créer de tableau apprend que ce sont les administrateurs qui le font, et l’IA n’invente plus de règles comme celle où seul le propriétaire d’un tableau en crée ; elle ne devine pas qui est propriétaire d’un tableau, car cela change d’un tableau à l’autre.
