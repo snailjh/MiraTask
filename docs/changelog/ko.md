@@ -4,6 +4,11 @@ Mira Task의 버전마다 바뀐 것입니다. [CHANGELOG.md](../../CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-29
+
+- Linux에서 `./install-https.sh`로 사내망의 Mira Task를 HTTPS로 열 수 있습니다. Caddy를 공식 패키지(apt, dnf, yum)로 설치하고, 회사 인증서 파일이나 .pfx 파일을 확인해 넣거나 자동 발급을 받아, Mira Task를 그 뒤에 둡니다. `./install.sh`도 끝에서 이것을 할지 묻고, 새 인증서로 다시 실행하면 갱신됩니다. README에 어디서 어떻게 쓰는지 정리했습니다. 인터넷에서는 Cloudflare 터널, 사내망에서는 회사 프록시, Caddy, 또는 HTTP 그대로.
+- Caddy나 nginx 뒤에서도, 같은 컴퓨터에 있거나 새 설정 `TRUSTED_PROXIES`에 넣은 다른 컴퓨터에 있으면, 로그인 제한과 로그인 기기 목록이 `X-Forwarded-For`로 받은 사람마다의 주소를 씁니다. 모두를 프록시 한 곳으로 세지 않습니다.
+
 ## [0.2.28] - 2026-12-29
 
 - 사내망 주소처럼 HTTPS 없이 연 서버에서도 문서 페이지 함께 쓰기와 채팅 메시지 보내기가 다시 되고, 링크 복사도 복사됩니다. 브라우저가 HTTPS에서만 허락하는 브라우저 알림 설정은 그런 곳에서는 보이지 않습니다.

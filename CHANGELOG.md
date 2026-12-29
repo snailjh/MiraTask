@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-29
+
+- On Linux, `./install-https.sh` opens Mira Task over HTTPS in a company network: it installs Caddy from its own packages (apt, dnf or yum), checks the company's certificate files or a .pfx file, or has one issued automatically, and puts Mira Task behind it. `./install.sh` offers it at the end, and running it again with a new certificate renews it. The README tells where Mira Task runs and how: a Cloudflare tunnel on the internet, and in a company network the company's proxy, Caddy, or plain HTTP.
+- Behind Caddy or nginx, on this computer or on another one named in the new `TRUSTED_PROXIES` setting, login limits and the list of sessions go by each person's own address from `X-Forwarded-For`, and no longer count everyone as the proxy.
+
 ## [0.2.28] - 2026-12-29
 
 - On a server opened without HTTPS, as by its address in the office network, writing a document page together and sending a chat message work again, and copying a link copies it; the setting for browser notices, which the browser allows only over HTTPS, is not shown there.

@@ -182,7 +182,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.28` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.29` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -218,6 +218,134 @@ embedding model, search by meaning starts off.
 Prompts are sized for a 131,072-token context; raise the model's context length in LM Studio to match. The admin
 screen shows the context actually loaded.
 
+## Where it runs: HTTPS
+
+Mira Task itself answers over plain HTTP. On its own computer, or for a try in the office, that is enough. Opened over
+HTTP from another computer, though, the page gets nothing that browsers keep for HTTPS: desktop notices are not
+offered, and passwords and cookies cross the network where anyone on it can read them. For a team, put HTTPS in
+front of it, in one of these ways.
+
+### On the internet: a Cloudflare tunnel
+
+For a server that people reach from anywhere. `cloudflared` on the server connects out to Cloudflare, which serves
+your domain with its own certificate and hands each request to Mira Task. No port is opened and there is no
+certificate to keep. Keep `HOST=127.0.0.1`, make a tunnel in Cloudflare Zero Trust that sends the domain to
+`http://localhost:4000`, and set `PUBLIC_URL=https://task.example.com`. Mira Task takes the visitor's address from
+`CF-Connecting-IP`. Cloudflare waits 100 seconds for an answer and, on the free plan, takes uploads up to 100 MB, the
+same limit Mira Task has for one file. A larger moving file goes in from the command line (see
+[Moving to another server](#moving-to-another-server)).
+
+### In the network of a company
+
+1. **Behind the company's proxy.** Where the company already has a reverse proxy or load balancer that holds its
+   certificate (nginx, Apache, F5, IIS and the like), have it pass requests on to Mira Task. Set `HOST=0.0.0.0`, set
+   `TRUSTED_PROXIES` to the proxy's address, let only that address through the firewall to the port, and set
+   `PUBLIC_URL`.
+2. **Caddy on the same server.** On Linux, `./install-https.sh` sets it up, as below. `./install.sh` offers it at the
+   end.
+3. **Plain HTTP,** at `http://<server>:4000`, for a try or a small team on a network you trust. Everything works,
+   from copying links to writing a page together, but desktop notices are not offered and what is sent can be read on
+   the network.
+
+Whatever proxy is in front, it has to:
+
+- send `X-Forwarded-For` and `X-Forwarded-Proto: https`, and pass `Host` unchanged;
+- not buffer answers, since the page gets its changes over one long answer from `/api/events` (Server-Sent Events,
+  with a ping every 25 seconds);
+- take uploads of 100 MB.
+
+nginx, for example:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name task.example.com;
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;   # the server's certificate, then the intermediates
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 100m;
+
+    location / {
+        proxy_pass http://10.0.0.20:4000;                 # Mira Task, with TRUSTED_PROXIES naming this proxy
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+}
+server {
+    listen 80;
+    server_name task.example.com;
+    return 301 https://$host$request_uri;
+}
+```
+
+### Caddy with install-https.sh
+
+[Caddy](https://caddyserver.com) is a web server that does HTTPS with little configuration. It sends the forwarded
+headers and streams `/api/events` by itself. `./install-https.sh`, in this folder on Linux:
+
+1. installs Caddy from its official packages: apt on Debian and Ubuntu, dnf or yum on Fedora, RHEL, Rocky Linux and
+   AlmaLinux;
+2. checks the certificate: that the key belongs to it, that it is for the domain and has not expired, and that the
+   intermediates are there. It puts the server's own certificate first and copies both files to `/etc/caddy/certs`,
+   readable only by Caddy;
+3. writes a block for this server in `/etc/caddy/Caddyfile`. A Caddyfile of your own keeps what it has, gets the block
+   after it, and is copied first to `Caddyfile.before-mira-<time>`;
+4. opens ports 80 and 443 in firewalld or ufw, where one is on;
+5. sets `HOST=127.0.0.1` (asking first) and `PUBLIC_URL` in `.env`, then checks that the page answers over HTTPS.
+
+It stops before changing anything if another program is listening on port 80 or 443. Steps that need an
+administrator are done with sudo.
+
+```sh
+./install-https.sh --domain task.example.com --cert fullchain.pem --key privkey.pem
+./install-https.sh --domain task.example.com --pfx company.pfx     # one .pfx or .p12 file, as for IIS
+./install-https.sh --domain task.example.com --auto                # Let's Encrypt, renewed by Caddy
+```
+
+Without options it asks. When a new certificate comes, run the same command with the new files: Caddy reloads
+without stopping, and Mira Task keeps running. `--auto` needs the domain to reach this server from the internet on
+ports 80 and 443, which is rare inside a company.
+
+By hand, on other systems, the Caddyfile is:
+
+```
+task.example.com {
+    tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem
+    reverse_proxy 127.0.0.1:4000
+}
+```
+
+### Certificates
+
+- **Which certificate.** One from a public certificate authority, often the company's wildcard certificate, is trusted
+  everywhere. One from the company's own authority, such as Active Directory Certificate Services, is trusted on
+  computers that have its root certificate, which company PCs usually do. A self-signed certificate warns everyone and
+  is not worth it.
+- **Shorter every year.** Public certificates may last at most 200 days from March 2026, 100 days from March 2027 and
+  47 days from March 2029, so renewing by hand comes several times a year. Certificates of a company's own authority
+  are not bound by this. Automatic renewal without opening the server to the internet goes through DNS (the DNS-01
+  challenge): that needs a domain in a public DNS whose records the server may change through an API, and a Caddy
+  built with that DNS provider's plugin, or certbot or acme.sh with one.
+- **A .pfx file** holds the certificate and the key together. `./install-https.sh --pfx` unpacks it; by hand:
+
+  ```sh
+  openssl pkcs12 -in company.pfx -nokeys -out fullchain.pem          # add -legacy for files from old Windows
+  openssl pkcs12 -in company.pfx -nocerts -nodes -out privkey.pem
+  chmod 600 privkey.pem
+  ```
+
+- **The intermediates.** A certificate file with only the server's own certificate opens in desktop browsers, which
+  fetch the rest, but not on phones and in some programs. Put the intermediates the authority gives after it in
+  `fullchain.pem`.
+- **After a new certificate,** reload the proxy: `sudo systemctl reload caddy`, or `sudo nginx -s reload`.
+- **When it expires:**
+
+  ```sh
+  openssl s_client -connect task.example.com:443 -servername task.example.com </dev/null 2>/dev/null | openssl x509 -noout -enddate
+  ```
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -239,6 +367,7 @@ screen shows the context actually loaded.
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.zoho.com`, `465` | Mail server. Port 465 uses TLS from the start; others only with `SMTP_SECURE=1` |
 | `MAIL_FROM` | `SMTP_USER` | Sender address |
 | `PUBLIC_URL` | where a super admin last logged in from | The page's address for the links in notice mails and from `reset-password`, such as `https://task.example.com` |
+| `TRUSTED_PROXIES` | this computer only | Proxies on other computers whose `X-Forwarded-For` tells who connected, as addresses or ranges separated by commas, such as `10.0.0.5, 10.1.0.0/16`. Login limits and the list of sessions go by that address. A proxy on this computer is always trusted |
 | `WEBHOOK_LOCAL` | off | `on` lets webhooks go to this computer too, such as to n8n run here; the metadata address of a cloud machine stays closed |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | none | Log in with an OpenID Connect provider (see below); all three turn it on |
 | `OIDC_NAME` | `SSO` | What the login button calls the provider, as in "Log in with Google" |
@@ -253,8 +382,8 @@ way is matched to the account with the email the provider has verified, and stay
 user ID. Nobody joins without an invite link: someone new uses the invite link and picks the SSO button there. Two-step
 login set up in Mira Task is still asked for. People can unlink the account under **Account → Security**.
 
-To reach it from outside your network, put it behind an HTTPS proxy that sends `X-Forwarded-Proto`; cookies then
-become Secure and the browser is told to use HTTPS only.
+Behind an HTTPS proxy that sends `X-Forwarded-Proto: https`, cookies become Secure and the browser is told to use
+HTTPS only. See [Where it runs: HTTPS](#where-it-runs-https).
 
 ## Backups
 

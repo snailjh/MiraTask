@@ -99,7 +99,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.28`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.29`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -597,6 +597,101 @@ docker compose exec app node server/backup.ts   # Docker에서 백업
 
 화면에서는 슈퍼관리자가 관리 → 백업 → 백업으로 되돌리기에서 백업을 고르고 내 비밀번호로 확인합니다. 서버가 다시 시작하면서 그 백업으로 바꿉니다. 복원은 첨부파일과 프로필 사진까지 되돌리고, 복원하기 전 자료도 먼저 백업해 둡니다. Docker에서는 `docker compose stop app` 뒤에 `docker compose run --rm app node server/restore.ts /data/backups/<파일>`을 실행합니다.
 
+## 어디서 쓰나요: HTTPS
+
+Mira Task는 그 자체로는 HTTP로 응답합니다. 서버 컴퓨터에서 쓰거나 사무실에서 시험해 보기에는 이것으로 충분합니다. 하지만 다른 컴퓨터에서 HTTP로 열면 브라우저가 HTTPS에만 주는 기능을 쓰지 못합니다. 데스크톱 알림을 켤 수 없고, 비밀번호와 쿠키가 네트워크에서 그대로 보입니다. 팀이 쓴다면 아래 방법 중 하나로 앞에 HTTPS를 두세요.
+
+### 인터넷에 공개할 때: Cloudflare 터널
+
+어디서나 접속하는 서버에 맞습니다. 서버의 `cloudflared`가 Cloudflare 쪽으로 연결을 열고, Cloudflare가 도메인을 자기 인증서로 받아 요청을 Mira Task에 넘깁니다. 포트를 열 필요가 없고 관리할 인증서도 없습니다. `HOST=127.0.0.1`은 그대로 두고, Cloudflare Zero Trust에서 도메인을 `http://localhost:4000`으로 보내는 터널을 만든 뒤, `PUBLIC_URL=https://task.example.com`을 넣습니다. 접속자 주소는 `CF-Connecting-IP`에서 읽습니다. Cloudflare는 응답을 100초까지 기다리고, 무료 요금제에서는 100MB까지 올릴 수 있습니다. 파일 하나의 한도도 100MB라 맞고, 그보다 큰 이사 파일은 명령줄의 `npm run move-in`으로 넣습니다.
+
+### 사내망에서 쓸 때
+
+1. **회사 프록시 뒤에 두기.** 회사에 인증서를 가진 리버스 프록시나 로드밸런서(nginx, Apache, F5, IIS 등)가 이미 있다면, 그 프록시가 요청을 Mira Task로 넘기게 합니다. Mira Task에는 `HOST=0.0.0.0`과 프록시 주소를 담은 `TRUSTED_PROXIES`, `PUBLIC_URL`을 넣고, 방화벽은 그 포트를 프록시 주소에만 엽니다.
+2. **같은 서버에 Caddy 두기.** Linux에서는 `./install-https.sh`가 설정합니다(아래). `./install.sh`도 끝에서 이것을 할지 묻습니다.
+3. **HTTP 그대로 쓰기.** `http://<서버>:4000`으로 시험해 보거나, 믿을 수 있는 네트워크의 작은 팀이 씁니다. 링크 복사와 함께 쓰기까지 모두 되지만, 데스크톱 알림은 켤 수 없고 주고받는 내용이 네트워크에서 보입니다.
+
+어떤 프록시든 다음을 지켜야 합니다.
+
+- `X-Forwarded-For`와 `X-Forwarded-Proto: https`를 보내고, `Host`는 바꾸지 않고 넘깁니다.
+- 응답을 모아 두지 않습니다(버퍼링 끄기). 화면은 `/api/events`의 긴 응답 하나(Server-Sent Events, 25초마다 ping)로 바뀐 내용을 받습니다.
+- 100MB까지 올릴 수 있게 합니다.
+
+nginx 예:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name task.example.com;
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;   # 서버 인증서, 그 뒤에 중간 인증서
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 100m;
+
+    location / {
+        proxy_pass http://10.0.0.20:4000;                 # Mira Task. TRUSTED_PROXIES에 이 프록시 주소
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+}
+server {
+    listen 80;
+    server_name task.example.com;
+    return 301 https://$host$request_uri;
+}
+```
+
+### install-https.sh로 Caddy 두기
+
+[Caddy](https://caddyserver.com)는 설정이 짧은 웹 서버로, 전달 헤더를 스스로 붙이고 `/api/events`도 모아 두지 않고 바로 넘깁니다. Linux에서 이 폴더의 `./install-https.sh`는 다음을 합니다.
+
+1. Caddy 공식 패키지로 설치합니다. Debian·Ubuntu는 apt, Fedora·RHEL·Rocky Linux·AlmaLinux는 dnf나 yum.
+2. 인증서를 확인합니다. 개인키와 짝이 맞는지, 이 도메인용인지, 만료되지 않았는지, 중간 인증서가 있는지 봅니다. 서버 인증서를 맨 앞에 두고, 두 파일을 Caddy만 읽을 수 있게 `/etc/caddy/certs`에 복사합니다.
+3. `/etc/caddy/Caddyfile`에 이 서버의 블록을 씁니다. 직접 쓴 Caddyfile이 있으면 내용은 그대로 두고 그 뒤에 붙이며, 먼저 `Caddyfile.before-mira-<시각>`으로 복사해 둡니다.
+4. firewalld나 ufw가 켜져 있으면 80·443번 포트를 엽니다.
+5. `.env`에 `HOST=127.0.0.1`(먼저 묻습니다)과 `PUBLIC_URL`을 넣고, HTTPS로 응답하는지 확인합니다.
+
+80번이나 443번 포트를 다른 프로그램이 쓰고 있으면 아무것도 바꾸지 않고 멈춥니다. 관리자 권한이 필요한 단계는 sudo로 합니다.
+
+```sh
+./install-https.sh --domain task.example.co.kr --cert fullchain.pem --key privkey.pem
+./install-https.sh --domain task.example.co.kr --pfx company.pfx    # IIS용 .pfx/.p12 파일 하나
+./install-https.sh --domain task.example.com --auto                 # Let's Encrypt, Caddy가 갱신
+```
+
+옵션 없이 실행하면 물어봅니다. 인증서를 새로 받으면 같은 명령을 새 파일로 다시 실행합니다. Caddy는 멈추지 않고 다시 읽고, Mira Task도 그대로 돕니다. `--auto`는 인터넷에서 이 도메인으로 이 서버의 80·443번에 들어올 수 있어야 해서, 사내망에서는 드뭅니다.
+
+다른 시스템에서 직접 설정한다면 Caddyfile은 이렇습니다.
+
+```
+task.example.co.kr {
+    tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem
+    reverse_proxy 127.0.0.1:4000
+}
+```
+
+### 인증서
+
+- **어떤 인증서.** 공인 인증기관의 인증서(회사의 와일드카드 인증서인 경우가 많습니다)는 어디서나 믿습니다. 회사 자체 인증기관(Active Directory 인증서 서비스 등)의 인증서는 그 루트 인증서가 깔린 컴퓨터에서 믿고, 회사 PC에는 보통 깔려 있습니다. 직접 서명한 인증서는 모두에게 경고가 떠서 권하지 않습니다.
+- **해마다 짧아지는 유효기간.** 공인 인증서는 2026년 3월부터 최대 200일, 2027년 3월부터 100일, 2029년 3월부터 47일이라 손으로 갱신하면 한 해에 여러 번 해야 합니다. 회사 자체 인증기관의 인증서는 이 제한을 받지 않습니다. 서버를 인터넷에 열지 않고 자동으로 갱신하려면 DNS로 확인하는 방식(DNS-01)을 씁니다. 공개 DNS에 있는 도메인의 레코드를 서버가 API로 바꿀 수 있어야 하고, 그 DNS 업체 플러그인을 넣어 빌드한 Caddy나 플러그인이 있는 certbot·acme.sh가 필요합니다.
+- **.pfx 파일**에는 인증서와 개인키가 함께 들어 있습니다. `./install-https.sh --pfx`가 풀어 주고, 직접 풀려면:
+
+  ```sh
+  openssl pkcs12 -in company.pfx -nokeys -out fullchain.pem          # 옛 Windows에서 만든 파일은 -legacy를 붙입니다
+  openssl pkcs12 -in company.pfx -nocerts -nodes -out privkey.pem
+  chmod 600 privkey.pem
+  ```
+
+- **중간 인증서.** 서버 인증서만 든 파일은 PC 브라우저에서는 나머지를 스스로 받아 열리지만, 휴대폰과 일부 프로그램에서는 열리지 않습니다. 인증기관이 준 중간 인증서를 `fullchain.pem`의 서버 인증서 뒤에 붙이세요.
+- **새 인증서를 넣은 뒤**에는 프록시가 다시 읽게 합니다: `sudo systemctl reload caddy` 또는 `sudo nginx -s reload`.
+- **만료일 확인:**
+
+  ```sh
+  openssl s_client -connect task.example.co.kr:443 -servername task.example.co.kr </dev/null 2>/dev/null | openssl x509 -noout -enddate
+  ```
+
 ## 설정
 
 | 환경 변수 | 기본값 | 설명 |
@@ -618,6 +713,7 @@ docker compose exec app node server/backup.ts   # Docker에서 백업
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.zoho.com`, `465` | 메일 서버. 465번은 처음부터 암호화하고, 다른 번호는 `SMTP_SECURE=1`일 때만 그렇게 합니다 |
 | `MAIL_FROM` | `SMTP_USER` | 보내는 사람 주소 |
 | `PUBLIC_URL` | 슈퍼관리자가 마지막으로 로그인한 주소 | 알림 메일의 링크와 `reset-password`가 알려 주는 링크에 쓸 이 서버의 주소. 예: `https://task.example.com` |
+| `TRUSTED_PROXIES` | 이 컴퓨터만 | 다른 컴퓨터에 있는 프록시 주소. 이 프록시가 보낸 `X-Forwarded-For`로 접속자를 알아냅니다. 쉼표로 나눈 주소나 범위로, 예: `10.0.0.5, 10.1.0.0/16`. 로그인 제한과 로그인 기기 목록이 그 주소를 씁니다. 같은 컴퓨터의 프록시는 늘 믿습니다 |
 | `WEBHOOK_LOCAL` | 꺼짐 | `on`이면 이 컴퓨터에서 도는 n8n 같은 곳으로도 웹훅을 보냅니다. 클라우드 메타데이터 주소는 그래도 막습니다 |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | 없음 | OpenID Connect 로그인 서버(아래 SSO 로그인). 셋 다 있어야 켜집니다 |
 | `OIDC_NAME` | `SSO` | 로그인 버튼에 쓰는 이름. 예: `Google`이면 "Google 계정으로 로그인" |
@@ -627,7 +723,7 @@ docker compose exec app node server/backup.ts   # Docker에서 백업
 
 리눅스에서 Docker로 실행한다면 LM Studio의 **Serve on Local Network**를 켜야 컨테이너에서 접속할 수 있습니다.
 
-사내망 밖에서 접속하게 하려면 HTTPS 프록시 뒤에 두고, 프록시가 `X-Forwarded-Proto` 헤더를 보내게 하세요. 그러면 로그인 쿠키에 Secure가 붙고, 브라우저에 HTTPS만 쓰라고 알립니다(HSTS).
+HTTPS 프록시가 `X-Forwarded-Proto: https`를 보내면 로그인 쿠키에 Secure가 붙고, 브라우저에 HTTPS만 쓰라고 알립니다(HSTS). [어디서 쓰나요: HTTPS](#어디서-쓰나요-https)를 보세요.
 
 **이메일 인증:** `SMTP_USER`와 `SMTP_PASS`가 있으면, 초대 링크로 가입할 때와 내 계정에서 이메일을 바꿀 때 그 주소로 6자리 인증번호를 보냅니다. 번호를 10분 안에 입력해야 가입되거나 주소가 바뀌고, 그 전에는 초대 링크도 쓰지 않은 채로 남습니다. 번호는 5번 틀리면 처음부터 다시 해야 하고, 다시 보내기는 1분에 한 번입니다. 메일은 같은 주소로 한 시간에 5통, 같은 곳(IP)에서 한 시간에 20통, 하루에 모두 400통까지 보냅니다. 처음 관리자를 만들 때와 이미 있는 계정은 확인하지 않습니다. 켜져 있는지는 슈퍼관리자가 **관리 → 보안**에서 봅니다.
 
@@ -635,7 +731,7 @@ docker compose exec app node server/backup.ts   # Docker에서 백업
 
 **비밀번호 찾기:** 메일이 켜져 있으면 로그인 화면의 **비밀번호를 잊으셨나요?**에서 이메일을 넣어 한 번만 쓰는 임시 비밀번호를 받습니다. 30분 안에 그것으로 로그인하면(2단계 인증을 쓰면 그 코드 다음에) 바로 새 비밀번호를 정해야 들어갑니다. 그때 다른 기기는 모두 로그아웃되고, **관리 기록**에 남습니다. 임시 비밀번호를 쓰기 전까지는 원래 비밀번호도 그대로 되므로, 남이 대신 요청해도 잠기지 않습니다. 가입된 이메일인지는 알려 주지 않으며, 같은 주소로 한 시간에 5번까지 요청할 수 있습니다. 메일이 꺼져 있으면 예전처럼 관리자에게 재설정 링크를 요청하라고 안내합니다.
 
-로그인은 같은 이메일로 15분에 10번, 같은 곳(IP)에서 15분에 30번 틀리면 15분 동안 막힙니다. Cloudflare 터널처럼 같은 컴퓨터에서 들어온 요청은 Cloudflare가 알려 주는 접속자 IP(`CF-Connecting-IP`)를 쓰고, 다른 컴퓨터에서 바로 들어온 요청은 그 헤더를 믿지 않고 실제 접속 주소를 씁니다. 화면은 다른 사이트 안에 띄울 수 없고, 서버가 준 스크립트 파일만 실행합니다.
+로그인은 같은 이메일로 15분에 10번, 같은 곳(IP)에서 15분에 30번 틀리면 15분 동안 막힙니다. 같은 컴퓨터의 프록시나 `TRUSTED_PROXIES`에 넣은 프록시를 거친 요청은 프록시가 알려 주는 접속자 IP(Cloudflare는 `CF-Connecting-IP`, Caddy·nginx는 `X-Forwarded-For`)를 쓰고, 다른 컴퓨터에서 바로 들어온 요청은 그 헤더를 믿지 않고 실제 접속 주소를 씁니다. 화면은 다른 사이트 안에 띄울 수 없고, 서버가 준 스크립트 파일만 실행합니다.
 
 ## 개발
 

@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-29
+
+- Unter Linux öffnet `./install-https.sh` Mira Task im Firmennetz über HTTPS: Es installiert Caddy aus dessen eigenen Paketen (apt, dnf oder yum), prüft die Zertifikatsdateien der Firma oder eine .pfx-Datei oder lässt ein Zertifikat automatisch ausstellen und stellt Mira Task dahinter. `./install.sh` bietet es am Ende an, und erneut mit einem neuen Zertifikat ausgeführt, erneuert es dieses. Die README beschreibt, wo und wie Mira Task läuft: im Internet mit einem Cloudflare-Tunnel, im Firmennetz hinter dem Proxy der Firma, mit Caddy oder einfach über HTTP.
+- Hinter Caddy oder nginx, auf diesem Computer oder auf einem anderen, der in der neuen Einstellung `TRUSTED_PROXIES` steht, richten sich die Anmeldegrenzen und die Liste der Sitzungen nach der eigenen Adresse jeder Person aus `X-Forwarded-For` und zählen nicht mehr alle als den Proxy.
+
 ## [0.2.28] - 2026-12-29
 
 - Auf einem Server, der ohne HTTPS geöffnet wird, etwa über seine Adresse im Firmennetz, funktionieren das gemeinsame Schreiben einer Dokumentseite und das Senden von Chatnachrichten wieder, und das Kopieren eines Links kopiert ihn; die Einstellung für Browser-Benachrichtigungen, die der Browser nur über HTTPS erlaubt, wird dort nicht angezeigt.

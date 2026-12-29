@@ -270,6 +270,15 @@ for _ in $(seq 1 30); do
     echo "$(t "로그" "Logs"): $LOGS"
     echo "$(t "지우기: ./install.sh --uninstall (데이터는 남습니다)" "Remove: ./install.sh --uninstall (the data stays)")"
     linger_note
+    # HTTPS in the network of a company, by Caddy on this server; on the internet a Cloudflare tunnel does it instead.
+    case "$(setting PUBLIC_URL)" in https://*) ;; *)
+      if [ "$(uname -s)" = Linux ] && [ "$SERVICE" = 1 ]; then
+        echo
+        https="$(ask "$(t '사내망에서 HTTPS로 쓰도록 이 서버에 Caddy를 설치할까요? 회사 인증서 파일이나 자동 발급으로 엽니다. 나중에는 ./install-https.sh (y/n)' \
+          'Install Caddy on this server, for HTTPS in the network of the company? It opens with certificate files of the company or one got by itself. Later: ./install-https.sh (y/n)')" n)"
+        case "$https" in y|Y|yes|예|ㅛ) exec "$APP/install-https.sh" ;; esac
+      fi ;;
+    esac
     exit 0
   fi
   sleep 1

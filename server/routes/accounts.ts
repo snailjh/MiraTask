@@ -18,6 +18,7 @@ import { TempPasswords } from '../tempPasswords.ts';
 import { MailSwitch, type SmtpConfig } from '../mail.ts';
 import { type Oidc, OidcClient, OidcError, type OidcPerson } from '../oidc.ts';
 import { DiskFull } from '../files.ts';
+import { clientAddress, trustedProxies } from '../clientAddress.ts';
 import { seenPeople } from '../access.ts';
 import type { ApiTokenRow, BoardRow, SessionRow, UserRow } from '../rows.ts';
 import { account, email, password, text } from '../schemas.ts';
@@ -140,23 +141,15 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
   }
   /** Of the places that logins come from. A whole office may share one. */
   const placeThrottle = new Throttle(30, 15 * 60 * 1000);
-  /**
-   * Where a request comes from: who is connected, or whom Cloudflare passes on when it is Cloudflare's tunnel on this
-   * computer that is connected. Anyone else could write that header themselves.
-   */
-  /** Who sent a request to us: the tunnel, from this computer, or someone straight from the network. */
-  const remoteOf = (c: Context) => {
-    const remote = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
-    return { remote, isTunnel: remote === undefined || /^(127\.|::1$|::ffff:127\.)/.test(remote) };
-  };
-  /** Where a request comes from: through the tunnel, the address it says it was sent from. */
-  const ipOf = (c: Context) => {
-    const { remote, isTunnel } = remoteOf(c);
-    return ((isTunnel && c.req.header('cf-connecting-ip')) || remote || null)?.slice(0, 64) ?? null;
-  };
-  /** The country Cloudflare finds the address in, which it says through the tunnel only. Not for unknown or Tor. */
+  /** The proxies whose word is taken for whom they pass on: this computer's, and those of TRUSTED_PROXIES. */
+  const isTrusted = trustedProxies();
+  /** Who is connected: a proxy, or someone straight from the network. */
+  const remoteOf = (c: Context) => (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
+  /** Where a request comes from: through a trusted proxy, the address it passes on (server/clientAddress.ts). */
+  const ipOf = (c: Context) => clientAddress(remoteOf(c), (name) => c.req.header(name), isTrusted)?.slice(0, 64) ?? null;
+  /** The country Cloudflare finds the address in, which it says through a trusted proxy only. Not for unknown or Tor. */
   const countryOf = (c: Context) => {
-    const code = remoteOf(c).isTunnel ? c.req.header('cf-ipcountry')?.toUpperCase() : undefined;
+    const code = isTrusted(remoteOf(c)) ? c.req.header('cf-ipcountry')?.toUpperCase() : undefined;
     return code && /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'T1' ? code : null;
   };
   const placeOf = (c: Context) => {

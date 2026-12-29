@@ -1379,6 +1379,28 @@ test('a place is only what Cloudflare says when it is its tunnel on this compute
   assert.equal(await from('127.0.0.1', '198.51.100.77', 'more@example.com'), 401, 'the tunnel passes on others');
 });
 
+test('behind Caddy or nginx each person is a place of their own, by X-Forwarded-For of a proxy that is trusted only', async () => {
+  process.env.TRUSTED_PROXIES = '10.0.0.5';
+  const { app, client, db } = setup();
+  delete process.env.TRUSTED_PROXIES;
+  await client()('POST', '/setup', admin);
+  const login = async (remoteAddress: string, forwarded: string, email: string, password = 'wrong-password') =>
+    (await app.request('/api/login', {
+      method: 'POST', headers: { 'x-mira': '1', 'content-type': 'application/json', 'x-forwarded-for': forwarded }, body: JSON.stringify({ email, password }),
+    }, { incoming: { socket: { remoteAddress } } })).status;
+  // One person guessing behind the proxy on this computer is stopped, and the others are not.
+  for (let i = 0; i < 30; i++) assert.equal(await login('127.0.0.1', '192.168.0.31', `nobody${i}@example.com`), 401);
+  assert.equal(await login('127.0.0.1', '192.168.0.31', admin.email, admin.password), 429);
+  assert.equal(await login('127.0.0.1', '192.168.0.32', admin.email, admin.password), 200, 'someone else behind the same proxy');
+  // A proxy on another computer, named in TRUSTED_PROXIES.
+  assert.equal(await login('10.0.0.5', '192.168.0.31', admin.email, admin.password), 429);
+  assert.equal(await login('10.0.0.5', '192.168.0.33', admin.email, admin.password), 200);
+  assert.equal((db.prepare("SELECT ip FROM sessions ORDER BY created_at DESC LIMIT 1").get() as { ip: string }).ip, '192.168.0.33', 'the login is noted where its person is');
+  // Someone straight from the network who writes the header: it is who is connected.
+  for (let i = 0; i < 30; i++) assert.equal(await login('192.168.0.40', `198.51.100.${i}`, `someone${i}@example.com`), 401);
+  assert.equal(await login('192.168.0.40', '198.51.100.99', admin.email, admin.password), 429);
+});
+
 test('who may bring people in: links to join are written down, listed and taken back', async () => {
   const { client } = setup();
   const boss = client();
