@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # 또는 Docker 
 
 ### Node로 직접 실행
 
-`./install.sh`는 Node.js 24 이상을 확인하고, 패키지를 설치하고 화면을 빌드한 뒤, 서비스로 등록합니다. 서비스는 컴퓨터가 켜지면 서버를 띄우고, 서버가 멈추면 다시 띄웁니다. macOS는 launchd, Linux는 systemd를 씁니다. Linux에서 root로 실행하면 이 폴더의 주인 계정으로 도는 시스템 서비스로, 아니면 사용자 서비스로 등록합니다.
+`./install.sh`는 Node.js 24 이상을 확인하고, 패키지를 설치하고 화면을 빌드한 뒤, 서비스로 등록합니다. Node.js 24 이상이 없으면 nodejs.org에서 이 컴퓨터용 Node.js 24를 받아(약 50MB, 함께 공개된 체크섬으로 확인) 이 폴더의 `.node`에 두고 씁니다. sudo가 필요 없고, 서비스와 **업데이트** 버튼도 그 Node를 씁니다. 서비스는 컴퓨터가 켜지면 서버를 띄우고, 서버가 멈추면 다시 띄웁니다. macOS는 launchd, Linux는 systemd를 씁니다. Linux에서 root로 실행하면 이 폴더의 주인 계정으로 도는 시스템 서비스로, 아니면 사용자 서비스로 등록합니다.
 
 - 포트와, 다른 컴퓨터에서 바로 접속하게 할지를 묻습니다.
 - `-y`는 기본값으로 진행하고, `--no-service`는 빌드만 하며, `--uninstall`은 서비스만 지우고 데이터는 남깁니다.
@@ -66,7 +66,7 @@ powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # 또는 Docker 
 Linux 서버 설치 순서:
 
 1. 관리자가 sudo 권한 없는 전용 계정 `mira`를 만듭니다.
-   - Node.js 24 이상은 모든 계정이 쓰도록 설치해야 합니다(배포판 패키지나 NodeSource). nvm으로 설치한 Node는 설치한 계정만 씁니다.
+   - Node.js 24 이상이 없어도 됩니다. `./install.sh`가 이 폴더의 `.node`에 받아 둡니다. 배포판 패키지나 NodeSource로 모든 계정이 쓰도록 설치해 두면 그것을 씁니다. nvm으로 설치한 Node는 설치한 계정만 씁니다.
 2. 관리자가 `sudo loginctl enable-linger mira`를 한 번 실행합니다.
    - linger가 꺼져 있으면 사용자 서비스는 그 계정이 로그인해 있는 동안만 돕니다. 켜면 부팅할 때 켜지고 로그아웃해도 계속 돕니다.
    - `sudo -u`나 `su`로 그 계정에 들어가면 linger가 켜져 있어야 그 계정의 systemd에 연결됩니다. 꺼져 있으면 스크립트가 알려 줍니다.
@@ -99,7 +99,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.29`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.30`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 

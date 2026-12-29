@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.30] - 2026-12-29
+
+- On macOS and Linux, `./install.sh` gets Node.js 24 from nodejs.org when the computer has no Node.js 24 or later, checks it against the published checksums and keeps it in `.node` of the Mira Task folder. No sudo is needed, so an account without administrator rights gets it too, and the service and the **Update** button use it.
+
 ## [0.2.29] - 2026-12-29
 
 - On Linux, `./install-https.sh` opens Mira Task over HTTPS in a company network: it installs Caddy from its own packages (apt, dnf or yum), checks the company's certificate files or a .pfx file, or has one issued automatically, and puts Mira Task behind it. `./install.sh` offers it at the end, and running it again with a new certificate renews it. The README tells where Mira Task runs and how: a Cloudflare tunnel on the internet, and in a company network the company's proxy, Caddy, or plain HTTP.

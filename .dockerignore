@@ -9,3 +9,4 @@ models
 logs
 compose.override.yaml
 mira-backups
+.node

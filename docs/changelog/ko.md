@@ -4,6 +4,10 @@ Mira Task의 버전마다 바뀐 것입니다. [CHANGELOG.md](../../CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.2.30] - 2026-12-29
+
+- macOS와 Linux에서 `./install.sh`가, 컴퓨터에 Node.js 24 이상이 없으면 nodejs.org에서 Node.js 24를 받아 공개된 체크섬으로 확인한 뒤 Mira Task 폴더의 `.node`에 둡니다. sudo가 필요 없어 관리자 권한이 없는 계정에서도 되고, 서비스와 **업데이트** 버튼도 그 Node를 씁니다.
+
 ## [0.2.29] - 2026-12-29
 
 - Linux에서 `./install-https.sh`로 사내망의 Mira Task를 HTTPS로 열 수 있습니다. Caddy를 공식 패키지(apt, dnf, yum)로 설치하고, 회사 인증서 파일이나 .pfx 파일을 확인해 넣거나 자동 발급을 받아, Mira Task를 그 뒤에 둡니다. `./install.sh`도 끝에서 이것을 할지 묻고, 새 인증서로 다시 실행하면 갱신됩니다. README에 어디서 어떻게 쓰는지 정리했습니다. 인터넷에서는 Cloudflare 터널, 사내망에서는 회사 프록시, Caddy, 또는 HTTP 그대로.

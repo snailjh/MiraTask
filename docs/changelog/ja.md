@@ -4,6 +4,10 @@ Mira Taskの各バージョンで変わったことです。[CHANGELOG.md](../..
 
 ## [Unreleased]
 
+## [0.2.30] - 2026-12-29
+
+- macOSとLinuxでは、コンピューターにNode.js 24以上がないと`./install.sh`がnodejs.orgからNode.js 24を取得し、公開されたチェックサムで確認してMira Taskフォルダーの`.node`に置きます。sudoは不要なので管理者権限のないアカウントでも使え、サービスと**アップデート**ボタンもそのNodeを使います。
+
 ## [0.2.29] - 2026-12-29
 
 - Linux では `./install-https.sh` で社内ネットワークの Mira Task を HTTPS で開けます。Caddy を公式パッケージ（apt、dnf、yum）でインストールし、会社の証明書ファイルや .pfx ファイルを確認して入れるか自動で発行を受け、Mira Task をその後ろに置きます。`./install.sh` も最後に実行するか尋ね、新しい証明書でもう一度実行すると更新されます。README に、どこでどう使うかをまとめました。インターネットでは Cloudflare トンネル、社内ネットワークでは会社のプロキシ、Caddy、または HTTP のまま。

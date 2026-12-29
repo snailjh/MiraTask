@@ -114,15 +114,18 @@ The scripts speak Korean on a computer set to Korean and English elsewhere; `MIR
 ### Node.js
 
 `./install.sh` checks for Node.js 24 or later, installs the packages, builds the page and registers a service that
-starts the server with the computer and again if it stops: launchd on macOS, systemd on Linux (a user service, or a
-system one run as the folder's owner when run as root). It asks for the port and whether other computers may connect
+starts the server with the computer and again if it stops. Without Node.js 24 or later, it gets Node.js 24 for this
+computer from nodejs.org (about 50 MB, checked against the checksums published with it) and keeps it in `.node` in this
+folder: no sudo is needed, and the service and the **Update** button use it from there. The service is launchd on
+macOS, systemd on Linux (a user service, or a system one run as the folder's owner when run as root). It asks for the port and whether other computers may connect
 directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
 Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`).
 
 On a Linux server, run it as an account of its own without sudo rights, such as `mira`:
 
-1. An administrator makes the account. Node.js 24 or later has to be there for every account, as from the
-   distribution's packages or NodeSource: one put in with nvm is only its owner's.
+1. An administrator makes the account. Node.js need not be there: `./install.sh` gets it into `.node` of the folder.
+   One for every account, from the distribution's packages or NodeSource, is used instead where it is 24 or later;
+   one put in with nvm is only its owner's.
 2. An administrator turns on linger for it, once. A user service otherwise runs only while the account is logged in;
    with linger it starts at boot and stays on after logout. Entered with `sudo -u` or `su`, the account reaches its
    systemd only with linger on, and the script says so if it is not.
@@ -182,7 +185,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.29` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.30` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it

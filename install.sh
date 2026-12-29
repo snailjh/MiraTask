@@ -13,8 +13,8 @@ Mira Task를 이 폴더에서 바로 실행하도록 설치합니다(Docker 없�
   ./install.sh --no-service  서비스로 등록하지 않고 빌드만
   ./install.sh --uninstall   서비스만 지웁니다. 데이터와 .env는 그대로 둡니다
   ./install.sh -y            묻지 않고 기본값으로. 처음 설정의 기본값은 MIRA_PORT, MIRA_LAN(y/n), MIRA_LLM_URL로 줍니다
-하는 일: Node 24 확인 → npm ci → 빌드 → .env 만들기(처음 한 번) → 기존 DB 백업 →
-         서비스 등록(macOS는 launchd, Linux는 systemd) → 응답 확인.
+하는 일: Node 24 확인(없으면 nodejs.org에서 받아 이 폴더의 .node에) → npm ci → 빌드 →
+         .env 만들기(처음 한 번) → 기존 DB 백업 → 서비스 등록(macOS는 launchd, Linux는 systemd) → 응답 확인.
 데이터는 .env의 DATA_DIR(기본: 이 폴더의 data)에, 설정은 이 폴더의 .env에 둡니다.
 안내는 컴퓨터의 언어를 따릅니다. MIRA_LANG=ko 또는 MIRA_LANG=en으로 고릅니다.
 HELP
@@ -25,8 +25,9 @@ Installs Mira Task to run from this folder with Node.js, without Docker.
   ./install.sh --uninstall   Remove the service only. Data and .env stay
   ./install.sh -y            Ask nothing and take the defaults. MIRA_PORT, MIRA_LAN (y/n) and MIRA_LLM_URL give
                              the defaults of the first setup
-What it does: checks for Node 24 → npm ci → build → writes .env (the first time) → backs up the database →
-              registers a service (launchd on macOS, systemd on Linux) → waits for an answer.
+What it does: checks for Node 24 (gets it from nodejs.org into .node here if missing) → npm ci → build →
+              writes .env (the first time) → backs up the database → registers a service (launchd on macOS,
+              systemd on Linux) → waits for an answer.
 Data goes in DATA_DIR of .env (by default the data folder here), settings in the .env of this folder.
 Messages follow the language of the computer. MIRA_LANG=ko or MIRA_LANG=en chooses.
 HELP
@@ -112,10 +113,54 @@ if [ "$UNINSTALL" = 1 ]; then
 fi
 
 say "$(t "Node.js 확인" "Checking Node.js")"
+LOCAL_NODE="$APP/.node"
+major_of() { "$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+# Node.js 24 from nodejs.org into .node of this folder, checked against the checksums published with it: no sudo, so
+# an account without administrator rights gets it too, and the service and the Update button use it from there.
+fetch_node() {
+  local os arch base list file sum tmp
+  case "$OS" in Darwin) os=darwin ;; *) os=linux ;; esac
+  case "$(uname -m)" in x86_64|amd64) arch=x64 ;; arm64|aarch64) arch=arm64 ;; *) arch="" ;; esac
+  [ -n "$arch" ] || die "$(t "이 CPU($(uname -m))용 Node.js는 받을 수 없습니다. Node.js 24 이상을 직접 설치하세요" "There is no Node.js to get for this CPU ($(uname -m)). Install Node.js 24 or later yourself"): https://nodejs.org"
+  if [ "$os" = linux ] && ldd --version 2>&1 | grep -qi musl; then
+    die "$(t "musl을 쓰는 Linux(Alpine 등)에는 nodejs.org의 Node.js가 돌지 않습니다. 배포판 패키지로 Node.js 24 이상을 설치하세요." "The Node.js of nodejs.org does not run on Linux with musl, such as Alpine. Install Node.js 24 or later from the distribution's packages.")"
+  fi
+  command -v curl >/dev/null || die "$(t "Node.js를 받으려면 curl이 필요합니다." "curl is needed to get Node.js.")"
+  base="https://nodejs.org/dist/latest-v24.x"
+  list="$(curl -fsSL "$base/SHASUMS256.txt")" || die "$(t "nodejs.org에 연결하지 못했습니다" "Could not reach nodejs.org"): $base"
+  file="$(printf '%s\n' "$list" | awk -v want="-$os-$arch.tar.gz" 'index($2, want) && $2 ~ /^node-v24\./ {print $2; exit}')"
+  sum="$(printf '%s\n' "$list" | awk -v f="$file" '$2 == f {print $1; exit}')"
+  [ -n "$file" ] && [ -n "$sum" ] || die "$(t "nodejs.org에 이 컴퓨터용 Node.js 24가 없습니다" "nodejs.org has no Node.js 24 for this computer"): $os-$arch"
+  local answer
+  answer="$(ask "$(t "Node.js 24 이상이 없습니다. nodejs.org에서 ${file%.tar.gz}(약 50MB)를 받아 이 폴더의 .node에 둘까요? (y/n)" \
+    "Node.js 24 or later is missing. Get ${file%.tar.gz} (about 50 MB) from nodejs.org and keep it in .node of this folder? (y/n)")" y)"
+  case "$answer" in y|Y|yes|예|ㅛ) ;; *) die "$(t "Node.js 24 이상을 설치한 뒤 다시 실행하세요" "Install Node.js 24 or later, then run this again"): https://nodejs.org" ;; esac
+  tmp="$(mktemp -d)"
+  curl -fL --progress-bar -o "$tmp/$file" "$base/$file" || { rm -rf "$tmp"; die "$(t "Node.js를 받지 못했습니다" "Could not get Node.js"): $base/$file"; }
+  local got
+  if command -v sha256sum >/dev/null; then got="$(sha256sum "$tmp/$file" | cut -d' ' -f1)"; else got="$(shasum -a 256 "$tmp/$file" | cut -d' ' -f1)"; fi
+  [ "$got" = "$sum" ] || { rm -rf "$tmp"; die "$(t "받은 Node.js의 체크섬이 맞지 않습니다. 다시 실행해 보세요." "The checksum of the Node.js got does not match. Try again.")"; }
+  mkdir "$tmp/node"
+  tar -xzf "$tmp/$file" -C "$tmp/node" --strip-components 1 || { rm -rf "$tmp"; die "$(t "받은 Node.js를 풀지 못했습니다" "Could not unpack the Node.js got"): $file"; }
+  "$tmp/node/bin/node" -v >/dev/null 2>&1 || { rm -rf "$tmp"; die "$(t "받은 Node.js가 이 컴퓨터에서 돌지 않습니다. 오래된 Linux(glibc 2.28 미만)일 수 있습니다. 배포판 패키지로 Node.js 24 이상을 설치하세요." "The Node.js got does not run here, as on an old Linux (glibc before 2.28). Install Node.js 24 or later from the distribution's packages.")"; }
+  rm -rf "$LOCAL_NODE"
+  mv "$tmp/node" "$LOCAL_NODE"
+  rm -rf "$tmp"
+  # Installed as root, the folder's owner runs it.
+  [ "$OS" = Linux ] && [ "$(id -u)" = 0 ] && [ "${RUN_AS:-root}" != root ] && chown -R "$RUN_AS" "$LOCAL_NODE"
+  echo "$(t "받았습니다" "Got it"): $LOCAL_NODE"
+}
 NODE="$(command -v node || true)"
-[ -n "$NODE" ] || die "$(t "node가 없습니다. Node.js 24 이상을 설치하세요" "node is missing. Install Node.js 24 or later"): https://nodejs.org (macOS: brew install node)"
-major="$("$NODE" -p 'process.versions.node.split(".")[0]')"
-[ "$major" -ge 24 ] || die "$(t "Node.js 24 이상이 필요합니다. 지금은 $("$NODE" -v)입니다." "Node.js 24 or later is needed. This is $("$NODE" -v).")"
+if [ -z "$NODE" ] || [ "$(major_of "$NODE")" -lt 24 ]; then
+  [ -n "$NODE" ] && echo "$(t "이 컴퓨터의 Node.js는 $("$NODE" -v)이라 쓰지 않습니다" "The Node.js of this computer is $("$NODE" -v), too old"): $NODE"
+  # In the body of an if, not after || or && or in a condition, where set -e would not hold inside it.
+  have=0
+  [ -x "$LOCAL_NODE/bin/node" ] && [ "$(major_of "$LOCAL_NODE/bin/node")" -ge 24 ] && have=1
+  if [ "$have" != 1 ]; then fetch_node; fi
+  NODE="$LOCAL_NODE/bin/node"
+fi
+# npm, and the node it runs, from the same place.
+export PATH="$(dirname "$NODE"):$PATH"
 command -v npm >/dev/null || die "$(t "npm이 없습니다. Node.js를 다시 설치하세요." "npm is missing. Install Node.js again.")"
 echo "node $("$NODE" -v) ($NODE)"
 
@@ -178,7 +223,11 @@ fi
 if [ "$SERVICE" = 0 ] || [ "$KIND" = none ]; then
   [ "$KIND" = none ] && [ "$SERVICE" = 1 ] && t "systemd가 없어 서비스로 등록하지 않았습니다." "No service was registered: there is no systemd." && echo
   say "$(t "준비되었습니다" "Ready")"
-  echo "$(t "실행" "Run"): cd '$APP' && npm start"
+  if [ "$NODE" = "$LOCAL_NODE/bin/node" ]; then
+    echo "$(t "실행" "Run"): cd '$APP' && PATH=\"\$PWD/.node/bin:\$PATH\" npm start"
+  else
+    echo "$(t "실행" "Run"): cd '$APP' && npm start"
+  fi
   echo "$(t "주소" "Address"): http://localhost:$PORT"
   exit 0
 fi
