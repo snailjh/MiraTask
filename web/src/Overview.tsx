@@ -10,7 +10,6 @@ import { waitText } from './format.ts';
 import type { BoardDetail, Card, Column, Notice, User } from '../../shared/types.ts';
 import { api, useBoards, useCardNotes, useNotices } from './api.ts';
 import { columnName, daysUntil, formatDay, formatDue, formatTime, unfinishedBefore } from './format.ts';
-import { BoardTalk, BoardTalkForm, TALK_PART, useBoardChat } from './BoardChat.tsx';
 import { NoticeList } from './Notices.tsx';
 import { kindOf } from './Pickers.tsx';
 import { Rail, type RailItem } from './Rail.tsx';
@@ -45,7 +44,6 @@ function Asked({ asked, me }: { asked: Notice[]; me: User }) {
 /** Beside the board while no card is open: what to look at next. */
 export function Overview({ data, users, me }: { data: BoardDetail; users: User[]; me: User }) {
   const aiEnabled = useAiEnabled('summaries');
-  const chatEnabled = useAiEnabled('chat');
   const { board, cards } = data;
   const boards = useBoards().data ?? [];
   const isPersonal = boards.some((item) => item.id === board.id && item.isPersonal);
@@ -79,8 +77,6 @@ export function Overview({ data, users, me }: { data: BoardDetail; users: User[]
   const area = useRef<HTMLDivElement>(null);
   const parts: RailItem[] = groups.filter((g) => g.cards.length).map((g) => ({ id: g.name, name: tr(g.name), Icon: MARKS[g.mark], count: g.cards.length }));
   if (asked.length) parts.unshift({ ...ASKED_PART, count: asked.length });
-  if (chatEnabled) parts.push(TALK_PART);
-  const chat = useBoardChat(board.id);
 
   return (
     <>
@@ -106,9 +102,7 @@ export function Overview({ data, users, me }: { data: BoardDetail; users: User[]
           {!facts && !asked.length && (
             <p className="muted">{tr("남은 작업이 없습니다. 할 일과 나에게 온 말이 여기에 모입니다. ")}</p>
           )}
-          <BoardTalk chat={chat} data={data} cards={known} users={users} />
         </div>
-        <BoardTalkForm chat={chat} />
       </section>
     </>
   );

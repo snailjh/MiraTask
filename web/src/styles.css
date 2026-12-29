@@ -492,11 +492,6 @@ main:focus { outline: none; }
 .card:hover { background: linear-gradient(var(--hover), var(--hover)), var(--surface); }
 .card[data-process] { border-color: var(--process-line); background: var(--process); }
 .card[data-process]:hover { background: linear-gradient(var(--hover), var(--hover)), var(--process); }
-/* A mission of the tutorial: what to do, not work, so it looks unlike the cards made for practice. */
-.card[data-mission]:not([data-open]) { border: 1px dashed var(--accent); box-shadow: none; }
-.card-process.mission-mark { color: var(--accent); }
-/* On the 시작하기 board the open card is told by its panel, so that no blue there looks like what to do. */
-.board[data-tutorial] .card[data-open] { border-color: var(--line); background: var(--surface); box-shadow: var(--shadow); }
 /* A step whose turn has not come is grey instead of purple. */
 .card[data-waiting] { border: 1px dashed var(--faint-line); background: var(--inactive); box-shadow: none; }
 .card[data-waiting]:hover { background: linear-gradient(var(--hover), var(--hover)), var(--inactive); }
@@ -1833,16 +1828,13 @@ textarea.editable[readonly] { cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .weeks i, .priority .lit, .no-assignee, .caret, .split-arrow svg { animation: none !important; } }
 /* Questions about one board, under its summary */
-.board-talk { margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line); }
-.board-talk h3 { margin-bottom: -2px; }
-.board-talk .turn a { color: var(--accent); font-weight: 600; text-decoration: none; }
-.board-talk .turn a:hover { text-decoration: underline; }
-.board-talk-form .talk-form textarea { min-height: 40px; }
-.board-talk-form .new-talk { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.help-talk .turn a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.help-talk .turn a:hover { text-decoration: underline; }
+.help-talk .new-talk { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 /* An answer, and the cards it names: each unfolds under it, so the conversation stays in sight */
 .answer { display: grid; justify-items: start; gap: 6px; max-width: 88%; }
 .answer > .turn { max-width: 100%; }
-.board-talk .card-ref { color: var(--accent); font: inherit; font-weight: 600; }
+.help-talk .card-ref { color: var(--accent); font: inherit; font-weight: 600; }
 .answer-cards { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 4px; }
 .answer-card { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 10px 3px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--ground); font-size: 12.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .answer-card:hover { border-color: var(--accent); }
@@ -1888,63 +1880,42 @@ textarea.editable[readonly] { cursor: default; }
 .email-code input.otp-input { justify-self: start; }
 .email-code-actions { display: flex; gap: 4px; margin-left: -8px; }
 
-/* The tutorial: where one is with it in the top bar, and what to press blinking. */
-.topbar > .tutorial-bar { flex: 0 1 auto; gap: 8px; min-width: 0; max-width: 620px; height: 32px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
-.tutorial-bar > svg { flex: none; }
-.tutorial-bar > b { flex: none; font-weight: 650; }
-.topbar .tutorial-bar :is(a, button) { height: 26px; padding: 0 8px; border-radius: 5px; color: inherit; white-space: nowrap; }
-.topbar .tutorial-bar .tutorial-hint { overflow: hidden; white-space: nowrap; color: var(--ink); text-overflow: ellipsis; }
-.topbar .tutorial-bar :is(.tutorial-go, button) { flex: none; font-weight: 600; }
-.topbar .tutorial-bar :is(a, button):hover { background: color-mix(in srgb, var(--accent) 12%, transparent); text-decoration: none; }
-/* When it is all done. */
-.tutorial-done { width: min(100% - 32px, 420px); }
-.tutorial-done .dialog-body { display: grid; justify-items: start; gap: 8px; }
-.tutorial-done-mark { color: var(--tutorial-now); }
-.tutorial-done p { margin: 0; }
-.tutorial-done .dialog-foot { justify-self: end; margin-top: 8px; }
-/* What to press now, in the brand's green, apart from the blue of the bar and of what is chosen. */
-:root { --tutorial-now: light-dark(#00a652, #3ddc84); }
-@keyframes blink-ring { 0%, 100% { box-shadow: 0 0 0 2px var(--tutorial-now), 0 0 0 4px color-mix(in srgb, var(--tutorial-now) 35%, transparent); } 50% { box-shadow: 0 0 0 2px var(--tutorial-now), 0 0 0 9px transparent; } }
-[data-blink] { position: relative; z-index: 4; animation: blink-ring 1.2s ease-in-out infinite; }
-/* The number of the mission at the corner of what to press. */
-.tutorial-step { position: fixed; top: 0; left: 0; z-index: 60; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--tutorial-now); color: light-dark(#fff, #0b2a17); font-size: 11px; font-weight: 750; line-height: 1; box-shadow: 0 0 0 2px var(--ground); pointer-events: none; }
-.tutorial-step[hidden] { display: none; }
-/* The bar itself: its outline flashes, slower and thinner than what to press, so that the tutorial is seen. */
-.topbar > .tutorial-bar { outline: 2px solid var(--accent); outline-offset: 1px; animation: bar-ring 2.4s ease-in-out infinite; }
-@keyframes bar-ring { 0%, 100% { outline-color: var(--accent); } 50% { outline-color: transparent; } }
-@media (prefers-reduced-motion: reduce) { [data-blink] { animation: none; box-shadow: 0 0 0 2px var(--tutorial-now); } .topbar > .tutorial-bar { animation: none; } }
-.help-tutorial { display: flex; align-items: center; gap: 14px; margin: 0 0 24px; padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); }
-.help-tutorial > svg { flex: none; color: var(--accent); }
-.help-tutorial > div { flex: 1; }
-.help-tutorial p { margin: 2px 0 0; font-size: 13px; }
+/* What 도움말 shows to press, in the brand's green, apart from the blue of what is chosen. */
+:root { --point: light-dark(#00a652, #3ddc84); }
+@keyframes blink-ring { 0%, 100% { box-shadow: 0 0 0 2px var(--point), 0 0 0 4px color-mix(in srgb, var(--point) 35%, transparent); } 50% { box-shadow: 0 0 0 2px var(--point), 0 0 0 9px transparent; } }
 /* 도움말: questions answered from the manual, and its contents. */
 .help-talk .answer { display: grid; gap: 6px; }
 /* The question is asked at the bottom, and only the talk above it scrolls. */
 .help-talk { display: flex; flex-direction: column; min-height: 0; }
 .help-turns { display: grid; flex: 1; align-content: start; gap: 10px; min-height: 0; overflow: auto; }
+/* Mira, in the chat: her face as one there, and her conversation filling the chat below its title. */
+.mira-avatar { display: inline-grid; flex: none; place-items: center; }
+.mira-avatar > .mira-face { width: 100%; height: 100%; }
+.direct-chat-dock > .help-talk { flex: 1; }
+.direct-chat-dock .help-turns { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; }
+/* Her lines and one's own, as those of the chat with people: her face beside hers, one's own on the right. */
+.mira-line { display: flex; align-items: flex-start; gap: 8px; max-width: 94%; min-width: 0; }
+.mira-line[data-mine] { flex-direction: column; align-items: flex-end; align-self: flex-end; max-width: 88%; }
+.mira-line > .mira-avatar { margin-top: 2px; }
+.mira-line-body { display: grid; gap: 4px; min-width: 0; }
+.mira-line .turn { max-width: 100%; padding: 9px 12px; border-radius: 10px 10px 10px 2px; background: var(--column); line-height: 1.55; }
+.mira-line .turn[data-role='me'] { border-radius: 10px 10px 2px 10px; background: var(--accent-soft); }
+.mira-line time { color: var(--muted); font-size: 11px; }
+.mira-line .help-sources { flex-direction: column; gap: 2px; }
+.mira-line .help-sources .direct-chat-page { margin-top: 0; }
+.direct-chat-dock .help-talk .talk-form { padding: 10px 12px 12px; }
+.direct-chat-dock > .mira-off { flex: 1; padding: 14px; justify-items: start; }
+.direct-chat-list > .direct-chat-with-mira { border-bottom: 1px solid var(--line); }
 .help-limit { justify-self: start; margin: 0; padding: 6px 11px; border-radius: 8px; background: color-mix(in srgb, var(--warning, #d29922) 14%, transparent); font-size: 13px; }
-/* Where to begin what was asked, which Help makes blink: as the tutorial's, until pressed. */
+/* Where to begin what was asked, which 도움말 makes blink, with an arrow at it, until pressed. */
 [data-point] { position: relative; z-index: 4; animation: blink-ring 1.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { [data-point] { animation: none; box-shadow: 0 0 0 2px var(--tutorial-now); } }
-.help-point { justify-self: start; margin: 0; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tutorial-now) 16%, transparent); font-size: 13px; font-weight: 600; }
-/* Mira, peeking in at the lower right corner from beyond the window's edge, her head tilted; nearer when looked at. */
-.mira-peek { position: relative; width: var(--rail); height: 32px; padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer; }
-/* Half hidden behind the edge of the side one is on; running across to the other, and out when pressed. */
-.mira-peek-face { position: absolute; top: 2px; left: 1px; width: 37px; height: 28px; transform: translateX(-52%); transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1); }
-.mira-peek[data-side='right'] .mira-peek-face { transform: translateX(52%); }
-.mira-peek:hover .mira-peek-face { transform: translateX(-32%); }
-.mira-peek[data-side='right']:hover .mira-peek-face { transform: translateX(32%); }
-.mira-peek[data-open] .mira-peek-face, .mira-peek[data-open]:hover .mira-peek-face { transform: none; }
-.mira-peek:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 9px; }
-.mira-peek-face > .mira-face { display: block; width: 100%; height: 100%; }
-@media (prefers-reduced-motion: reduce) { .mira-peek-face { transition: none; } }
-.mira-chat { position: fixed; z-index: 41; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(380px, calc(100vw - 36px)); max-height: min(560px, calc(100vh - 80px)); border-radius: 14px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / 0.22), inset 0 0 0 1px var(--line); overflow: hidden; }
-.mira-chat > header { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line); }
-.mira-chat > header > .muted { grid-column: 1; font-size: 12.5px; }
-.mira-chat > header > button { grid-row: 1 / span 2; grid-column: 2; align-self: start; }
-.mira-chat .help-turns { padding: 12px 14px; }
-.mira-chat .help-tutorial { margin: 0 0 4px; padding: 10px 12px; gap: 10px; }
-.mira-chat .talk-form { padding: 10px 14px 14px; }
+@media (prefers-reduced-motion: reduce) { [data-point] { animation: none; box-shadow: 0 0 0 2px var(--point); } }
+.point-arrow { position: fixed; z-index: 2147483000; width: 28px; height: 34px; color: var(--point); pointer-events: none; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); animation: point-nudge 0.9s ease-in-out infinite; }
+.point-arrow[data-way='up'] { rotate: 180deg; }
+.point-arrow svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes point-nudge { 50% { translate: 0 5px; } }
+@media (prefers-reduced-motion: reduce) { .point-arrow { animation: none; } }
+.help-point { justify-self: start; margin: 0; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--point) 16%, transparent); font-size: 13px; font-weight: 600; }
 .help-understood { justify-self: start; margin: 0; color: var(--muted); font-size: 12.5px; font-style: italic; }
 .help-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .help-sources .link, .help-sources span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--column); color: var(--ink); font-size: 12.5px; box-shadow: inset 0 0 0 1px var(--line); }

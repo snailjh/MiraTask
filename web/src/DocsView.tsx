@@ -6,8 +6,7 @@ import { headingsOf, isWithin, outline, pagesAbove, pagesUnder, treeOrder } from
 import { searchWords } from '../../shared/search.ts';
 import { NO_RIGHTS, pageRightsOf } from '../../shared/ownership.ts';
 import { isAdmin, isSuper, type Backlink, type BoardDetail, type Card, type User } from '../../shared/types.ts';
-import { api, queryClient, useAction, useAiEnabled, useBoards, useCard, useSaveCard, useStarPage } from './api.ts';
-import { BoardTalk, BoardTalkForm, useBoardChat } from './BoardChat.tsx';
+import { api, queryClient, useAction, useAiEnabled, useCard, useSaveCard, useStarPage } from './api.ts';
 import { BoardMenu } from './BoardColumn.tsx';
 import { CARD_PAGES, CardPageView } from './CardPages.tsx';
 import { tidyBody } from './tidy.ts';
@@ -57,8 +56,6 @@ function useFoldedPages(boardId: number) {
  */
 export function DocsView({ data, users, me, cardNumber, cardPage, side }: { data: BoardDetail; users: User[]; me: User; cardNumber: number | null; cardPage: CardPage | null; side: Side | null }) {
   const { board, cards } = data;
-  const boards = useBoards();
-  const item = boards.data?.find((b) => b.id === board.id);
   const saveCard = useSaveCard();
   const action = useAction();
   const removeBoard = useAction(() => navigate('/', { replace: true }));
@@ -188,7 +185,7 @@ export function DocsView({ data, users, me, cardNumber, cardPage, side }: { data
       {/* What is on the right, on its own: if it cannot be shown, the tree on the left goes on. */}
       <Guard resetKey={`${open?.id}-${cardPage}-${side}`}>
       {side === 'guide' && !open && <GuideView board={board} canWrite={data.isOwner} users={users} me={me} onClose={() => navigate(`/b/${board.id}`)} />}
-      {!side && !open && <DocsHome data={data} users={users} pathOf={pathOf} onCreate={data.canWork ? (t) => void create(null, t) : undefined} hasTalk={!!item} />}
+      {!side && !open && <DocsHome data={data} pathOf={pathOf} onCreate={data.canWork ? (t) => void create(null, t) : undefined} />}
       {cardNumber !== null && !open && (
         <div className="docs-missing">
           <p role="alert">{tr("페이지를 찾을 수 없습니다. 삭제되었을 수 있습니다.")}</p>
@@ -508,11 +505,9 @@ function PageEnd({ page, data, pathOf, onAdd }: { page: Card; data: BoardDetail;
   );
 }
 
-/** The board itself, with no page open: what was written last, and the AI to ask about the pages. */
-function DocsHome({ data, users, pathOf, onCreate, hasTalk }: { data: BoardDetail; users: User[]; pathOf: (c: Card) => string; onCreate?: (template: (typeof TEMPLATES)[number]) => void; hasTalk: boolean }) {
-  const chat = useBoardChat(data.board.id);
+/** The board itself, with no page open: what was written last. Its pages are asked about in 도움말. */
+function DocsHome({ data, pathOf, onCreate }: { data: BoardDetail; pathOf: (c: Card) => string; onCreate?: (template: (typeof TEMPLATES)[number]) => void }) {
   const recent = data.cards.toSorted((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')).slice(0, 12);
-  const known = data.cards.map((c) => ({ id: c.id, number: c.number, title: c.title, path: pathOf(c), hasAssignee: false }));
   return (
     <section className="docs-home overview" aria-label={data.board.name}>
       <header className="panel-header"><h2><BookText size={18} />{data.board.name}</h2></header>
@@ -543,9 +538,7 @@ function DocsHome({ data, users, pathOf, onCreate, hasTalk }: { data: BoardDetai
             </ul>
           ) : <p className="muted">{tr("아직 페이지가 없습니다. 기술 문서나 업무 문서 틀로 시작해 보세요.")}</p>}
         </section>
-        {hasTalk && <BoardTalk chat={chat} data={data} cards={known} users={users} />}
       </div>
-      {hasTalk && <BoardTalkForm chat={chat} placeholder={tr("이 문서들에 대해 AI에게 묻기. 예: 백업은 어떤 순서로 하나요?")} />}
     </section>
   );
 }

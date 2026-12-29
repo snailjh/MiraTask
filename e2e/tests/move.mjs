@@ -24,7 +24,7 @@ const api = async (page, method, path, data) => {
 // The new server, started again whenever it stops, as launchd and Docker do.
 const server = spawn('bash', ['-c', 'while true; do node server/index.ts; sleep 0.3; done'], {
   cwd: process.env.E2E_APP, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-  env: { ...process.env, PORT: '4556', DATA_DIR: join(work, 'data'), AI_SETUP_CHECK: 'off', TUTORIAL: 'off', LLM_URL: 'http://127.0.0.1:9/v1', LABEL_DELAY: '36000000' },
+  env: { ...process.env, PORT: '4556', DATA_DIR: join(work, 'data'), AI_SETUP_CHECK: 'off', HELP_GREETING: 'off', LLM_URL: 'http://127.0.0.1:9/v1', LABEL_DELAY: '36000000' },
 });
 let log = ''; server.stdout.on('data', (x) => (log += x)); server.stderr.on('data', (x) => (log += x));
 for (let i = 0; i < 50 && !(await fetch(next + '/api/me').then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200));

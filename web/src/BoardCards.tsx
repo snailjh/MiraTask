@@ -1,14 +1,12 @@
 import { TranslatedTitle } from './ContentTranslation.tsx';
-import { missionTitle } from './tutorialLocale.ts';
 import { t as tr, getLanguage, subscribeLanguage } from './i18n.ts';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CalendarDays, ChevronDown, GraduationCap, ListChecks, ListTree, Lock, MessageSquare, Paperclip, SquareKanban, Workflow } from 'lucide-react';
+import { CalendarDays, ChevronDown, ListChecks, ListTree, Lock, MessageSquare, Paperclip, SquareKanban, Workflow } from 'lucide-react';
 import { memo, type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Card, Column, Label, User } from '../../shared/types.ts';
 import { daysUntil, formatDue, stageOf, weeksUntil } from './format.ts';
 import { cardPath, follow } from './router.ts';
-import { useIsMission } from './Tutorial.tsx';
 import { AssigneeMark, isEnter, CardLabel, PriorityIcon, SlackMark } from './ui.tsx';
 
 /** Cards as the board shows them, and the ids that dragging knows things by. */
@@ -24,8 +22,6 @@ interface FaceProps {
   isDone: boolean;
   /** Whether an earlier step of its process is not done yet. */
   isWaiting?: boolean;
-  /** Whether it is a mission of the tutorial, which tells what to do rather than being work. */
-  isMission?: boolean;
 }
 
 /** How many subtasks are done. Pressing it shows or hides the list of them. */
@@ -53,9 +49,7 @@ export function SubtaskCount(props: { subtasks: Card[] | undefined; columns: Col
 /** `canMove`: whether the user may move it, which only who has the card may. */
 export function SortableCard({ boardId, isOpen, canMove, children, ...face }: FaceProps & { boardId: number; isOpen: boolean; canMove: boolean; children: ReactNode }) {
   const { card } = face;
-  // A mission of the tutorial is read, not moved.
-  const isMission = useIsMission(boardId, card.number);
-  const movable = canMove && !isMission;
+  const movable = canMove;
   const element = useRef<HTMLLIElement | null>(null);
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: card.id, disabled: !movable });
   const open = () => follow(cardPath(boardId, card.number, card.from?.boardId));
@@ -76,7 +70,6 @@ export function SortableCard({ boardId, isOpen, canMove, children, ...face }: Fa
       data-open={isOpen || undefined}
       data-process={!!card.process || undefined}
       data-waiting={face.isWaiting || undefined}
-      data-mission={isMission || undefined}
       data-dragging={isDragging || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
@@ -92,7 +85,7 @@ export function SortableCard({ boardId, isOpen, canMove, children, ...face }: Fa
         else listeners?.onKeyDown?.(e);
       }}
     >
-      <CardFace {...face} isMission={isMission} />
+      <CardFace {...face} />
       {children}
     </li>
   );
@@ -114,7 +107,7 @@ export function DraftCard(face: FaceProps) {
 /** On the face of a card; the card itself shows them all. */
 const SHOWN_LABELS = 2;
 
-export const CardFace = memo(function CardFace({ card, labels, usersById, isDone, isWaiting, isMission }: FaceProps) {
+export const CardFace = memo(function CardFace({ card, labels, usersById, isDone, isWaiting }: FaceProps) {
   useSyncExternalStore(subscribeLanguage, getLanguage);
   const assignee = card.assigneeId == null ? undefined : usersById.get(card.assigneeId);
   const days = card.dueDate && !isDone ? daysUntil(card.dueDate) : null;
@@ -124,13 +117,6 @@ export const CardFace = memo(function CardFace({ card, labels, usersById, isDone
   const cardLabels = card.labelIds.map((id) => (from?.labels ?? labels).find((l) => l.id === id)).filter((l) => !!l);
   const shown = cardLabels.slice(0, SHOWN_LABELS);
   const rest = cardLabels.slice(SHOWN_LABELS);
-  if (isMission)
-    return (
-      <>
-        <p className="card-process mission-mark"><GraduationCap size={12} />{tr(" 튜토리얼")}</p>
-        <p className="card-line"><span className="card-title">{missionTitle(card.title)}</span></p>
-      </>
-    );
   return (
     <>
       {card.process && (

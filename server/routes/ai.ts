@@ -164,6 +164,12 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
 
   // Answers with one JSON object per line. The last one is {"done":true} or {"error":"…"}.
   /** `first`: a line that comes before the answer, such as the pages it is from. */
+  /** An answer that the server says without the AI, in the lines the AI's would come in. */
+  const lines = (c: Context<Env>, said: object[]) => {
+    c.header('content-type', 'application/x-ndjson; charset=utf-8');
+    c.header('cache-control', 'no-store');
+    return c.body([...said, { done: true }].map((l) => `${JSON.stringify(l)}\n`).join(''));
+  };
   const answer = async (c: Context<Env>, request: { system: string; prompt: string; deep: boolean }, first?: object) => {
     const userId = c.get('user').id;
     request = { ...request, system: request.system + languageInstruction(resolveLanguage(null, [c.req.header('accept-language') ?? 'ko'])) };
@@ -216,11 +222,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const { question, turns } = await body(c, chatRequest);
     const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns);
     if (!request) throw fail(404, '보드를 찾을 수 없습니다.');
-    if ('direct' in request) {
-      c.header('content-type', 'application/x-ndjson; charset=utf-8');
-      c.header('cache-control', 'no-store');
-      return c.body(JSON.stringify({ text: request.direct }) + '\n{"done":true}\n');
-    }
+    if ('direct' in request) return lines(c, [{ text: request.direct }]);
     return answer(c, { ...request, deep: false });
   });
 
@@ -232,12 +234,27 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const { question, turns } = await body(c, chatRequest);
     const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal);
     if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
-    if ('direct' in request) {
-      c.header('content-type', 'application/x-ndjson; charset=utf-8');
-      c.header('cache-control', 'no-store');
-      return c.body(`${JSON.stringify({ sources: request.sources, notFound: true })}\n${JSON.stringify({ text: request.direct })}\n{"done":true}\n`);
-    }
+    if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true }, { text: request.direct }]);
     return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) });
+  });
+
+  /**
+   * A question asked in 도움말 beside a board: read first by what it is about, it is answered from the manual where it
+   * asks how Mira Task is used, and from the cards of the board where it asks about the work on it, as the board's own
+   * question is (above). The first line says which, with what was found for it: no pages, for the work.
+   */
+  app.post('/api/boards/:id/ask', async (c) => {
+    const b = boardRow(c);
+    const { question, turns } = await body(c, chatRequest);
+    const help = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal);
+    if (!help || help.about === 'work') {
+      const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns);
+      if (!request) throw fail(404, '보드를 찾을 수 없습니다.');
+      if ('direct' in request) return lines(c, [{ about: 'work', sources: [] }, { text: request.direct }]);
+      return answer(c, { ...request, deep: false }, { about: 'work', sources: [] });
+    }
+    if ('direct' in help) return lines(c, [{ about: 'use', sources: help.sources, notFound: true }, { text: help.direct }]);
+    return answer(c, { system: help.system, prompt: help.prompt, deep: false }, { about: 'use', sources: help.sources, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) });
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

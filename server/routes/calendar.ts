@@ -38,7 +38,7 @@ export function calendarRoutes(app: App, x: Ctx) {
         `SELECT c.board_id, c.number, c.title, c.start_date, c.due_date, k.is_done
          FROM cards c JOIN columns k ON k.id = c.column_id JOIN boards b ON b.id = c.board_id
          WHERE (c.assignee_id = ? OR (b.personal_of = ? AND c.assignee_id IS NULL))
-         AND b.tutorial_of IS NULL AND b.closed_at IS NULL AND ${access.sql}
+         AND b.closed_at IS NULL AND ${access.sql}
          AND (c.start_date BETWEEN ? AND ? OR c.due_date BETWEEN ? AND ?)`,
         userId, userId, ...access.args, from, to, from, to);
       for (const card of cards) {

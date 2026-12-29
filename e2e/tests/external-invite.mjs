@@ -45,7 +45,7 @@ try {
   const guest = (await request(external, 'GET', '/me')).user;
   assert.deepEqual([guest.role, guest.isGuest, guest.invitedBy], ['member', true, me.id]);
   const boards = await request(external, 'GET', '/boards');
-  assert.deepEqual(boards.filter((b) => !b.isPersonal && !b.isTutorial).map((b) => b.id), [own]);
+  assert.deepEqual(boards.filter((b) => !b.isPersonal).map((b) => b.id), [own]);
   console.log('ok 외부 가입자는 선택한 보드만 접근, 다른 생성자의 비공개 보드는 초대 목록에서 제외');
   await roles.selectOption('member');
   assert.equal(await dialog.locator('.invite-link').count(), 0, '초대 종류를 바꾸면 이전 링크를 숨김');

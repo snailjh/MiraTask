@@ -12,7 +12,7 @@ const base = `http://localhost:${PORT}`;
 const out = new URL('../docs/screenshots/', import.meta.url).pathname;
 const data = mkdtempSync(joinPath(tmpdir(), 'mira-shots-'));
 const server = spawn('node', ['server/index.ts'], {
-  env: { ...process.env, PORT: String(PORT), DATA_DIR: data, TUTORIAL: 'off', LLM_URL: 'http://127.0.0.1:9/v1', LABEL_DELAY: '36000000' },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: data, HELP_GREETING: 'off', LLM_URL: 'http://127.0.0.1:9/v1', LABEL_DELAY: '36000000' },
   stdio: 'ignore',
 });
 const stop = () => { server.kill(); rmSync(data, { recursive: true, force: true }); };

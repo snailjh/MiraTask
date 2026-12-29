@@ -50,7 +50,7 @@ export function TeamDialog({ me, onClose }: { me: User; onClose: () => void }) {
   const isSuper = isSuperRole(me);
   const [inviteRole, setInviteRole] = useState<'admin' | 'member' | 'guest'>(isSuper ? 'admin' : 'member');
   const [inviteBoard, setInviteBoard] = useState<number | null>(null);
-  const inviteBoards = boards.filter((b) => !b.isPersonal && !b.isTutorial && canManageBoardSharing(b, me) &&
+  const inviteBoards = boards.filter((b) => !b.isPersonal && canManageBoardSharing(b, me) &&
     (isSuper || ownsBy(b, me.id, teamGroups)));
   const externalBoard = inviteBoards.find((b) => b.id === inviteBoard);
   /** The AI's accounts are kept apart, in 관리 → AI 에이전트. */
@@ -144,7 +144,7 @@ export function TeamDialog({ me, onClose }: { me: User; onClose: () => void }) {
             <option value="">{tr("초대할 보드 선택")}</option>
             {inviteBoards.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>}
-          <button className="button primary" disabled={action.isPending || (inviteRole === 'guest' && !externalBoard)} onClick={() => {
+          <button className="button primary" data-place="invite" disabled={action.isPending || (inviteRole === 'guest' && !externalBoard)} onClick={() => {
             if (inviteRole === 'guest') {
               if (externalBoard) makeLink('/invites', tr("{0} 외부 초대 링크 (3일 유효, 한 사람만 가입 가능)", { 0: externalBoard.name }), { boardId: externalBoard.id });
             } else makeLink('/invites', tr("{0} 초대 링크 (3일 유효, 한 사람만 가입 가능)", { 0: roleNames[inviteRole] }), { role: inviteRole });
@@ -168,7 +168,7 @@ export function TeamDialog({ me, onClose }: { me: User; onClose: () => void }) {
  * says who someone is on it.
  */
 function TeamTable({ people, me, controls }: { people: User[]; me: User; controls: (u: User) => { role: ReactNode; menu?: ReactNode } }) {
-  const boards = (useBoards().data ?? []).filter((b) => !b.isPersonal && !b.isTutorial);
+  const boards = (useBoards().data ?? []).filter((b) => !b.isPersonal);
   const open = boards.filter((b) => b.isPublic);
   const closed = boards.filter((b) => !b.isPublic);
   const [shown, setShown] = useState<number | null>(null);

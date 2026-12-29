@@ -47,17 +47,15 @@ try{
  await req(root,'PATCH','/me/settings',{language:'de'});
  await a.waitForFunction(()=>document.documentElement.lang==='de');
  await a.keyboard.press('Escape');await a.locator('.account-dialog').waitFor({state:'detached'});
- const tutorial=await req(root,'PUT','/tutorial',{state:'on'});
- await a.goto(base+'/b/'+tutorial.boardId);
- await a.locator('.tutorial-hint').waitFor();
- await a.getByText('Mission 1. Karte erstellen',{exact:true}).waitFor();
- assert.match(await a.locator('.tutorial-hint').innerText(),/Karte/);
- const missionCard=(await req(root,'GET','/boards/'+tutorial.boardId)).cards.find(c=>c.title.startsWith('미션 1.'));
- await a.goto(base+`/b/${tutorial.boardId}/${missionCard.number}`);
- await a.locator('.body-editor').getByText('Hervorgehobenes + (Aufgabe hinzufügen) rechts anklicken.',{exact:true}).waitFor();
- assert.equal((await req(root,'GET','/boards/'+tutorial.boardId)).cards.find(c=>c.id===missionCard.id).title,'미션 1. 카드 만들기','localized system presentation never rewrites database content');
- await a.screenshot({path:'language-de-tutorial.png'});
- console.log('ok German tutorial instructions and mission cards are localized without saving translated data');
+ await a.goto(base+'/');
+ await a.locator('.strip-chat').click();
+ const dock=a.locator('.direct-chat-dock');
+ await dock.locator('header h2',{hasText:'Mira'}).waitFor(); // nobody else to talk with: Mira at once
+ await dock.getByRole('button',{name:'Gespräche',exact:true}).click();
+ await dock.locator('.direct-chat-with-mira').getByText('Mira',{exact:true}).waitFor();
+ await a.screenshot({path:'language-de-mira.png'});
+ await a.keyboard.press('Escape');await dock.waitFor({state:'detached'});
+ console.log('ok German chat with Mira');
  assert.deepEqual(errors,[]);
  const visitor=await browser.newContext({locale:'de-DE'});const v=await visitor.newPage();await v.goto(base);await v.getByRole('heading',{name:'Anmelden',exact:true}).waitFor();assert.equal(await v.locator('html').getAttribute('lang'),'de');await visitor.close();console.log('ok signed-out page uses browser language');
 }finally{await browser.close()}

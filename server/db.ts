@@ -896,6 +896,13 @@ const migrations: (string | ((db: Db) => void))[] = [
      text TEXT NOT NULL DEFAULT '',
      UNIQUE (board_id, slug)
    );`,
+  // The tutorial is no more: 도움말 shows where to press on the screen itself (uiWorld.ts). Its 시작하기 boards, made for
+  // practice and seen by their owner only, go with it, with what was done of its missions.
+  // Who is new is met by 도움말 instead, which opens by itself the first time they log in: not who has been in already.
+  `DELETE FROM boards WHERE tutorial_of IS NOT NULL;
+   DROP TABLE IF EXISTS missions;
+   ALTER TABLE users DROP COLUMN tutorial;
+   ALTER TABLE users ADD COLUMN help_seen INTEGER NOT NULL DEFAULT 1;`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

@@ -11,7 +11,6 @@ import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { Backups, listBackups, makeBackup, outdated, type Backup } from '../server/backup.ts';
 import { isBehind, migrate, openDb } from '../server/db.ts';
-import type { Tutorial } from '../shared/tutorial.ts';
 import { localDay } from '../shared/dates.ts';
 import { restore } from '../server/restore.ts';
 import { readLabels } from '../server/labels.ts';
@@ -40,8 +39,8 @@ import { CONTEXT, momentText, people, PROMPT_LIMIT } from '../shared/aiText.ts';
 process.env.LLM_URL = 'http://127.0.0.1:9/v1';
 
 const admin = { name: '관리자', email: 'Admin@Example.com', password: 'password-1' };
-// Who joins gets a tutorial, of which only its own test is.
-process.env.TUTORIAL = 'off';
+// 도움말 opens by itself for who joins, of which only its own test is.
+process.env.HELP_GREETING = 'off';
 // The AI stays on without an AI server, for the tests of what it says then; one of its own checks it is turned off.
 process.env.AI_SETUP_CHECK = 'off';
 const member = { name: '팀원', email: 'member@example.com', password: 'password-2' };
@@ -4763,112 +4762,19 @@ test('a board that does not open says whether it was deleted or the user is no l
   assert.equal(gone.data.error, '보드가 삭제되었습니다.');
 });
 
-test('who was here before the tutorial is asked once, and makes nothing by saying no', async () => {
-  const { db, call } = await withBoard();
-  db.prepare("UPDATE users SET tutorial = 'offer'").run();
-  const asked = (await call('GET', '/tutorial')).data as Tutorial;
-  assert.equal(asked.state, 'offer');
-  assert.equal(asked.boardId, null, 'no board until they say yes');
-  const no = (await call('PUT', '/tutorial', { state: 'later' })).data as Tutorial;
-  assert.equal(no.state, 'later');
-  assert.equal(no.boardId, null);
-  assert.equal(((await call('GET', '/boards')).data as BoardItem[]).filter((b) => b.isTutorial).length, 0);
-  const yes = (await call('PUT', '/tutorial', { state: 'on' })).data as Tutorial;
-  assert.equal(yes.state, 'on');
-  assert.notEqual(yes.boardId, null);
-});
-
-test('who is new learns by missions on a 시작하기 board that only they see', async () => {
-  const { app, client, call } = await withBoard();
-  process.env.TUTORIAL = 'on';
+test('who is new is met by 도움말 once, by itself, and who was there before is not', async () => {
+  const { call, client } = await withBoard();
+  assert.equal((await call('GET', '/me')).data.greet, undefined, 'not where it is off');
+  process.env.HELP_GREETING = 'on';
   const mate = client();
   try {
     await mate('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
   } finally {
-    process.env.TUTORIAL = 'off';
+    process.env.HELP_GREETING = 'off';
   }
-  const tutorial = async () => (await mate('GET', '/tutorial')).data as Tutorial;
-  process.env.TUTORIAL = 'on';
-  const lead = client();
-  try {
-    await lead('POST', `/invites/${(await call('POST', '/invites', { role: 'admin' })).data.token}`, { name: '팀장', email: 'lead@example.com', password: 'password-8' });
-  } finally {
-    process.env.TUTORIAL = 'off';
-  }
-  await lead('GET', '/boards');
-  assert.deepEqual(((await lead('GET', '/tutorial')).data as Tutorial).missions.slice(-2).map((m) => m.key), ['board', 'invite'], 'a 서브관리자 also makes a board and brings someone in');
-  const done = async () => (await tutorial()).missions.filter((m) => m.isDone).map((m) => m.key);
-  const boards = (await mate('GET', '/boards')).data as BoardItem[];
-  const start = boards.find((b) => b.isTutorial)!;
-  assert.equal(start.name, '시작하기');
-  assert.equal(start.isPublic, false);
-  assert.equal((await call('GET', '/boards')).data.some((b: BoardItem) => b.isTutorial), false, 'not even the 슈퍼관리자 sees it');
-  assert.equal((await call('GET', `/boards/${start.id}`)).status, 404);
-  assert.equal(((await call('GET', '/tutorial')).data as Tutorial).state, null, 'who was there before has none');
-
-  const t = await tutorial();
-  assert.equal(t.state, 'on');
-  assert.deepEqual(t.missions.map((m) => m.key), ['card', 'details', 'priority', 'subtasks', 'move', 'comment', 'file', 'ai', 'search', 'notices'], 'an 일반멤버 makes no boards and brings nobody in');
-  const board = async () => (await mate('GET', `/boards/${start.id}`)).data as BoardDetail;
-  const [todo, doing, finished] = (await board()).columns;
-  assert.deepEqual((await board()).cards.map((c) => c.title), ['미션 1. 카드 만들기'], 'one mission at a time');
-  assert.deepEqual(await done(), []);
-
-  const { id } = (await mate('POST', `/boards/${start.id}/cards`, { columnId: todo.id, title: '내 첫 작업' })).data;
-  assert.deepEqual(await done(), ['card']);
-  assert.equal((await board()).cards.find((c) => c.title === '미션 1. 카드 만들기')!.columnId, finished.id, 'its card goes to 완료');
-  assert.equal((await tutorial()).practiceCardId, id);
-  assert.deepEqual((await board()).cards.filter((c) => c.columnId === todo.id).map((c) => c.title), ['미션 2. 본문과 종료일 쓰기', '내 첫 작업'], 'the next one on top');
-  await mate('PATCH', `/cards/${id}`, { description: toRichText('보고서 초안', []), dueDate: '2026-12-31', priority: 'high' });
-  for (const title of ['자료 모으기', '쓰기']) await mate('POST', `/boards/${start.id}/cards`, { columnId: todo.id, title, parentId: id });
-  await mate('POST', `/cards/${id}/move`, { columnId: doing.id });
-  await mate('POST', `/cards/${id}/comments`, { body: '시작합니다' });
-  assert.deepEqual(await done(), ['card', 'details', 'priority', 'subtasks', 'move', 'comment']);
-  const own = (await mate('GET', '/boards')).data.find((b: BoardItem) => b.isPersonal);
-  assert.equal(((await mate('GET', `/boards/${own.id}`)).data as BoardDetail).cards.length, 0, 'what is practice stays off one’s own board');
-
-  assert.equal((await mate('POST', '/tutorial/missions/card')).status, 400, 'what the server sees is not told by the page');
-  await mate('POST', '/tutorial/missions/search');
-  assert.ok((await done()).includes('search'));
-
-  // A mission is read, not changed.
-  const missionCard = (await tutorial()).missions.find((m) => !m.isDone)!;
-  const missionId = ((await mate('GET', `/boards/${start.id}`)).data as BoardDetail).cards.find((c) => c.number === missionCard.cardNumber)!.id;
-  const refused = await mate('PATCH', `/cards/${missionId}`, { title: '바꿈' });
-  assert.equal(refused.status, 403);
-  assert.equal(refused.data.error, '튜토리얼 미션 카드는 고칠 수 없습니다.');
-  assert.equal((await mate('DELETE', `/cards/${missionId}`)).status, 403);
-
-  // Put off: its board goes, and started again it is from the start.
-  const off = (await mate('PUT', '/tutorial', { state: 'later' })).data as Tutorial;
-  assert.equal(off.state, 'later');
-  assert.equal(off.boardId, null, 'the board goes');
-  assert.equal((await mate('GET', `/boards/${start.id}`)).status, 404);
-  const back = (await mate('PUT', '/tutorial', { state: 'on' })).data as Tutorial;
-  assert.deepEqual(back.missions.filter((m) => m.isDone), [], 'from the start');
-  // Its board deleted by hand, it waits, and is made anew when started.
-  assert.equal((await mate('DELETE', `/boards/${back.boardId}`)).status, 200);
-  assert.equal((await tutorial()).state, 'later');
-  const again = (await mate('PUT', '/tutorial', { state: 'on' })).data as Tutorial;
-  assert.notEqual(again.boardId, null, 'made anew');
-  assert.deepEqual(again.missions.filter((m) => m.isDone), [], 'from the start');
-
-  // All done.
-  const next = again.boardId!;
-  const [first] = ((await mate('GET', `/boards/${next}`)).data as BoardDetail).columns;
-  const card = (await mate('POST', `/boards/${next}/cards`, { columnId: first.id, title: '연습' })).data.id;
-  await mate('PATCH', `/cards/${card}`, { description: toRichText('본문', []), dueDate: '2026-12-31', priority: 'urgent' });
-  for (const title of ['하나', '둘']) await mate('POST', `/boards/${next}/cards`, { columnId: first.id, title, parentId: card });
-  await mate('POST', `/cards/${card}/move`, { columnId: ((await mate('GET', `/boards/${next}`)).data as BoardDetail).columns[1].id });
-  await mate('POST', `/cards/${card}/comments`, { body: '끝' });
-  const cookie = (await app.request('/api/login', { method: 'POST', headers: { 'x-mira': '1', 'content-type': 'application/json' }, body: JSON.stringify({ email: member.email, password: member.password }) })).headers.get('set-cookie')!.split(';')[0];
-  await app.request(`/api/cards/${card}/files?name=a.txt`, { method: 'POST', headers: { 'x-mira': '1', cookie, 'content-type': 'text/plain' }, body: 'x' });
-  for (const key of ['ai', 'search', 'notices']) await mate('POST', `/tutorial/missions/${key}`);
-  const end = await tutorial();
-  assert.equal(end.state, 'done');
-  assert.ok(end.missions.every((m) => m.isDone));
-  assert.equal(end.boardId, null, 'done, its board goes');
-  assert.equal((await mate('GET', `/boards/${next}`)).status, 404);
+  assert.equal((await mate('GET', '/me')).data.greet, true);
+  assert.equal((await mate('POST', '/me/greeted')).status, 200);
+  assert.equal((await mate('GET', '/me')).data.greet, undefined, 'once');
 });
 
 test('links on the top bar: a 슈퍼관리자 keeps them for the team, a 서브관리자 for who they brought in', async () => {
@@ -5799,7 +5705,7 @@ test('no write route of a board lets through who only looks, a closed board, a g
   } as Record<string, object>)[route];
   // What each may do: their own things, comments where they may comment, and running a closed board.
   const own = ['put /api/boards/:id/star', 'delete /api/boards/:id/star', 'put /api/cards/:id/star', 'delete /api/cards/:id/star', 'put /api/boards/:id/chat',
-    'put /api/boards/:id/summaries/:kind', 'post /api/cards/:id/collab/presence', 'post /api/boards/:id/chat'];
+    'put /api/boards/:id/summaries/:kind', 'post /api/cards/:id/collab/presence', 'post /api/boards/:id/chat', 'post /api/boards/:id/ask'];
   const allowed: Record<string, string[]> = {
     viewer: [...own, 'post /api/cards/:id/comments'],
     closed: [...own, 'patch /api/boards/:id', 'patch /api/boards/:id/guide', 'put /api/boards/:id/public', 'put /api/boards/:id/members/users/:userId',

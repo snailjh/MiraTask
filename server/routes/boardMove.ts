@@ -66,7 +66,7 @@ export function boardMoveRoutes(app: App, x: Ctx, dataDir: string, version: stri
     try {
       const { token, staged } = await moves.stage(me.id, (dir) => receiveBoard(sealed, passphrase, dir));
       const { manifest: m, data } = staged;
-      const known = get<{ id: number; name: string; personal_of: number | null; tutorial_of: number | null }>('SELECT id, name, personal_of, tutorial_of FROM boards WHERE move_id = ?', m.moveId);
+      const known = get<{ id: number; name: string; personal_of: number | null }>('SELECT id, name, personal_of FROM boards WHERE move_id = ?', m.moveId);
       const plan: BoardMovePlan = {
         token, name: m.name, kind: m.boardKind === 'docs' ? 'docs' : 'tasks', at: m.at, version: m.version,
         cards: m.cards, comments: m.comments, files: m.files, bytes: m.bytes, linksLeft: m.linksLeft, missing: m.missing,
@@ -101,7 +101,7 @@ export function boardMoveRoutes(app: App, x: Ctx, dataDir: string, version: stri
     }
     let replace: number | null = null;
     if (p.replace) {
-      const known = get<{ id: number; personal_of: number | null; tutorial_of: number | null }>('SELECT id, personal_of, tutorial_of FROM boards WHERE move_id = ?', staged.manifest.moveId);
+      const known = get<{ id: number; personal_of: number | null }>('SELECT id, personal_of FROM boards WHERE move_id = ?', staged.manifest.moveId);
       if (!known) throw fail(409, '바꿀 보드가 이 서버에 없습니다. 새 보드로 가져와 주세요.');
       if (!isMovable(known) || !owns(known, me.id)) throw fail(403, '그 보드의 오너만 내용을 바꿀 수 있습니다.');
       replace = known.id;

@@ -4,6 +4,12 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.41] - 2026-12-30
+
+- **Mira** es ahora la conversación en lo alto del **Chat** de la franja central, siempre presente, en lugar de una cara y una ventana propias. Si no hay otros chats, el botón la abre al instante; su conversación no necesita solicitud, no caduca y se guarda en el navegador. Sus respuestas parecen un chat con una persona, y las páginas del manual que encontró son enlaces, como una página compartida en el chat: se abren detrás y la conversación sigue. Quien es nuevo la ve abrirse sola una vez, la primera vez que inicia sesión.
+- **Mira** señala casi cualquier lugar de la pantalla donde hacer clic: los lugares de la pantalla se dan a la IA como un mundo propio, y si un lugar está dentro de un menú, un diálogo o una pestaña, primero parpadea el menú y, al pulsarlo, el siguiente lugar, con una flecha que lo apunta. Al preguntarle por el trabajo del tablero abierto, como lo vencido, responde con sus tarjetas; la pregunta junto al resumen se ha unido a ella.
+- El **tutorial** se ha eliminado: Mira indica dónde hacer clic. Al actualizar se borran los tableros «Comenzar» del tutorial, con lo creado en ellos para practicar.
+
 ## [0.2.40] - 2026-12-30
 
 - **Mira** sustituye a la **Ayuda**: su cara asoma, medio escondida tras el borde de la franja encima de la papelera, en el lado pulsado por último, el tablero o la parte derecha, y así muestra también dónde estás. Al pulsarla, sale con el tutorial y las preguntas sobre Mira Task; el cuadro de pregunta se queda abajo y solo se desplaza la conversación. El botón de Ayuda de la barra superior ya no está: el manual se lee en su tablero, y su página sobre la pantalla recoge ahora los atajos.

@@ -209,7 +209,7 @@ export function putManual(x: Ctx, lang = 'ko', dir = MANUAL_DIR): ManualPut {
     // Nobody runs it, nor is in it by name: the whole team reads it, as it is public.
     run('DELETE FROM board_members WHERE board_id = ?', id);
     run('DELETE FROM board_groups WHERE board_id = ?', id);
-    run("UPDATE boards SET name = ?, is_public = 1, kind = 'docs', closed_at = NULL, personal_of = NULL, tutorial_of = NULL WHERE id = ?", MANUAL_BOARD[lang] ?? 'Mira Task manual', id);
+    run("UPDATE boards SET name = ?, is_public = 1, kind = 'docs', closed_at = NULL, personal_of = NULL WHERE id = ?", MANUAL_BOARD[lang] ?? 'Mira Task manual', id);
     const column = get<{ id: number }>('SELECT id FROM columns WHERE board_id = ? ORDER BY position LIMIT 1', id)!.id;
 
     // The cards, by the names of the pages: those there were, and new ones for new pages.

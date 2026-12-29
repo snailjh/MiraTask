@@ -79,7 +79,7 @@ try {
  await a.mouse.move(0,0);await a.waitForTimeout(150);await each.screenshot({path:'ai-features.png'});
  await a.keyboard.press('Escape');await each.waitFor({state:'detached'});
  await a.getByRole('button',{name:'AI에게 요청',exact:true}).waitFor({state:'detached'});
- await b.locator('.board-talk-form').waitFor();
+ await b.locator('.strip-chat').click();await b.locator('.direct-chat-dock .help-talk .talk-form').waitFor();await b.locator('.strip-chat').click();
  assert.equal(await b.locator('.ai-summary').count(),0,'요약만 숨김');
  assert.equal(await b.getByRole('link',{name:'AI 요약',exact:true}).count(),1,'보드에 묻기는 남아 있음');
  assert.equal((await b.request.post(base+'/api/ai',{headers:{'x-mira':'1'},data:{system:'S',prompt:'P',feature:'writing'}})).status(),403);

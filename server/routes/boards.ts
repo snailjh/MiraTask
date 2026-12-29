@@ -8,14 +8,12 @@ import { type App, fail, OWN_BOARD } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { tx } from '../db.ts';
 import { aiOn } from '../llm.ts';
-import { makeTutorial } from '../tutorial.ts';
 import type { BoardRow } from '../rows.ts';
 import { richText, text } from '../schemas.ts';
 
 /** Boards, their guides, columns and labels. */
 export function boardRoutes(app: App, x: Ctx) {
   const { db, get, all, run, insert, emit, listeners, now, sweepFiles, patch, body, nameOf, toBoard, boardRow, isPrivate, openBoardRow, workBoardRow, viewsOnly, ownBoardRow, owns, labelRow, cardsWhere, givenBy, columnsOf, cardsOnOwn, addBoard } = x;
-  const tutorial = makeTutorial(x);
 
   app.get('/api/boards', (c) => {
     const me = c.get('user').id;
@@ -23,8 +21,6 @@ export function boardRoutes(app: App, x: Ctx) {
     if (!get('SELECT 1 FROM boards WHERE personal_of = ?', me)) {
       tx(db, () => run('UPDATE boards SET personal_of = ? WHERE id = ?', me, addBoard(OWN_BOARD, me, true)));
     }
-    // And who is new a 시작하기 board, the first time they look.
-    tutorial.ensure(me);
     const groups = new Map<number, BoardItem['groups']>();
     for (const r of all<{ board_id: number; group_id: number; role: GroupRole }>('SELECT board_id, group_id, role FROM board_groups')) groups.set(r.board_id, [...(groups.get(r.board_id) ?? []), { groupId: r.group_id, role: r.role }]);
     const people = new Map<number, BoardItem['people']>();
@@ -35,13 +31,13 @@ export function boardRoutes(app: App, x: Ctx) {
       all<BoardRow & { cards: number; open_cards: number; is_process: number; starred_at: string | null }>(
         `SELECT b.*,
            (SELECT COUNT(*) FROM cards c JOIN columns k ON k.id = c.column_id
-            WHERE (c.board_id = b.id OR (c.assignee_id = b.personal_of AND c.board_id NOT IN (SELECT id FROM boards WHERE tutorial_of IS NOT NULL OR closed_at IS NOT NULL))) AND NOT k.is_done) AS open_cards,
+            WHERE (c.board_id = b.id OR (c.assignee_id = b.personal_of AND c.board_id NOT IN (SELECT id FROM boards WHERE closed_at IS NOT NULL))) AND NOT k.is_done) AS open_cards,
            (SELECT COUNT(*) FROM cards c WHERE c.board_id = b.id) AS cards,
            EXISTS (SELECT 1 FROM process_runs r WHERE r.board_id = b.id AND r.card_id IS NULL) AS is_process,
            (SELECT s.created_at FROM board_stars s WHERE s.board_id = b.id AND s.user_id = ?) AS starred_at
          FROM boards b WHERE ${seenBoard('b')} ORDER BY b.name`,
         me, me,
-      ).map((b) => ({ ...toBoard(b), cards: b.cards, openCards: b.open_cards, isProcess: !!b.is_process, isPersonal: !!b.personal_of, isTutorial: !!b.tutorial_of, people: b.personal_of ? [] : (people.get(b.id) ?? []), groups: b.personal_of ? [] : (groups.get(b.id) ?? []), starredAt: b.starred_at })),
+      ).map((b) => ({ ...toBoard(b), cards: b.cards, openCards: b.open_cards, isProcess: !!b.is_process, isPersonal: !!b.personal_of, people: b.personal_of ? [] : (people.get(b.id) ?? []), groups: b.personal_of ? [] : (groups.get(b.id) ?? []), starredAt: b.starred_at })),
     );
   });
 
@@ -52,7 +48,7 @@ export function boardRoutes(app: App, x: Ctx) {
   app.put('/api/boards/:id/star', (c) => {
     const b = boardRow(c);
     const me = c.get('user').id;
-    if (b.personal_of || b.tutorial_of) throw fail(400, '내 작업과 시작하기 보드는 늘 맨 위에 있습니다.');
+    if (b.personal_of) throw fail(400, '내 작업 보드는 늘 맨 위에 있습니다.');
     run('INSERT OR IGNORE INTO board_stars (user_id, board_id, created_at) VALUES (?, ?, ?)', me, b.id, now());
     tellBoards(me);
     return c.json({ ok: true });
@@ -88,7 +84,7 @@ export function boardRoutes(app: App, x: Ctx) {
       // On the own board of someone else, only the labels of what the user sees there.
       labels: (all('SELECT id, name, color FROM labels WHERE board_id = ? ORDER BY name', b.id) as BoardDetail['labels'])
         .filter((l) => !isPrivate(b, c) || cards.some((card) => card.labelIds.includes(l.id))),
-      cards: x.llm.enabled !== false || !b.tutorial_of ? cards : cards.filter((card) => !get("SELECT 1 FROM missions WHERE card_id = ? AND key = 'ai'", card.id)),
+      cards,
       ...(b.personal_of === me && { given: givenBy(me) }),
       isOwner: owns(b, me),
       canWork: !viewsOnly(b.id, me),
@@ -156,8 +152,6 @@ export function boardRoutes(app: App, x: Ctx) {
     if (b.personal_of) throw fail(400, '기본 보드는 삭제할 수 없습니다.');
     if (!owns(b, c.get('user').id)) throw fail(403, '보드는 보드 오너만 삭제할 수 있습니다.');
     run('DELETE FROM boards WHERE id = ?', b.id);
-    // Without its board the tutorial waits, till it is started again.
-    if (b.tutorial_of) run("UPDATE users SET tutorial = 'later' WHERE id = ? AND tutorial = 'on'", b.tutorial_of);
     sweepFiles();
     emit({ type: 'boards' });
     emit({ type: 'board', boardId: b.id });

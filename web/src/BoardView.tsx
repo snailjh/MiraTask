@@ -12,7 +12,6 @@ import { CloseBoardDialog, ResultPageDialog } from './CloseBoard.tsx';
 import { NO_RIGHTS, refusal, rightsOf } from '../../shared/ownership.ts';
 import { isAdmin, isSuper, type Board, type BoardDetail, type Card, type User } from '../../shared/types.ts';
 import { ApiError, goToOwnBoard, queryClient, useAction, useBoard, useBoards, useSaveCard, useUsers } from './api.ts';
-import { wasTutorialBoard } from './Tutorial.tsx';
 import { ADD_CARD, CardFace, cardKey, SubtaskCount, TRASH } from './BoardCards.tsx';
 import { BoardMenu, ColumnView, Trash, TrashDialog } from './BoardColumn.tsx';
 import { CardPanel } from './CardPanel.tsx';
@@ -113,11 +112,11 @@ interface Open {
 export function BoardView({ boardId, me, ...open }: Open & { boardId: number; me: User }) {
   const query = useBoard(boardId);
   const users = useUsers().data ?? [];
-  // Deleted, or the user is no longer in it: back to 내 작업, saying why. The 시작하기 board says so itself.
+  // Deleted, or the user is no longer in it: back to 내 작업, saying why.
   const why = query.error instanceof ApiError && query.error.status === 404 ? query.error.message : null;
   useEffect(() => {
     if (why === null) return;
-    if (!wasTutorialBoard(boardId)) toast(tr("{0} 내 작업으로 돌아왔습니다.", { 0: why }));
+    toast(tr("{0} 내 작업으로 돌아왔습니다.", { 0: why }));
     goToOwnBoard();
   }, [why, boardId]);
 
@@ -481,7 +480,7 @@ function LoadedBoard({ data, users, fromId, cardNumber, cardPage, side, me }: Op
           setSubDrag(null);
         }}
       >
-        <div className="board" data-tutorial={boards.data?.some((b) => b.id === board.id && b.isTutorial) || undefined}>
+        <div className="board">
           <div className="columns" ref={columnsRef}>
             {columns.map((column, i) => (
               <ColumnView
@@ -576,7 +575,7 @@ function LoadedBoard({ data, users, fromId, cardNumber, cardPage, side, me }: Op
                       setBinOpen(true);
                     }}
                     canExport={!item?.isPersonal}
-                    onMoveOut={item?.isPersonal || item?.isTutorial || !data.isOwner || !isAdmin(me) ? undefined : () => {
+                    onMoveOut={item?.isPersonal || !data.isOwner || !isAdmin(me) ? undefined : () => {
                       close();
                       setMovingOut(true);
                     }}
@@ -584,7 +583,7 @@ function LoadedBoard({ data, users, fromId, cardNumber, cardPage, side, me }: Op
                       action.mutate({ method: 'PATCH', path: `/boards/${board.id}`, body: { name } });
                       close();
                     } : undefined}
-                    onCloseBoard={data.isOwner && !board.closedAt && !item?.isPersonal && !item?.isTutorial ? () => {
+                    onCloseBoard={data.isOwner && !board.closedAt && !item?.isPersonal ? () => {
                       close();
                       setClosing(true);
                     } : undefined}

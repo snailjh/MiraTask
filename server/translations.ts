@@ -55,8 +55,6 @@ export function translationSource(x: Ctx, userId: number, kind: TranslationKind,
   if (kind === 'comment' && !comment) return null;
   const card = x.rowOf('cards',comment?.card_id ?? id);
   if (!card || !x.sees(card,userId)) return null;
-  // Read-only system tutorial cards already have exact UI translations.
-  if (x.get('SELECT 1 FROM missions WHERE card_id = ?',card.id)) return null;
   cardId = card.id; boardId = card.board_id; commentId = comment?.id ?? null;
   content = kind === 'title' ? card.title : kind === 'comment' ? comment!.body : card.description ? JSON.parse(card.description) : null;
  }

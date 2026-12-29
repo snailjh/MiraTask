@@ -11,7 +11,7 @@ import { moveOut, MoveOuts, movingIn, noteMoveIn, receive, settleMoveIn } from '
 import { Backups, listBackups } from '../server/backup.ts';
 import { noteRestore, restoringIn, settleRestore } from '../server/restore.ts';
 
-process.env.TUTORIAL = 'off';
+process.env.HELP_GREETING = 'off';
 process.env.AI_SETUP_CHECK = 'off';
 const admin = { name: '관리자', email: 'admin@example.com', password: 'password-1' };
 const member = { name: '팀원', email: 'member@example.com', password: 'password-2' };

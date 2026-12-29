@@ -109,8 +109,9 @@ try {
   await ad.getByRole('button', { name: '대화 종료', exact: true }).click();
   await ad.getByRole('button', { name: '양쪽 대화 삭제', exact: true }).click();
   await bd.getByText('진행 중인 대화가 없습니다.', { exact: true }).waitFor();
-  await a.locator('.strip-chat').waitFor({ state: 'detached' });
-  await b.locator('.strip-chat').waitFor({ state: 'detached' });
+  // The chat stays, with Mira at its top, who is always there.
+  await bd.locator('.direct-chat-with-mira').waitFor();
+  assert.equal(await a.locator('.strip-chat').count(), 1);
   assert.deepEqual(await call(a, 'GET', '/direct-chats'), []);
   assert.deepEqual(await call(b, 'GET', '/direct-chats'), []);
   const mobileContext = await browser.newContext({

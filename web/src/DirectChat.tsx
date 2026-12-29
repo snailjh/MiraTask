@@ -3,10 +3,11 @@ import { notifyDesktop } from './desktopNotices.ts';
 import { ring } from './sounds.ts';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, LinkHorizontal, MessageCircle, Minus, Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DirectChat, DirectChatView, DirectMessage } from '../../shared/directChat.ts';
 import type { User } from '../../shared/types.ts';
-import { api, queryClient, useUsers } from './api.ts';
+import { api, queryClient, useMe, useUsers } from './api.ts';
+import { MiraRoom } from './lazyParts.tsx';
 import { ChatContext, useChat } from './chatLaunch.ts';
 import { useOnline } from './presence.ts';
 import { Avatar, ConfirmButton, Dialog, toast } from './ui.tsx';
@@ -17,10 +18,21 @@ import { randomId } from './randomId.ts';
 
 const CHAT_NOTICE = '임시 대화입니다. 숨기기는 대화를 유지하며, 대화 종료는 양쪽 내용을 삭제합니다. 요청은 2분, 대화는 마지막 메시지 후 30분이 지나면 종료됩니다. 서버 재시작 시에도 삭제됩니다.';
 
+/** Mira's conversation, above those with people: always there, and not one of theirs, kept in the browser instead. */
+const MIRA = 'mira';
+
+/** Mira's face, as one in the chat. */
+export function MiraFace({ size }: { size: number }) {
+  const face = useRef<HTMLSpanElement>(null);
+  useEffect(() => { face.current!.replaceChildren(miraFace({ expression: 'idle' })); }, []);
+  return <span ref={face} className="mira-avatar" style={{ width: size, height: size }} aria-hidden="true" />;
+}
+
+/** The chat, on the strip: with Mira, who is always there, and with people. */
 export function DirectChatButton() {
   const chat = useChat();
-  if (!chat?.hasChats) return null;
-  return <button className="strip-tab neutral strip-chat" aria-label={chat?.unread ? tr("채팅 · 새 소식 ") + chat.unread + tr("개") : tr("채팅")} data-tip={tr("실시간 채팅")}
+  if (!chat) return null;
+  return <button className="strip-tab neutral strip-chat" aria-label={chat.unread ? tr("채팅 · 새 소식 ") + chat.unread + tr("개") : tr("채팅")} data-tip={tr("채팅")}
     aria-expanded={chat?.open} aria-current={chat?.open ? 'true' : undefined} onClick={() => chat?.toggle()}>
     <MessageCircle size={18} />{!!chat?.unread && <span className="chat-unread">{chat.unread > 99 ? '99+' : chat.unread}</span>}
   </button>;
@@ -99,6 +111,14 @@ export function DirectChatProvider({ me, children }: { me: User; children: React
     // Native dialogs are in the top layer, so close their user lists before showing the dock.
     for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.querySelector<HTMLButtonElement>('.dialog-close')?.click();
   };
+  /** Who is new is met by Mira, the first time they log in. */
+  const greet = useMe().data?.greet;
+  useEffect(() => {
+    if (!greet) return;
+    select(MIRA);
+    reveal();
+    void api('POST', '/me/greeted').then(() => queryClient.invalidateQueries({ queryKey: ['me'] }), () => {});
+  }, [greet]);
   const close = () => {
     if (closing) return;
     setClosing(true);
@@ -211,6 +231,9 @@ export function DirectChatProvider({ me, children }: { me: User; children: React
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      // Not a menu that Mira showed open on the page, which Escape closes there.
+      const at = document.activeElement;
+      if (at && at !== document.body && !dock.current?.contains(at)) return;
       e.preventDefault();
       e.stopPropagation();
       if (!e.repeat) close();
@@ -219,19 +242,28 @@ export function DirectChatProvider({ me, children }: { me: User; children: React
     return () => document.removeEventListener('keydown', onKey, true);
   }, [open, closing]);
   const other = room && users.find((user) => user.id === (room.from === me.id ? room.to : room.from));
-  return <ChatContext.Provider value={{ meId: me.id, choose, start, open, hasChats: rooms.length > 0, unread, notification, toggle: () => open ? close() : reveal() }}>
+  return <ChatContext.Provider value={{ meId: me.id, choose, start, open, hasChats: rooms.length > 0, unread, notification, toggle: () => {
+    if (open) return close();
+    if (!selected && !rooms.length) select(MIRA); // nobody else to talk with
+    reveal();
+  } }}>
     <div className="chat-host" data-chat-open={open || undefined}>
       {children}
       {open && <aside ref={dock} className="direct-chat-dock" aria-label={tr("실시간 채팅")} tabIndex={-1} data-closing={closing || undefined}>
         <header>
           {selected && <button className="icon-button" aria-label={tr("대화 목록")} onClick={() => { select(null); setError(''); }}><ChevronLeft size={18} /></button>}
-          <h2>{other ? <><Avatar user={other} size={24} />{other.name}</> : <><MessageCircle size={18} />{tr("실시간 채팅")}</>}</h2>
+          <h2>{selected === MIRA ? <><MiraFace size={24} />{tr("미라")}</> : other ? <><Avatar user={other} size={24} />{other.name}</> : <><MessageCircle size={18} />{tr("채팅")}</>}</h2>
           <button className="icon-button" aria-label={tr("채팅 숨기기")} title={tr("대화는 유지하고 숨기기 (Esc)")} onClick={close}><X size={18} /></button>
         </header>
         {error && <p className="form-error" role="alert">{error}</p>}
         {roomsQuery.error && <p className="form-error" role="alert">{tr("대화를 불러오지 못했습니다. ")}<button className="link" onClick={() => void roomsQuery.refetch()}>{tr("다시 시도")}</button></p>}
-        {room && other ? <Conversation key={room.id} room={room} other={other} me={me} busy={busy} act={act} pageNotices={pageNotices} openPage={(message) => void openPage(room, message)} />
+        {selected === MIRA ? <Suspense fallback={null}><MiraRoom me={me} /></Suspense>
+          : room && other ? <Conversation key={room.id} room={room} other={other} me={me} busy={busy} act={act} pageNotices={pageNotices} openPage={(message) => void openPage(room, message)} />
           : <div className="direct-chat-list">
+            <button className="direct-chat-with-mira" onClick={() => { select(MIRA); setError(''); }}>
+              <MiraFace size={32} />
+              <span><strong>{tr("미라")}</strong><small>{tr("사용법도, 이 보드의 일도 물어보세요")}</small></span>
+            </button>
             <p className="muted">{tr("온라인 사용자 프로필을 더블클릭하면 대화를 요청합니다. 모바일에서는 프로필을 누른 뒤 ‘채팅하기’를 선택하세요.")}</p>
             {rooms.map((item) => {
               const user = users.find((user) => user.id === (item.from === me.id ? item.to : item.from));

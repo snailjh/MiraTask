@@ -35,7 +35,7 @@ for (const p of readdirSync('web/src', { recursive: true }).filter(f => /\.(tsx?
  }
  visit(ast);
 }
-for (const p of ['web/src/livenote/commands.ts', 'shared/tutorial.ts', 'shared/overview.ts', ...readdirSync('server', { recursive: true }).filter(f => f.endsWith('.ts')).map(f => 'server/' + f)]) {
+for (const p of ['web/src/livenote/commands.ts', 'shared/overview.ts', ...readdirSync('server', { recursive: true }).filter(f => f.endsWith('.ts')).map(f => 'server/' + f)]) {
  const ast = parse(readFileSync(p, 'utf8'), { sourceType: 'module', plugins: ['typescript'] });
  function visit(n) {
   if (!n?.type) return;
@@ -46,10 +46,6 @@ for (const p of ['web/src/livenote/commands.ts', 'shared/tutorial.ts', 'shared/o
   // The names of the groups of the summary, which the page shows translated.
   if (p.endsWith('/overview.ts') && n.type === 'VariableDeclarator' && /^[A-Z_]+$/.test(n.id.name ?? '') && n.init?.type === 'StringLiteral') check(n.init.value);
   if (p.endsWith('/overview.ts') && n.type === 'CallExpression' && n.callee.name === 'take' && n.arguments[0]?.type === 'StringLiteral') check(n.arguments[0].value);
-  if (p.endsWith('/tutorial.ts') && n.type === 'ObjectProperty') {
-   if (['title','hint'].includes(n.key.name) && n.value.type === 'StringLiteral') check(n.value.value);
-   if (['steps','hints'].includes(n.key.name) && n.value.type === 'ArrayExpression') for (const item of n.value.elements) if (item?.type === 'StringLiteral') check(item.value);
-  }
   if (p.endsWith('/commands.ts') && n.type === 'ObjectProperty') {
    if (['desc','label'].includes(n.key.name) && n.value.type === 'StringLiteral') check(n.value.value);
    if (n.key.name === 'words' && n.value.type === 'ArrayExpression' && n.value.elements[0]?.type === 'StringLiteral') check(n.value.elements[0].value);

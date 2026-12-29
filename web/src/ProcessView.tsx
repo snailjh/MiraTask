@@ -605,7 +605,7 @@ function asCards(steps: Step[], name: string, start: string, me: User): Card[] {
 /** Where what is made from a template goes: a board of its own, or a card with subtasks in a board there is. */
 /** `newBoard`: whether the user may make a board, as 서브관리자 and 슈퍼관리자 may. */
 function IntoSelect({ value, newBoard, disabled, onChange, ...rest }: { value: number | null; newBoard: boolean; disabled?: boolean; onChange: (boardId: number | null) => void; 'aria-label'?: string }) {
-  const boards = (useBoards().data ?? []).filter((b: BoardItem) => (!b.isProcess && !b.isTutorial && !b.closedAt) || b.id === value);
+  const boards = (useBoards().data ?? []).filter((b: BoardItem) => (!b.isProcess && !b.closedAt) || b.id === value);
   return (
     <select {...rest} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(Number(e.target.value) || null)}>
       <option value="" disabled={!newBoard} title={newBoard ? undefined : tr(NO_BOARDS)}>{tr("새 보드로 만들기")}</option>

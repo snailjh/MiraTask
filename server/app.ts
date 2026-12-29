@@ -40,7 +40,6 @@ import { processRoutes } from './routes/processes.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { searchRoutes } from './routes/search.ts';
 import { summaryRoutes } from './routes/summaries.ts';
-import { tutorialRoutes } from './routes/tutorial.ts';
 import { moveInRoute, moveOutRoutes, type OnMoveIn } from './routes/move.ts';
 import { boardMoveRoutes } from './routes/boardMove.ts';
 import { announcementRoutes } from './routes/announcement.ts';
@@ -243,7 +242,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
     : /^\/api\/agents(?:\/|$)/.test(path) ? 'agents'
     : /^\/api\/batch(?:\/|$)/.test(path) ? 'guides'
     : /^\/api\/summary-batch(?:\/|$)|^\/api\/boards\/\d+\/(?:summaries|calendar-summary)(?:\/|$)/.test(path) ? 'summaries'
-    : /^\/api\/boards\/\d+\/chat(?:\/|$)|^\/api\/ai\/help$/.test(path) ? 'chat'
+    : /^\/api\/boards\/\d+\/(?:chat(?:\/|$)|ask$)|^\/api\/ai\/help$/.test(path) ? 'chat'
     : /^\/api\/boards\/\d+\/result-facts$/.test(path) ? 'writing'
     : /^\/api\/search\/similar$/.test(path) ? 'search'
     : undefined;
@@ -262,7 +261,6 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   memberRoutes(app, x);
   webhookRoutes(app, x);
   groupRoutes(app, x);
-  tutorialRoutes(app, x);
   adminRoutes(app, x);
   moveOutRoutes(app, x, dirname(filesDir), VERSION, takeIn, onMoveIn);
   boardMoveRoutes(app, x, dirname(filesDir), VERSION);

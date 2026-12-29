@@ -10,7 +10,7 @@ import { putReleaseNotice } from '../server/routes/announcement.ts';
 import { announceRelease } from '../server/releaseNotice.ts';
 import { itemsOf, releaseNoticeText } from '../shared/changelog.ts';
 
-process.env.TUTORIAL = 'off';
+process.env.HELP_GREETING = 'off';
 process.env.AI_SETUP_CHECK = 'off';
 const temp = mkdtempSync(join(tmpdir(), 'mira-notice-'));
 after(() => removeTemp(temp));
@@ -124,13 +124,16 @@ test('the notice there was before there could be three moves in, and who closed 
     CREATE TABLE announcement_seen (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, version INTEGER NOT NULL);
     INSERT INTO settings VALUES ('announcement', '{"version":5,"text":"점검","level":"warning","until":null,"onLogin":true,"marquee":true,"at":"2026-12-01T00:00:00.000Z"}');
     INSERT INTO announcement_seen VALUES (1, 5), (2, 4);
+    ALTER TABLE users DROP COLUMN help_seen;
+    ALTER TABLE users ADD COLUMN tutorial TEXT;
+    CREATE TABLE missions (user_id INTEGER, key TEXT, card_id INTEGER, done_at TEXT);
     ALTER TABLE users DROP COLUMN email_verified;
     DROP INDEX boards_move_id;
     ALTER TABLE boards DROP COLUMN move_id;
     DROP TABLE manual_pages;
     DROP INDEX boards_manual;
     ALTER TABLE boards DROP COLUMN manual;
-    PRAGMA user_version = ${SCHEMA - 4};`);
+    PRAGMA user_version = ${SCHEMA - 5};`);
   db.close();
   const again = openDb(file);
   const x = ctxOf(again) as any;

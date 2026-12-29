@@ -1,5 +1,5 @@
 import { t as tr } from './i18n.ts';
-import { BookText, ChevronDown, CircleUserRound, GraduationCap, type LucideIcon, Plus, Search, SquareKanban, Star, Workflow } from 'lucide-react';
+import { BookText, ChevronDown, CircleUserRound, type LucideIcon, Plus, Search, SquareKanban, Star, Workflow } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { searchWords } from '../../shared/search.ts';
 import type { BoardItem, BoardKind } from '../../shared/types.ts';
@@ -36,12 +36,12 @@ function useStar() {
   };
 }
 
-type Kind = Pick<BoardItem, 'isProcess' | 'isPersonal'> & { isTutorial?: boolean; kind?: BoardKind };
+type Kind = Pick<BoardItem, 'isProcess' | 'isPersonal'> & { kind?: BoardKind };
 
 /** The kinds of boards, as the lists group them and as new ones are made; and the favorites of the user. */
 export type Group = 'own' | 'star' | 'tasks' | 'docs' | 'process' | 'closed';
 const groupOf = (board: Kind | undefined): Group =>
-  board?.isPersonal || board?.isTutorial ? 'own' : board?.isProcess ? 'process' : board?.kind === 'docs' ? 'docs' : 'tasks';
+  board?.isPersonal ? 'own' : board?.isProcess ? 'process' : board?.kind === 'docs' ? 'docs' : 'tasks';
 /** Each kind, with what a new one is for. */
 type Kinds = Exclude<Group, 'own' | 'star' | 'closed'>;
 const KINDS: Record<Kinds, { Icon: LucideIcon; kind: () => string; make: () => string; about: () => string }> = {
@@ -63,14 +63,13 @@ const NewOf = ({ group }: { group: Kinds }) => {
 /** How the lists tell boards apart. */
 export const kindOf = (board: Kind | undefined): { Icon: LucideIcon; kind: string } => {
   if (board?.isPersonal) return { Icon: CircleUserRound, kind: tr("내 보드") };
-  if (board?.isTutorial) return { Icon: GraduationCap, kind: tr("튜토리얼") };
   const { Icon, kind } = KINDS[groupOf(board) as Kinds];
   return { Icon, kind: kind() };
 };
 
-/** The user's own board and the 시작하기 one of the tutorial, then boards by kind: of tasks, of documents, processes. */
+/** The user's own board, then boards by kind: of tasks, of documents, processes. */
 export const inListOrder = <T extends Kind>(boards: T[]): T[] => {
-  const rank = (b: T) => (b.isPersonal ? 0 : b.isTutorial ? 1 : ({ tasks: 2, docs: 3, process: 4 } as const)[groupOf(b) as Kinds]);
+  const rank = (b: T) => (b.isPersonal ? 0 : ({ tasks: 2, docs: 3, process: 4 } as const)[groupOf(b) as Kinds]);
   return boards.toSorted((a, b) => rank(a) - rank(b));
 };
 
@@ -87,21 +86,21 @@ export function BoardPicker({ openId, homePath, mayCreate }: { openId: number | 
   // The user's own and 시작하기 boards, then their favorites in the order they were put there, then the rest by kind;
   // and last those that were closed, the latest first.
   const listed = inListOrder(boards);
-  const isOwn = (b: BoardItem) => b.isPersonal || b.isTutorial;
+  const isOwn = (b: BoardItem) => b.isPersonal;
   const inUse = listed.filter((b) => !b.closedAt);
   const starred = inUse.filter((b) => !isOwn(b) && b.starredAt).sort((a, b) => a.starredAt!.localeCompare(b.starredAt!));
   const closed = listed.filter((b) => b.closedAt).sort((a, b) => b.closedAt!.localeCompare(a.closedAt!));
   const ordered = [...inUse.filter(isOwn), ...starred, ...inUse.filter((b) => !isOwn(b) && !b.starredAt), ...closed];
   const items = ordered.map((b): Item => ({
     id: b.id,
-    name: b.isPersonal ? tr("내 작업") : b.isTutorial ? tr("시작하기") : b.name,
+    name: b.isPersonal ? tr("내 작업") : b.name,
     path: `/b/${b.id}`,
     ...kindOf(b),
     group: b.closedAt ? 'closed' : !isOwn(b) && b.starredAt ? 'star' : groupOf(b),
     isStarred: isOwn(b) || b.closedAt ? undefined : !!b.starredAt,
     isClosed: !!b.closedAt,
     isProcess: b.isProcess,
-    reach: b.isPersonal || b.isTutorial ? undefined : b.isPublic ? 'public' : 'private',
+    reach: b.isPersonal ? undefined : b.isPublic ? 'public' : 'private',
     about: b.isManual ? [tr("페이지 {0}개", { 0: b.cards }), tr("읽기 전용")] : b.closedAt ? [tr("{0} 종료", { 0: formatDay(b.closedAt.slice(0, 10)) })] : [b.isProcess ? tr("진행 {0}/{1}", { 0: b.cards - b.openCards, 1: b.cards }) : b.kind === 'docs' ? tr("페이지 {0}개", { 0: b.cards }) : left(b.openCards)],
   }));
   const open = items.find((i) => i.id === openId);

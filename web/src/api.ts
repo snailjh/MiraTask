@@ -7,7 +7,6 @@ import type { RichNode } from '../../shared/richText.ts';
 import type { AiFeature, UpdateStatus, AiModels, AiServer, Assignment, AuditEntry, Features, PendingInvite, Storage, BackupPlace, BatchRun, BatchSchedule, BoardItem, BoardDetail, Card, CardDetail, CardNote, Group, Guide, Holiday, Me, Notice, Process, ReportNote, SearchHit, ServerEvent, SimilarHits, SystemLink, ReportItems, User, Version, WorkReportSettings } from '../../shared/types.ts';
 import { toast } from './ui.tsx';
 import { setDraft } from './agentDrafts.ts';
-import type { Tutorial } from '../../shared/tutorial.ts';
 import { navigate } from './router.ts';
 import { setPresence } from './presence.ts';
 import { useSetting } from './settings.ts';
@@ -90,7 +89,6 @@ export function goToOwnBoard() {
   const own = queryClient.getQueryData<BoardItem[]>(['boards'])?.find((b) => b.isPersonal);
   navigate(own ? `/b/${own.id}` : '/', { replace: true });
 }
-export const useTutorial = () => useQuery({ queryKey: ['tutorial'], queryFn: () => api<Tutorial>('GET', '/tutorial') });
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: () => api<User[]>('GET', '/users') });
 export const useGroups = () => useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('GET', '/groups') });
 export const boardQuery = (id: number) => ({ queryKey: ['board', id], queryFn: () => api<BoardDetail>('GET', `/boards/${id}`) });
@@ -367,7 +365,6 @@ export function useLiveUpdates() {
           void queryClient.invalidateQueries({ queryKey: ['boards'] }); // it counts cards, as do the processes
           void queryClient.invalidateQueries({ queryKey: ['processes'] });
           void queryClient.invalidateQueries({ queryKey: ['calendar'] }); // a card given, dated or done shows in 내 일정
-          void queryClient.invalidateQueries({ queryKey: ['tutorial'] }); // what was made may be a mission done
         } else {
           void queryClient.invalidateQueries({ queryKey: [e.type] });
           // Our own name or role may be what changed.

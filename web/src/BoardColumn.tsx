@@ -85,30 +85,30 @@ export function BoardMenu(props: {
   }
   return (
     <>
-      <a {...linkTo(`/b/${props.board.id}/guide`, props.onOpenGuide)}><BookText size={16} />{tr(" 보드 지침서")}</a>
-      {props.onMembers && <button onClick={props.onMembers}><Users size={16} />{tr(" 보드 공유")}</button>}
-      {props.onWebhooks && <button onClick={props.onWebhooks}><Webhook size={16} />{tr(" 웹훅")}</button>}
-      {props.onTrash && <button onClick={props.onTrash}><ArchiveRestore size={16} />{props.isDocs ? tr(" 지운 페이지") : tr(" 지운 카드")}</button>}
-      {props.canExport && <a href={`/api/boards/${props.board.id}/export.csv?lang=${getLanguage() === 'ko' ? 'ko' : 'en'}`} download><Download size={16} />{tr(" CSV로 내보내기")}</a>}
-      {props.onMoveOut && <button onClick={props.onMoveOut}><ArrowRightLeft size={16} />{tr(" 다른 서버로 옮기기")}</button>}
+      <a data-place="boardGuide" {...linkTo(`/b/${props.board.id}/guide`, props.onOpenGuide)}><BookText size={16} />{tr(" 보드 지침서")}</a>
+      {props.onMembers && <button data-place="boardShare" onClick={props.onMembers}><Users size={16} />{tr(" 보드 공유")}</button>}
+      {props.onWebhooks && <button data-place="boardWebhooks" onClick={props.onWebhooks}><Webhook size={16} />{tr(" 웹훅")}</button>}
+      {props.onTrash && <button data-place="boardDeleted" onClick={props.onTrash}><ArchiveRestore size={16} />{props.isDocs ? tr(" 지운 페이지") : tr(" 지운 카드")}</button>}
+      {props.canExport && <a href={`/api/boards/${props.board.id}/export.csv?lang=${getLanguage() === 'ko' ? 'ko' : 'en'}`} download data-place="boardCsv"><Download size={16} />{tr(" CSV로 내보내기")}</a>}
+      {props.onMoveOut && <button data-place="boardMoveOut" onClick={props.onMoveOut}><ArrowRightLeft size={16} />{tr(" 다른 서버로 옮기기")}</button>}
       {props.onRename && (
         <>
           <hr />
-          <button onClick={() => { setName(props.board.name); setRenaming(true); }}>{tr("보드 이름 바꾸기")}</button>
+          <button data-place="boardRename" onClick={() => { setName(props.board.name); setRenaming(true); }}>{tr("보드 이름 바꾸기")}</button>
         </>
       )}
       {(props.onCloseBoard || props.onReopen) && (
         <>
           <hr />
           {props.onReopen
-            ? <button onClick={props.onReopen}><ArchiveRestore size={16} />{tr(" 보드 다시 열기")}</button>
-            : <button onClick={props.onCloseBoard}><Archive size={16} />{tr(" 보드 종료")}</button>}
+            ? <button data-place="boardClose" onClick={props.onReopen}><ArchiveRestore size={16} />{tr(" 보드 다시 열기")}</button>
+            : <button data-place="boardClose" onClick={props.onCloseBoard}><Archive size={16} />{tr(" 보드 종료")}</button>}
         </>
       )}
       {props.onDelete && (
         <>
           <hr />
-          <ConfirmButton className="danger" confirmText={props.isDocs ? tr("페이지 {0}개와 함께 영구 삭제", { 0: props.cardCount }) : tr("카드 {0}개와 함께 영구 삭제", { 0: props.cardCount })} onConfirm={props.onDelete}>{tr("보드 삭제")}</ConfirmButton>
+          <ConfirmButton className="danger" data-place="boardDelete" confirmText={props.isDocs ? tr("페이지 {0}개와 함께 영구 삭제", { 0: props.cardCount }) : tr("카드 {0}개와 함께 영구 삭제", { 0: props.cardCount })} onConfirm={props.onDelete}>{tr("보드 삭제")}</ConfirmButton>
         </>
       )}
     </>

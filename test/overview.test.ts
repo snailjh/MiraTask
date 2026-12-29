@@ -24,7 +24,7 @@ const card = (title: string, more: Partial<Card> = {}): Card => {
   };
 };
 const boardOf = (cards: Card[], more: Partial<BoardDetail> = {}): BoardDetail => ({ board: { id: 1, name: '팀 보드', createdBy: me.id, isPublic: true }, columns, labels: [], cards, isOwner: true, canWork: true, members: { people: [{ userId: me.id, role: 'owner' }], groups: [], userIds: [me.id] }, ...more });
-const item = (id: number, name: string, isPersonal = false): BoardItem => ({ id, name, createdBy: me.id, isPublic: true, cards: 0, openCards: 0, isProcess: false, isPersonal, isTutorial: false, people: [], groups: [], starredAt: null });
+const item = (id: number, name: string, isPersonal = false): BoardItem => ({ id, name, createdBy: me.id, isPublic: true, cards: 0, openCards: 0, isProcess: false, isPersonal, people: [], groups: [], starredAt: null });
 const notice = (c: Card, more: Partial<Notice> = {}): Notice => ({
   id: c.id, kind: 'comment', actorId: mate.id, cardId: c.id, cardNumber: c.number, cardTitle: c.title, boardId: 1, boardName: '팀 보드',
   text: '확인 부탁해요', isRead: false, isDone: false, createdAt: '2026-12-01T00:00:00.000Z', ...more,

@@ -67,6 +67,7 @@ export function Rail({ items, area }: { items: RailItem[]; area: RefObject<HTMLE
           {items.map(({ id, name, Icon, count }) => (
             <button
               key={id}
+              data-part={id}
               aria-label={count ? tr("{0} {1}개", { 0: name, 1: count }) : name}
               data-tip={name}
               aria-current={current === id ? 'true' : undefined}

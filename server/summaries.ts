@@ -95,8 +95,7 @@ export class SummaryBatch {
     let error: string | null = null;
     try {
       const rows = this.db.prepare(
-        // Not the 시작하기 boards of the tutorial, which are for practice.
-        'SELECT s.* FROM summaries s JOIN users u ON u.id = s.user_id WHERE u.active = 1 AND s.viewed_at > ? AND s.board_id NOT IN (SELECT id FROM boards WHERE tutorial_of IS NOT NULL OR closed_at IS NOT NULL) ORDER BY s.viewed_at DESC',
+        'SELECT s.* FROM summaries s JOIN users u ON u.id = s.user_id WHERE u.active = 1 AND s.viewed_at > ? AND s.board_id NOT IN (SELECT id FROM boards WHERE closed_at IS NOT NULL) ORDER BY s.viewed_at DESC',
       ).all(new Date(Date.now() - LOOKED).toISOString()) as unknown as SummaryRow[];
       // While LM Studio is off there is nothing to try.
       const model = rows.length ? (await listModels(this.llm).catch(() => null))?.auto : null;

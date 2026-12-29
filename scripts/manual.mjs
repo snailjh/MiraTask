@@ -59,12 +59,12 @@ const h = (text) => ({ type: 'heading', attrs: { level: 2 }, content: [{ type: '
 const admin = client();
 await admin('POST', '/setup', { name: '김하늘', email: 'haneul@example.com', password: password() });
 await admin('PATCH', '/ai/feature', { enabled: false }); // no model runs here
-await admin('PUT', '/tutorial', { state: 'later' });
-const join_ = async (name, email, body, by = admin, tutorial = false) => {
+await admin('POST', '/me/greeted'); // 도움말 opens by itself for who is new, over what is shown
+const join_ = async (name, email, body, by = admin) => {
   const c = client();
   const { token } = await by('POST', '/invites', body);
   await c('POST', `/invites/${token}`, { name, email, password: password() });
-  if (!tutorial) await c('PUT', '/tutorial', { state: 'later' }); // only the newcomer is shown it
+  await c('POST', '/me/greeted');
   return { call: c, id: (await c('GET', '/me')).user.id };
 };
 const lead = await join_('이도윤', 'doyoon@example.com', { role: 'admin' });
@@ -280,11 +280,6 @@ await take('admin-backup', admin, async (page) => {
   }, data);
 });
 
-// 1. 시작하기, last: who joins now is shown the tutorial.
-{
-  const newcomer = await join_('한지우', 'jiwoo@example.com', undefined, lead.call, true);
-  await take('tutorial', newcomer.call, async (page) => { await page.goto(`${base}/`); await page.locator('.tutorial-bar').waitFor(); await page.locator('.column').first().waitFor(); });
-}
 await browser.close();
 
 // ---- Kept in the folder of the manual, in place of what was there.

@@ -10,7 +10,6 @@ import { createResetToken, ENDED, hashPassword, hashToken, newToken, Throttle, v
 import { matchCode, newSecret, otpUri } from '../otp.ts';
 import { type App, AGENT_GONE, MEMBER_GONE, DAY, type Env, fail, INSIDE, type Row } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
-import { givesTutorial } from '../tutorial.ts';
 import { tx } from '../db.ts';
 import { AI_FEATURE_OFF, aiOn } from '../llm.ts';
 import { EmailCodes, MailLimits } from '../emailCodes.ts';
@@ -27,6 +26,8 @@ const SESSION_MS = 30 * DAY;
 /** How long a link to join works. It works for one person only. */
 const JOIN_MS = 3 * DAY;
 const COOKIE = 'mira_session';
+/** Whether 도움말 opens by itself for who is new. HELP_GREETING=off does without, as the tests of the screen need. */
+const greetsWithHelp = () => process.env.HELP_GREETING !== 'off';
 /** How long the step for the code from the app waits, once the password was right. */
 const OTP_TICKET_MS = 5 * 60 * 1000;
 /** How long the step for a new password waits, once a temporary one let them in. */
@@ -255,8 +256,8 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (get('SELECT 1 FROM users WHERE email = ?', a.email)) throw fail(409, '이미 가입된 이메일입니다.');
     if (isAgentName(a.name)) throw fail(409, AGENT_NAME);
     const id = insert(
-      'INSERT INTO users (name, email, password_hash, role, created_at, invited_by, guest, tutorial, email_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      a.name, a.email, hash, role, now(), into.by ?? null, Number(!!into.boardId), givesTutorial() ? 'on' : null, Number(!!into.verified),
+      'INSERT INTO users (name, email, password_hash, role, created_at, invited_by, guest, email_verified, help_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      a.name, a.email, hash, role, now(), into.by ?? null, Number(!!into.boardId), Number(!!into.verified), Number(!greetsWithHelp()),
     );
     if (into.boardId) run('INSERT INTO board_members (board_id, user_id) VALUES (?, ?)', into.boardId, id);
     return id;
@@ -288,6 +289,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       needsSetup: !hasUsers(),
       ...(user && { settings: settingsOf(user.id), features: featuresNow(), aiFeatures: Object.fromEntries(AI_FEATURES.map((f) => [f, !x.llm.off?.has(f)])) as AiFeatures }),
       ...(user && needsOtp(user) && { needsOtp: true }),
+      ...(user && !get<{ help_seen: number }>('SELECT help_seen FROM users WHERE id = ?', user.id)?.help_seen && { greet: true }),
       ...(announcements.length > 0 && { announcements }),
       ...(!user && mailOn() && { canMailPassword: true }),
       ...(user && mailOn() && { canMailNotices: true }),
@@ -687,6 +689,12 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     run('UPDATE users SET settings = ? WHERE id = ?', JSON.stringify(next), me.id);
     emit({ type: 'account-settings', userId: me.id });
     return c.json<Settings>(next);
+  });
+
+  /** 도움말 has opened by itself for who is new, and does not again. */
+  app.post('/api/me/greeted', (c) => {
+    run('UPDATE users SET help_seen = 1 WHERE id = ?', c.get('user').id);
+    return c.json({ ok: true });
   });
 
   app.patch('/api/me', async (c) => {

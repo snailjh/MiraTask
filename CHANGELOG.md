@@ -7,6 +7,12 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.41] - 2026-12-30
+
+- **Mira** is now the conversation at the top of the **Chat** on the strip, always there, instead of a face and a window of her own. With no other chats the Chat button opens her at once; her talk needs no request, does not expire and is kept in the browser. Her answers look like those of a chat with a person, and the pages of the manual she found are links, like a page shared in the chat: they open behind it, the conversation staying. Someone new meets her by herself once, the first time they log in.
+- **Mira** shows nearly anywhere on the screen to click: the places of the screen are given to the AI as a world of their own, and a place inside a menu, a dialog or a tab blinks the menu first, then the next place when it is clicked, with an arrow pointing at it. Asked about the work of the board in view, such as what is overdue, she answers from its cards, the ask beside the summary being merged into her.
+- The **tutorial** is gone: Mira shows where to click instead. On the update the Get started boards of the tutorial, with what was made on them for practice, are deleted.
+
 ## [0.2.40] - 2026-12-30
 
 - **Mira** takes the place of **Help**: her face looks out, half hidden, from behind the edge of the strip above the trash, on the side last pressed, the board's or the right one, so that she also shows where one is. Pressed, she comes out with the tutorial and the questions about Mira Task; the question box stays at the bottom and only the talk scrolls. The Help button in the top bar is gone: the manual is read on its board, and its page about the screen now lists the shortcuts.

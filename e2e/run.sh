@@ -37,8 +37,8 @@ oidc_env() { [ "$1" = sso ] && echo "OIDC_ISSUER=http://localhost:4670 OIDC_CLIE
 # Tests whose webhooks go to a receiver on this computer.
 hook_env() { [ "$1" = apitoken ] && echo "WEBHOOK_LOCAL=on"; }
 
-# Who joins gets a tutorial, which only its own test is about.
-tutorial_env() { [ "$1" = tutorial ] && echo on || echo off; }
+# 도움말 opens by itself for who is new, which only its own test is about.
+greeting_env() { [ "$1" = help ] && echo on || echo off; }
 
 # How long the AI leaves a new card alone before it gives it labels. Only one test waits for that.
 label_delay() { [ "$1" = autolabel ] && echo 1500 || echo 36000000; }
@@ -77,7 +77,7 @@ for t in "${tests[@]}"; do
   # The Jira that the bookmarklet reads.
   if [ "$t" = jiraexport ]; then node e2e/fake-jira.mjs & smtp="$smtp $!"; fi
   if [ "$t" = confluence ]; then node e2e/fake-confluence.mjs & smtp="$smtp $!"; fi
-  (cd "$WORK/app" && TUTORIAL=$(tutorial_env "$t") AI_SETUP_CHECK=off UPDATE_CHECK=off LABEL_DELAY=$(label_delay "$t") LLM_URL=$llm PORT=$PORT DATA_DIR="$WORK/data" exec env "${mail[@]}" node server/index.ts) > "$OUT/$t.server.log" 2>&1 &
+  (cd "$WORK/app" && HELP_GREETING=$(greeting_env "$t") AI_SETUP_CHECK=off UPDATE_CHECK=off LABEL_DELAY=$(label_delay "$t") LLM_URL=$llm PORT=$PORT DATA_DIR="$WORK/data" exec env "${mail[@]}" node server/index.ts) > "$OUT/$t.server.log" 2>&1 &
   server=$!
   for _ in $(seq 1 50); do curl -sf "localhost:$PORT/api/me" >/dev/null && break; sleep 0.2; done
   (cd "$OUT" && env "${env[@]}" node --import "$ROOT/e2e/korean-ui.mjs" "$ROOT/e2e/tests/$t.mjs") > "$OUT/$t.txt" 2>&1

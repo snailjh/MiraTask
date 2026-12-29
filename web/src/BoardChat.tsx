@@ -1,112 +1,16 @@
-import { t as tr, messages } from './i18n.ts';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, Check, ChevronDown, type LucideIcon, MessageCircleQuestionMark, MessageSquarePlus, SquarePlus } from 'lucide-react';
+import { t as tr } from './i18n.ts';
+import { ArrowRight, CalendarDays, Check, ChevronDown, type LucideIcon, SquarePlus } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { Turn } from '../../shared/aiText.ts';
 import { splitNames } from '../../shared/mentions.ts';
-import { clean } from '../../shared/summaryText.ts';
 import { withSymbols } from '../../shared/symbols.ts';
 import { plainText, toRichText } from '../../shared/richText.ts';
 import type { BoardDetail, Card, Column, Given, User } from '../../shared/types.ts';
 import { answerTitle } from './answerTitle.ts';
-import { api, useAiEnabled, queryClient, refreshAfterChange, useCard } from './api.ts';
+import { api, refreshAfterChange, useBoard, useCard, useUsers } from './api.ts';
 import { columnName, daysUntil, formatDue } from './format.ts';
-import { askAi } from './livenote/client.ts';
 import type { Known } from './Overview.tsx';
-import { TalkForm } from './ProcessChat.tsx';
-import type { RailItem } from './Rail.tsx';
 import { cardPath, linkTo } from './router.ts';
 import { AssigneeMark, LabelChip, PersonName, PriorityIcon, toast } from './ui.tsx';
-
-
-export const TALK_PART: RailItem = messages({ id: 'talk', name: 'AI에게 묻기', Icon: MessageCircleQuestionMark });
-const BOARD_EXAMPLES = messages(['마감이 지난 일은?', '지금 진행 중인 일을 정리해 줘', '담당자가 없는 카드는?']);
-const DOCS_EXAMPLES = messages(['설치 방법이 적힌 문서는?', '최근에 고친 문서를 알려 줘', '업무 절차를 순서대로 정리해 줘']);
-/** Turns that the AI is told again, besides the question. */
-const KEPT = 6;
-/** Turns that are kept, as the server keeps no more. */
-const KEPT_TURNS = 100;
-
-/** Questions about one board, which the AI answers from its cards alone. */
-export const useBoardChat = (boardId: number) => useChat(`/boards/${boardId}/chat`);
-
-/** `path`: where the conversation is kept, and where the AI is asked. */
-function useChat(path: string) {
-  const aiEnabled = useAiEnabled('chat');
-  const enabledRef = useRef(aiEnabled);
-  enabledRef.current = aiEnabled;
-  const key = ['chat', path];
-  const kept = useQuery({ enabled: aiEnabled, queryKey: key, queryFn: () => api<{ turns: Turn[] }>('GET', path), staleTime: Infinity });
-  const turns = kept.data?.turns ?? [];
-  const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const running = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    setError(null);
-    return () => {
-      running.current?.abort();
-      running.current = null;
-      setDraft(null);
-    };
-  }, [path, aiEnabled]);
-
-  /** Kept on the server, so that the conversation is there after a reload, and on another computer. */
-  const keep = (next: Turn[]) => {
-    if (!enabledRef.current) return;
-    queryClient.setQueryData(key, { turns: next });
-    api('PUT', path, { turns: next.slice(-KEPT_TURNS) }).catch(() => setError(tr("대화를 저장하지 못했습니다. 새로 고치면 사라집니다.")));
-  };
-  const add = (turn: Turn) => keep([...(queryClient.getQueryData<{ turns: Turn[] }>(key)?.turns ?? []), turn]);
-
-  const send = async (question: string) => {
-    if (!aiEnabled || running.current || kept.isPending) return;
-    const before = turns;
-    const stop = new AbortController();
-    running.current = stop;
-    setError(null);
-    add({ role: 'me', text: question, at: new Date().toISOString() });
-    setDraft('');
-    let text = '';
-    try {
-      await askAi(
-        { question, turns: before.slice(-KEPT) },
-        { thought: () => {}, text: (part) => { text += part; setDraft(clean(text)); }, cut: () => {} },
-        stop.signal,
-        `/api${path}`,
-      );
-      if (!clean(text)) throw new Error(tr("AI의 답이 비어 있습니다. 다시 물어봐 주세요."));
-      add({ role: 'ai', text: clean(text), at: new Date().toISOString() });
-    } catch (e) {
-      if (stop.signal.aborted) {
-        if (clean(text) && running.current === stop) add({ role: 'ai', text: `${clean(text)} …`, at: new Date().toISOString() });
-      } else setError((e as Error).message);
-    } finally {
-      if (running.current === stop) running.current = null;
-      setDraft(null);
-    }
-  };
-
-  return {
-    turns,
-    draft,
-    error,
-    isBusy: draft !== null,
-    /** Whether the kept conversation is there: what is asked before would be lost. */
-    isReady: !kept.isPending,
-    send: (q: string) => void send(q),
-    stop: () => running.current?.abort(),
-    /** Forgets the conversation, and what is being written. */
-    startOver: () => {
-      running.current?.abort();
-      running.current = null;
-      setDraft(null);
-      setError(null);
-      keep([]);
-    },
-  };
-}
-export type BoardChat = ReturnType<typeof useChat>;
 
 /** Somewhere an answer can be kept, so that what the AI found is not only in the conversation. */
 interface Keep {
@@ -127,58 +31,35 @@ const make = async (board: BoardDetail, body: { title: string; description: unkn
   }
 };
 
-/** The conversation, last in the summary, just above where one writes. */
-function EnabledBoardTalk({ chat, data, cards, users }: { chat: BoardChat; data: BoardDetail; cards: Known[]; users: User[] }) {
+/**
+ * An answer of Mira about the work on a board (MiraChat.tsx): what it says, the cards it names to unfold under it,
+ * and a new card or page to keep it in, where one may write there.
+ */
+export function WorkAnswer({ text, question, boardId }: { text: string; question: string; boardId: number }) {
+  const data = useBoard(boardId).data;
+  const users = useUsers().data ?? [];
+  if (!data) return <p className="turn" data-role="ai">{withSymbols(text)}</p>;
   const isDocs = data.board.kind === 'docs';
-  const keeps: Keep[] = [{
+  const keeps: Keep[] = data.canWork ? [{
     name: isDocs ? tr("새 페이지로") : tr("새 카드로"),
     Icon: SquarePlus,
     save: async (question, answer) => {
       const made = await make(data, { title: answerTitle(question, answer), description: toRichText(asKept(question, answer), []) });
       return { text: isDocs ? tr("새 페이지로 남겼습니다.") : tr("#{0} 카드로 남겼습니다.", { 0: made.number }), path: cardPath(data.board.id, made.number) };
     },
-  }];
-  return isDocs
-    ? <Talk chat={chat} data={data} cards={cards} users={users} keeps={keeps} intro={tr("이 보드의 문서에서만 찾아 답합니다. 페이지 제목이나 내용의 낱말을 넣으면 더 정확합니다.")} examples={DOCS_EXAMPLES} />
-    : <Talk chat={chat} data={data} cards={cards} users={users} keeps={keeps} intro={tr("이 보드의 카드에서만 찾아 답합니다. 카드 번호나 사람 이름, 내용의 낱말을 넣으면 더 정확합니다.")} examples={BOARD_EXAMPLES} />;
+  }] : [];
+  return <Answer text={text} question={question} keeps={keeps} data={data} cards={knownOf(data)} users={users} />;
 }
 
-function Talk({ chat, data, cards, users, keeps, intro, examples }: { chat: BoardChat; data: BoardDetail; cards: Known[]; users: User[]; keeps: Keep[]; intro: string; examples: string[] }) {
-  const { turns, draft, error, isBusy } = chat;
-  const end = useRef<HTMLDivElement>(null);
-  // What is being said is brought into sight, up to the end of the answer. A conversation that is loaded, or coming
-  // back to the summary, starts at its top.
-  const isTalking = useRef(false);
-  useEffect(() => {
-    if (draft === null && !isTalking.current) return;
-    isTalking.current = draft !== null;
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [turns.length, draft]);
-
-  return (
-    <section data-section="talk" className="talk board-talk" aria-label={tr("AI에게 묻기")} aria-live="polite">
-      <h3><MessageCircleQuestionMark size={16} />{tr("AI에게 묻기")}</h3>
-      {!turns.length && chat.isReady && (
-        <>
-          <p className="muted">{intro}</p>
-          <div className="talk-examples">
-            {examples.map((e) => <button key={e} className="button small" disabled={isBusy} onClick={() => chat.send(e)}>{e}</button>)}
-          </div>
-        </>
-      )}
-      {turns.map((t, i) => (t.role === 'ai' ? <Answer key={i} text={t.text} question={turns[i - 1]?.role === 'me' ? turns[i - 1].text : ''} keeps={keeps} data={data} cards={cards} users={users} /> : <p key={i} className="turn" data-role="me">{t.text}</p>))}
-      {isBusy && (
-        <p className="turn" data-role="ai" aria-busy="true">
-          {draft && <Linked text={draft} cards={cards} users={users} />}
-          <span className="caret" role="status" aria-label={tr("쓰는 중")} />
-          {' '}<button className="link" onClick={chat.stop}>{tr("멈추기")}</button>
-        </p>
-      )}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <div ref={end} />
-    </section>
-  );
+/** An answer about the work on a board while it is written, its card numbers already leading to them. */
+export function WorkDraft({ text, boardId }: { text: string; boardId: number }) {
+  const data = useBoard(boardId).data;
+  const users = useUsers().data ?? [];
+  return data ? <Linked text={text} cards={knownOf(data)} users={users} /> : <>{withSymbols(text)}</>;
 }
+
+/** The cards of a board as an answer names them: by their numbers, each leading to it beside the board. */
+const knownOf = (data: BoardDetail): Known[] => data.cards.map((c) => ({ id: c.id, number: c.number, title: c.title, path: cardPath(data.board.id, c.number), hasAssignee: c.assigneeId !== null }));
 
 /** The cards that a text names, in order, each once. */
 function cardsIn(text: string, cards: Known[]): Known[] {
@@ -295,16 +176,6 @@ function PeekBody({ card, data, users }: { card: Known; data: BoardDetail; users
   );
 }
 
-/** Where one writes to the AI, at the foot of the summary. */
-const EnabledBoardTalkForm = ({ chat, placeholder = tr("이 보드에 대해 AI에게 묻기. 예: 박준호님이 맡은 일 중 이번 주 마감은?") }: { chat: BoardChat; placeholder?: string }) => (
-  <div className="board-talk-form">
-    <TalkForm chat={chat} placeholder={placeholder}>
-      <button type="button" className="quiet new-talk" title={tr("지금 대화를 지우고 새로 시작")} disabled={!chat.turns.length && !chat.isBusy} onClick={chat.startOver}>
-        <MessageSquarePlus size={16} />{tr(" 새 대화")}</button>
-    </TalkForm>
-  </div>
-);
-
 /** Card numbers lead to the cards, or open them under the answer; on another board the same number is another card, which the title tells apart. */
 function Linked({ text, cards, users, onCard }: { text: string; cards: Known[]; users: User[]; onCard?: (card: Known) => void }) {
   const parts = withSymbols(text).split(/(#\d+)/);
@@ -314,14 +185,4 @@ function Linked({ text, cards, users, onCard }: { text: string; cards: Known[]; 
     if (card) return <a key={i} {...linkTo(card.path)}>{part}</a>;
     return <Fragment key={i}>{splitNames(part, users).map((p, j) => (typeof p === 'string' ? p : <PersonName key={j} user={p} />))}</Fragment>;
   });
-}
-
-export function BoardTalk(props: Parameters<typeof EnabledBoardTalk>[0]) {
-  const enabled = useAiEnabled('chat');
-  return enabled ? <EnabledBoardTalk {...props} /> : null;
-}
-
-export function BoardTalkForm(props: Parameters<typeof EnabledBoardTalkForm>[0]) {
-  const enabled = useAiEnabled('chat');
-  return enabled ? <EnabledBoardTalkForm {...props} /> : null;
 }

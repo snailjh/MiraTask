@@ -23,10 +23,10 @@ export interface UserRow {
   invited_by: number | null;
   /** Brought into one board only. */
   guest: number;
-  /** Where they are with the tutorial: on, later (put off) or done. Null for who never had one. */
-  tutorial: string | null;
   /** 1 when the address is known to be theirs, by a code mailed to it or a login server. */
   email_verified: number;
+  /** 0 till 도움말 has opened by itself for them, the first time they log in. */
+  help_seen: number;
 }
 
 /** A row of sessions. */
@@ -132,7 +132,7 @@ export interface BoardRow {
   personal_of: number | null;
   /** The whole team works on it. */
   is_public: number;
-  /** Whose 시작하기 board it is, which nobody else sees. */
+  /** Of the tutorial there was: whose 시작하기 board it was. None are left (db.ts); kept, as SQLite keeps a column that refers. */
   tutorial_of: number | null;
   body_editor: string;
   /** `docs`: a board of documents, whose cards are pages. */
@@ -143,14 +143,6 @@ export interface BoardRow {
   move_id: string | null;
   /** The language of the manual of Mira Task, where it is that, which the server writes and nobody changes (manual.ts). */
   manual: string | null;
-}
-
-/** A row of missions: one of the tutorial, and the card that tells of it. */
-export interface MissionRow {
-  user_id: number;
-  key: string;
-  card_id: number | null;
-  done_at: string | null;
 }
 
 /** A row of columns. */
@@ -435,5 +427,4 @@ export interface Tables {
   api_tokens: ApiTokenRow;
   webhooks: WebhookRow;
   audit_log: AuditRow;
-  missions: MissionRow;
 }

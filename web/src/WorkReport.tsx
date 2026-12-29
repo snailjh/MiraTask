@@ -131,7 +131,7 @@ export function WorkReport({ data, users, me, title, form }: { data: BoardDetail
     }
     void refreshAll();
   };
-  const canAdd = boards.filter((b) => !b.isPersonal && !b.isTutorial && b.id !== board.id && !saved.sources.some((s) => s.boardId === b.id));
+  const canAdd = boards.filter((b) => !b.isPersonal && b.id !== board.id && !saved.sources.some((s) => s.boardId === b.id));
 
   return (
     <section className="overview report work-report" aria-label={tr("주간업무")}>

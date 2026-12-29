@@ -87,7 +87,7 @@ export function MembersDialog({ data, me, onClose }: { data: BoardDetail; me: Us
       {/* Which board this is, named as the board picker names it. */}
       <p className="share-board">
         <BoardIcon size={18} aria-hidden="true" />
-        <b>{listed?.isPersonal ? tr("내 작업") : listed?.isTutorial ? tr("시작하기") : board.name}</b>
+        <b>{listed?.isPersonal ? tr("내 작업") : board.name}</b>
         <span>{boardKind}</span>
       </p>
       <h3 className="share-head">{tr("누가 보나요")}</h3>

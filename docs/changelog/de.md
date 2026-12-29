@@ -4,6 +4,12 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.41] - 2026-12-30
+
+- **Mira** ist jetzt das Gespräch ganz oben im **Chat** der Mittelleiste, immer da, statt eines eigenen Gesichts und Fensters. Gibt es keine anderen Chats, öffnet der Chat-Knopf sie sofort; ihr Gespräch braucht keine Anfrage, läuft nicht ab und bleibt im Browser. Ihre Antworten sehen aus wie ein Chat mit einer Person, und die gefundenen Seiten der Anleitung sind Links wie eine im Chat geteilte Seite: Sie öffnen sich dahinter, das Gespräch bleibt. Wer neu ist, bekommt sie beim ersten Anmelden einmal von selbst geöffnet.
+- **Mira** zeigt fast überall auf dem Bildschirm, wo man klickt: Die Stellen des Bildschirms erhält die KI als eigene Welt, und liegt eine Stelle in einem Menü, Dialog oder Tab, blinkt zuerst das Menü und nach dem Klick die nächste Stelle, mit einem Pfeil darauf. Nach der Arbeit des offenen Boards gefragt, etwa was überfällig ist, antwortet sie aus seinen Karten; das Fragen neben der Zusammenfassung ist in ihr aufgegangen.
+- Das **Tutorial** ist entfernt: Wo man klickt, zeigt Mira. Beim Update werden die Boards „Loslegen“ des Tutorials mit dem, was dort zum Üben erstellt wurde, gelöscht.
+
 ## [0.2.40] - 2026-12-30
 
 - **Mira** ersetzt die **Hilfe**: Ihr Gesicht schaut über dem Papierkorb halb verborgen hinter dem Rand der Leiste hervor, auf der Seite, die zuletzt gedrückt wurde, dem Board oder der rechten Seite, und zeigt so auch, wo man gerade ist. Gedrückt kommt sie hervor, mit dem Tutorial und den Fragen zu Mira Task; das Eingabefeld bleibt unten, nur das Gespräch scrollt. Die Hilfe-Schaltfläche in der oberen Leiste ist weg: Die Anleitung liest man auf ihrem Board, und ihre Seite zum Bildschirm nennt jetzt die Tastenkürzel.

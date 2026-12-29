@@ -146,7 +146,7 @@ function writersOf(raw: unknown): number[] {
 }
 
 /** Whether a board may go: not someone's own board, nor the one of their 시작하기. */
-export const isMovable = (board: { personal_of: number | null; tutorial_of: number | null }) => !board.personal_of && !board.tutorial_of;
+export const isMovable = (board: { personal_of: number | null }) => !board.personal_of;
 
 /**
  * Writes the board `boardId` into `to`, locked with `passphrase`, giving it its move id first if it has none.

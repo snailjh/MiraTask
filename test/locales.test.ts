@@ -1,4 +1,4 @@
-import { missionTitle, missionBody, missionTarget } from '../web/src/tutorialLocale.ts';
+import { inLanguage } from '../web/src/helpPlaces.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -95,14 +95,10 @@ test('account language persists independently and summaries cannot be overwritte
  }finally{await root('PATCH','/ai/feature',{enabled:false});await new Promise(r=>setTimeout(r,20));model.closeAllConnections();model.close();db.close();rmSync(dir,{recursive:true,force:true})}
 });
 
-test('only system tutorial content is translated, including accessibility targets', async () => {
- const source = { type: 'doc', content: [{type:'paragraph', content:[{type:'text', text:'연습 카드를 여세요.'}]}] };
+test('the places 도움말 points to are found in the language of the screen', async () => {
  try {
   await applyLanguage('de');
-  assert.equal(missionTitle('미션 1. 카드 만들기'), 'Mission 1. Karte erstellen');
-  assert.equal(missionBody(source)?.content?.[0].content?.[0].text, 'Übungskarte öffnen.');
-  assert.equal(source.content[0].content[0].text, '연습 카드를 여세요.');
-  assert.equal(missionTarget('.top-end [aria-label="검색"]'), '.top-end [aria-label="Suchen"]');
-  assert.equal(missionTarget('.bell[aria-label^="확인하지 않은 알림"]'), '.bell[data-unread]');
+  assert.equal(inLanguage('.top-end [aria-label="검색"]'), '.top-end [aria-label="Suchen"]');
+  assert.equal(inLanguage('.bell[aria-label^="확인하지 않은 알림"]'), '.bell[data-unread]');
  } finally { await applyLanguage('ko'); }
 });

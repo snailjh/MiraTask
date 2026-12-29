@@ -16,7 +16,7 @@ export function CloseBoardDialog({ data, onClose }: { data: BoardDetail; onClose
   const doneColumns = new Set(data.columns.filter((k) => k.isDone).map((k) => k.id));
   const left = data.cards.filter((c) => c.parentId === null && !doneColumns.has(c.columnId) && !c.from);
   const hasSteps = left.some((c) => c.process);
-  const boards = inListOrder(useBoards().data ?? []).filter((b) => b.id !== data.board.id && !b.closedAt && b.kind !== 'docs' && !b.isProcess && !b.isTutorial && !b.isPersonal);
+  const boards = inListOrder(useBoards().data ?? []).filter((b) => b.id !== data.board.id && !b.closedAt && b.kind !== 'docs' && !b.isProcess && !b.isPersonal);
   const [moveTo, setMoveTo] = useState<number | null>(null);
   const [isMoving, setMoving] = useState(false);
   const canMove = left.length > 0 && !hasSteps && boards.length > 0;

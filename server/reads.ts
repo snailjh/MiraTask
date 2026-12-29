@@ -78,7 +78,7 @@ export function makeReads(x: Core) {
         `SELECT c.id, c.parent_id, c.column_id, c.due_date, b.id AS board_id, b.name, b.personal_of, p.title AS parent_title, p.assignee_id AS parent_for,
            EXISTS (SELECT 1 FROM process_runs r WHERE r.board_id = b.id AND r.card_id IS NULL) AS is_process
          FROM cards c JOIN boards b ON b.id = c.board_id JOIN columns k ON k.id = c.column_id LEFT JOIN cards p ON p.id = c.parent_id
-         WHERE c.board_id <> ? AND b.tutorial_of IS NULL AND b.closed_at IS NULL AND ((c.assignee_id = ? AND (k.is_done = 0 OR c.updated_at > ?)) OR p.assignee_id = ?)`,
+         WHERE c.board_id <> ? AND b.closed_at IS NULL AND ((c.assignee_id = ? AND (k.is_done = 0 OR c.updated_at > ?)) OR p.assignee_id = ?)`,
         own.id, me, since, me,
       ).map((r) => [r.id, r]),
     );

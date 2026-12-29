@@ -140,7 +140,7 @@ export class AutoLabels {
     const rows = this.db.prepare(
       `SELECT c.id, c.board_id, c.title, c.body_text, c.updated_at, c.created_at FROM cards c JOIN columns k ON k.id = c.column_id
        WHERE c.labels_chosen = 0 AND k.is_done = 0 AND NOT EXISTS (SELECT 1 FROM card_labels WHERE card_id = c.id)
-         AND c.board_id NOT IN (SELECT id FROM boards WHERE tutorial_of IS NOT NULL OR kind = 'docs')
+         AND c.board_id NOT IN (SELECT id FROM boards WHERE kind = 'docs')
        ORDER BY c.id DESC`,
     ).all() as unknown as CardRow[];
     return rows.filter((r) => this.tried.get(r.id) !== JSON.stringify([r.title, r.body_text]));

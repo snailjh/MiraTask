@@ -5,7 +5,7 @@ import type { BodyEditor as RealBodyEditor } from './BodyEditor.tsx';
 // A Guard (Guard.tsx) or a Suspense around each shows nothing for the moment that takes.
 export const AdminDialog = lazy(() => import('./AdminDialog.tsx').then((m) => ({ default: m.AdminDialog })));
 export const AccountDialog = lazy(() => import('./AccountDialog.tsx').then((m) => ({ default: m.AccountDialog })));
-export const MiraChat = lazy(() => import('./MiraChat.tsx').then((m) => ({ default: m.MiraChat })));
+export const MiraRoom = lazy(() => import('./MiraChat.tsx').then((m) => ({ default: m.MiraRoom })));
 export const TeamDialog = lazy(() => import('./TeamDialog.tsx').then((m) => ({ default: m.TeamDialog })));
 export const MembersDialog = lazy(() => import('./MembersDialog.tsx').then((m) => ({ default: m.MembersDialog })));
 export const WebhooksDialog = lazy(() => import('./WebhooksDialog.tsx').then((m) => ({ default: m.WebhooksDialog })));

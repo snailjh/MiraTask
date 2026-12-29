@@ -3,7 +3,7 @@ import { TranslationActivity } from './ContentTranslation.tsx';
 import { Bell, CalendarDays, LogOut, Search, Settings, UserRound, Users } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { isAdmin as isAdminRole, isSuper as isSuperRole, type Me, type User } from '../../shared/types.ts';
-import { api, isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useTutorial, useUpdate } from './api.ts';
+import { api, isLowOnSpace, queryClient, useAction, useBackups, useBoards, useHolidays, useLiveUpdates, useMe, useNotices, useStorage, useUpdate } from './api.ts';
 import { AuthScreen, InviteScreen } from './Auth.tsx';
 import { AnnouncementBars } from './Announcement.tsx';
 import { backupTrouble } from './backupTrouble.ts';
@@ -11,7 +11,6 @@ import { AccountDialog, AdminDialog, TeamDialog } from './lazyParts.tsx';
 import { BoardView } from './BoardView.tsx';
 import { CalendarView } from './CalendarView.tsx';
 import { DirectChatProvider } from './DirectChat.tsx';
-import { TutorialBar } from './Tutorial.tsx';
 import { NoticesDialog, useNoticeAlerts } from './Notices.tsx';
 import { Links } from './Links.tsx';
 import { Logo } from './Logo.tsx';
@@ -77,7 +76,6 @@ function Shell({ user }: { user: User }) {
   useNoticeAlerts();
   const route = useRoute();
   const boards = useBoards();
-  const tutorial = useTutorial();
   const unread = useNotices().data?.filter((n) => !n.isRead).length;
   const action = useAction();
   const [adminOpen, setAdminOpen] = useState(false);
@@ -87,10 +85,10 @@ function Shell({ user }: { user: User }) {
   const [noticesOpen, setNoticesOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const boardId = route.page === 'board' ? route.boardId : null;
-  // The start page is the board used last, or else the 시작하기 one of who is new, or else the one that everyone has.
+  // The start page is the board used last, or else the one that everyone has.
   const last = boardId ?? Number(localStorage.getItem(LAST_BOARD));
   const listed = boards.data && inListOrder(boards.data);
-  const home = listed?.find((b) => b.id === last) ?? (tutorial.data?.state === 'on' ? listed?.find((b) => b.isTutorial) : undefined) ?? listed?.[0];
+  const home = listed?.find((b) => b.id === last) ?? listed?.[0];
   const homePath = home ? `/b/${home.id}` : '/';
   // A card on someone else's own board is shown beside the user's own one.
   const own = listed?.find((b) => b.isPersonal);
@@ -106,10 +104,10 @@ function Shell({ user }: { user: User }) {
   }, [boardId, guestPath]);
 
   useEffect(() => {
-    if ((route.page !== 'home' && route.page !== 'calendar') || !boards.data || tutorial.isPending || homePath === '/') return;
+    if ((route.page !== 'home' && route.page !== 'calendar') || !boards.data || homePath === '/') return;
     if (route.page === 'calendar') setCalendarOpen(true);
     navigate(homePath, { replace: true });
-  }, [route.page, boards.data, tutorial.isPending]);
+  }, [route.page, boards.data]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -163,13 +161,6 @@ function Shell({ user }: { user: User }) {
           <a {...linkTo(homePath)} title={tr("홈으로")} aria-label={tr("Mira Task 홈으로")}><Logo /> <span className="brand-name">Mira Task</span></a>
         </p>
         {boards.data && <BoardPicker openId={boardId} homePath={homePath} mayCreate={isAdminRole(user)} />}
-        <TutorialBar
-          openBoardId={boardId}
-          onTidy={() => {
-            // Not 팀원, where the last mission of an admin leaves a link to hand on.
-            for (const close of [setAdminOpen, setAccountOpen, setSearchOpen, setNoticesOpen, setCalendarOpen]) close(false);
-          }}
-        />
         <div className="top-end">
           <TranslationActivity />
           <button className="search-field" aria-label={tr("검색")} aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'} onClick={() => setSearchOpen(true)}>
@@ -200,8 +191,8 @@ function Shell({ user }: { user: User }) {
             {(close) => <>
               <p className="account-who"><Avatar user={user} /><span><b>{user.name}</b><small>{user.email}</small></span></p>
               <hr />
-              <button onClick={() => { close(); setAccountOpen(true); }}><UserRound size={16} />{tr("계정 설정")}</button>
-              <button onClick={() => { close(); logout(); }}><LogOut size={16} />{tr("로그아웃")}</button>
+              <button data-place="accountSettings" onClick={() => { close(); setAccountOpen(true); }}><UserRound size={16} />{tr("계정 설정")}</button>
+              <button data-place="logout" onClick={() => { close(); logout(); }}><LogOut size={16} />{tr("로그아웃")}</button>
             </>}
           </Menu>
         </div>

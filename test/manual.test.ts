@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
@@ -10,8 +10,9 @@ import { openDb } from '../server/db.ts';
 import { HELP_READ_SYSTEM, NOT_FOUND, placeOf, rolesOf } from '../server/help.ts';
 import { pageText, readManual, toDoc } from '../server/manual.ts';
 import type { BoardDetail, BoardItem } from '../shared/types.ts';
+import { hasPlace, isUiPlace, UI_PLACES } from '../shared/uiWorld.ts';
 
-process.env.TUTORIAL = 'off';
+process.env.HELP_GREETING = 'off';
 process.env.AI_SETUP_CHECK = 'off';
 const temp = mkdtempSync(join(tmpdir(), 'mira-manual-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
@@ -201,6 +202,9 @@ test('도움말 answers from the pages of the manual that the question is about,
       const now = asked.split('# 질문\n').at(-1);
       const read = /DM/.test(now) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] }
         : /복사/.test(now) ? { need: '카드를 똑같이 하나 더 만들기', pages: ['카드'], has: '비슷한 것만' }
+        : /CSV/.test(now) ? { need: '보드의 카드를 표로 받기', pages: ['보드 보기'], has: '있음', place: 'boardCsv' }
+        : /새 보드/.test(now) ? { need: '보드 새로 만들기', pages: ['보드 보기'], has: '있음', place: ' newKanban ' }
+        : /어디/.test(now) ? { need: '보드 보기', pages: ['보드 보기'], has: '있음', place: '없는 곳' }
         : { need: now, pages: [] };
       return res.end(line({ content: '```json\n' + JSON.stringify(read) + '\n```' }) + line({}, 'stop') + 'data: [DONE]\n\n');
     }
@@ -270,6 +274,14 @@ test('도움말 answers from the pages of the manual that the question is about,
   assert.deepEqual((await ask(member, '모바일 앱 있어?')).lines[0], { sources: [], notFound: true });
   assert.equal(requests.length, 6);
 
+  // Where to do it, as the AI picked it of the screen's world, which it reads with the contents: where the one who asks
+  // has it, and nowhere where they have not, nor where it is not of that world.
+  assert.match(reads[0].messages[0].content, /# 화면 \(키: 누를 곳 \(어디에 있는지\)\)\n[^]*\n- boardCsv: CSV로 내보내기 \(보드 메뉴\)\n/);
+  assert.equal((await ask(member, 'CSV로 받으려면?')).lines[0].place, 'boardCsv');
+  assert.equal((await ask(member, '새 보드 만들기')).lines[0].place, undefined, 'only administrators have it');
+  assert.equal((await ask(admin, '새 보드 만들기')).lines[0].place, 'newKanban');
+  assert.equal((await ask(member, '보드는 어디서 봐?')).lines[0].place, undefined, 'none such');
+
   // Where the AI is off, or its chat is, nobody asks.
   assert.equal((await admin('PATCH', '/ai/feature', { enabled: false })).status, 200);
   assert.equal((await ask(member, '보드 보기')).status, 403);
@@ -299,3 +311,28 @@ test('where the steps of a page begin on the screen is read from its first step'
   assert.equal(of('담당자'), null, 'in a card, which is not one place');
   assert.equal(of('역할과-권한'), null, 'no steps');
 });
+
+test('the screen\'s world: each place is inside places of it, who has it has what it is in, and the page marks what it names', () => {
+  for (const [key, p] of Object.entries(UI_PLACES)) {
+    if (p.within) assert.ok(isUiPlace(p.within), `${key} is within ${p.within}`);
+    assert.ok(p.name && p.where && p.at, key);
+  }
+  assert.equal(hasPlace('boardCsv', 'member'), true);
+  assert.equal(hasPlace('newKanban', 'member'), false);
+  assert.equal(hasPlace('adminAi', 'admin'), false, 'a tab only a 슈퍼관리자 has');
+  assert.equal(hasPlace('adminHolidays', 'admin'), true);
+  assert.equal(hasPlace('adminHolidays', 'member'), false, 'in the window of 관리, which members have not');
+  // Every place the page is to mark is marked there, and every mark is a place.
+  const web = readdirSync('web/src').filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(`web/src/${f}`, 'utf8')).join('\n');
+  const marked = new Set([...web.matchAll(/data-place="([A-Za-z]+)"/g)].map((m) => m[1]));
+  for (const key of marked) assert.ok(isUiPlace(key), `marked ${key}`);
+  for (const [key, p] of Object.entries(UI_PLACES)) {
+    const mark = /\[data-place="([A-Za-z]+)"\]/.exec(p.at)?.[1];
+    if (mark) assert.ok(marked.has(mark), `${key} is marked on the page`);
+  }
+  // Where the steps of a page begin is a place of it too.
+  const pages = readManual('ko')!.pages.map((p) => placeOf(pageText(p))).filter((k) => k !== null);
+  assert.ok(pages.length > 20);
+  for (const key of pages) assert.ok(isUiPlace(key), key);
+});
+

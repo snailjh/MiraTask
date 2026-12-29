@@ -70,7 +70,7 @@ export function adminRoutes(app: App, x: Ctx) {
   app.post('/api/batch/run', async (c) => {
     requireAdmin(c);
     const { boardId } = await body(c, z.object({ boardId: z.number().int().optional() }));
-    const boards = all('SELECT id FROM boards WHERE id = COALESCE(?, id) AND tutorial_of IS NULL AND EXISTS (SELECT 1 FROM cards WHERE board_id = boards.id) ORDER BY name', boardId ?? null);
+    const boards = all('SELECT id FROM boards WHERE id = COALESCE(?, id) AND EXISTS (SELECT 1 FROM cards WHERE board_id = boards.id) ORDER BY name', boardId ?? null);
     if (!boards.length) throw fail(400, '읽을 카드가 없습니다.');
     for (const b of boards) batch.start(b.id, c.get('user').id);
     return c.json({ ok: true }, 202);

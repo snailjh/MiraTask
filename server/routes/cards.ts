@@ -269,7 +269,7 @@ export function cardRoutes(app: App, x: Ctx) {
    */
   app.post('/api/boards/:id/close', async (c) => {
     const b = ownBoardRow(c);
-    if (b.personal_of || b.tutorial_of) throw fail(400, '내 작업과 시작하기 보드는 종료할 수 없습니다.');
+    if (b.personal_of) throw fail(400, '내 작업 보드는 종료할 수 없습니다.');
     if (b.kind === 'docs') throw fail(400, '문서 보드는 종료하지 않습니다. 페이지는 그대로 두고 읽으면 됩니다.');
     if (b.closed_at) throw fail(409, '이미 종료된 보드입니다.');
     const { moveTo } = await body(c, z.object({ moveTo: z.number().int().nullable().optional() }));

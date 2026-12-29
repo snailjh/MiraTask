@@ -1,5 +1,4 @@
 import { useAutomaticTranslation, useContentTranslation, TranslationStatus, TranslatedText, TranslatedTitle, ManualTranslationButton } from './ContentTranslation.tsx';
-import { missionBody, missionTitle } from './tutorialLocale.ts';
 import { t as tr } from './i18n.ts';
 import { CalendarDays, CalendarPlus, CornerDownRight, CornerLeftUp, Ellipsis, FileDown, FolderInput, LinkHorizontal, ListTree, LoaderCircle, MessageSquare, Paperclip, Pencil, Plus, Tag, TextAlignStart, Trash, X } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
@@ -35,7 +34,6 @@ import { startLimits } from './Gantt.tsx';
 import { ProcessStrip } from './ProcessPanel.tsx';
 import { Rail, type RailItem } from './Rail.tsx';
 import { linkTo, navigate } from './router.ts';
-import { useIsMission } from './Tutorial.tsx';
 import { ParentPicker, Subtasks } from './Subtasks.tsx';
 import { AssigneeMark, Avatar, ConfirmButton, EditableText, CardLabel, isEnter, Menu, PeopleOptions, PriorityIcon, StarButton, StatusSelect, Swatches, Tick, toast } from './ui.tsx';
 import { findMentions } from '../../shared/mentions.ts';
@@ -85,23 +83,20 @@ export function CardPanel(props: {
   const boards = useBoards().data;
   const onOthersBoard = !!boards && !boards.some((b) => b.id === board.board.id);
   /** Who writes a new card has it until the panel closes. */
-  const isMission = useIsMission(board.board.id, card.number);
   const rights = writing
     ? { work: true, assign: true, remove: true }
-    : isMission
-      ? { work: false, assign: false, remove: false } // a mission of the tutorial is read, not changed
-      : !board.canWork
-        ? NO_RIGHTS // 보기 전용: seen and commented on, not changed
-        : page
-          ? pageRightsOf(card, me.id, board.isOwner, isSuper(me))
-          : rightsOf(card, board.cards, me.id, onOthersBoard, isSuper(me));
+    : !board.canWork
+      ? NO_RIGHTS // 보기 전용: seen and commented on, not changed
+      : page
+        ? pageRightsOf(card, me.id, board.isOwner, isSuper(me))
+        : rightsOf(card, board.cards, me.id, onOthersBoard, isSuper(me));
   const automaticTranslation = useAutomaticTranslation();
   const aiEnabled = useAiEnabled('translation');
   const [manualCard, setManualCard] = useState<number | null>(null);
   const manualTranslation = manualCard === card.id;
   const [editingOriginal, setEditingOriginal] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
-  const translate = isSaved && !writing && !isMission && !editingOriginal;
+  const translate = isSaved && !writing && !editingOriginal;
   const translatedTitle = useContentTranslation('title', card.id, card.title, translate);
   const translatedBody = useContentTranslation('body', card.id, body ?? null, translate, manualTranslation);
   const translationView = (automaticTranslation || manualTranslation && aiEnabled) && translate;
@@ -196,7 +191,7 @@ export function CardPanel(props: {
                 label={page ? tr("페이지 제목") : tr("카드 제목")}
                 required
                 maxLength={300}
-                value={isMission ? missionTitle(card.title) : translationView && !showOriginal ? translatedTitle.content : card.title}
+                value={translationView && !showOriginal ? translatedTitle.content : card.title}
                 placeholder={tr("제목을 입력하세요")}
                 isReadOnly={!rights.work || automaticTranslation && translationView}
                 autoFocus={!!writing || !!page?.isNew}
@@ -291,7 +286,7 @@ export function CardPanel(props: {
         </div>}
         {!rights.work && (
           <p className="read-only-note">
-            {board.board.isManual ? tr("Mira Task 사용법은 새 버전이 나올 때마다 다시 쓰이므로 읽기만 할 수 있습니다.") : board.board.closedAt ? tr("종료된 보드라 읽기만 할 수 있습니다.") : page ? tr("보기 전용입니다. 의견은 댓글로 남겨 주세요.") : isMission ? tr("튜토리얼 미션 카드입니다. 아래 순서대로 해 보세요. 해내면 저절로 완료로 옮겨집니다.") : card.assigneeId === null ? tr("담당자가 없는 카드입니다. 담당자가 정해지면 그 사람이 작업합니다.") : tr("담당자만 고칠 수 있습니다. 의견은 댓글로 남겨 주세요.")}
+            {board.board.isManual ? tr("Mira Task 사용법은 새 버전이 나올 때마다 다시 쓰이므로 읽기만 할 수 있습니다.") : board.board.closedAt ? tr("종료된 보드라 읽기만 할 수 있습니다.") : page ? tr("보기 전용입니다. 의견은 댓글로 남겨 주세요.") : card.assigneeId === null ? tr("담당자가 없는 카드입니다. 담당자가 정해지면 그 사람이 작업합니다.") : tr("담당자만 고칠 수 있습니다. 의견은 댓글로 남겨 주세요.")}
           </p>
         )}
 
@@ -307,7 +302,7 @@ export function CardPanel(props: {
             {body !== undefined && <Prose doc={showOriginal ? body : translatedBody.content} />}
           </> : <>
             {(automaticTranslation || manualTranslation && aiEnabled) && editingOriginal && <div className="translation-status"><span>{tr('원문을 편집하고 있습니다.')}</span><button type="button" className="link" onClick={() => setEditingOriginal(false)}>{tr('번역 화면으로')}</button></div>}
-            {body !== undefined && <BodyEditor value={isMission ? missionBody(body) : body} title={card.title} onSave={(description, session) => props.onSave(session ? { description, collab: session } : { description })} onAttach={rights.work ? props.onAttach : undefined} users={users} me={me} guide={guideText} isReadOnly={!rights.work} cardId={isSaved ? card.id : undefined} isShared={isShared} />}
+            {body !== undefined && <BodyEditor value={body} title={card.title} onSave={(description, session) => props.onSave(session ? { description, collab: session } : { description })} onAttach={rights.work ? props.onAttach : undefined} users={users} me={me} guide={guideText} isReadOnly={!rights.work} cardId={isSaved ? card.id : undefined} isShared={isShared} />}
           </>}
           {!!detail?.archivedDocuments?.length && <div className="archived-documents">
             <p className="muted">{tr("이전 HWPX 원본")}</p>
@@ -367,19 +362,20 @@ function CardMenu(props: { card: Card; cards: Card[]; boardId: number; onSetPare
   return (
     <>
       {card.parentId !== null ? (
-        <button onClick={() => props.onSetParent(null)}>
+        <button data-place="cardParent" onClick={() => props.onSetParent(null)}>
           <CornerLeftUp size={16} />{tr(" 독립 카드로 분리")}</button>
       ) : (
-        <button disabled={count > 0} onClick={() => setChoosing('parent')}>
+        <button data-place="cardParent" disabled={count > 0} onClick={() => setChoosing('parent')}>
           <CornerDownRight size={16} />{tr(" 다른 카드의 하위 작업으로")}</button>
       )}
       {count > 0 && <p className="menu-note">{tr("하위 작업이 있는 카드는 하위로 넣을 수 없습니다.")}</p>}
-      <button disabled={!!card.process} onClick={() => setChoosing('board')}>
+      <button data-place="cardMove" disabled={!!card.process} onClick={() => setChoosing('board')}>
         <FolderInput size={16} />{tr(" 다른 보드로 이동")}</button>
       {card.process && <p className="menu-note">{tr("프로세스의 단계는 다른 보드로 옮길 수 없습니다.")}</p>}
       <hr />
       <ConfirmButton
         className="danger"
+        data-place="cardDelete"
         confirmText={count ? tr("하위 작업 {0}개와 함께 삭제", { 0: count }) : tr("정말 삭제")}
         onConfirm={props.onDelete}
       >

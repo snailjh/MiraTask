@@ -61,12 +61,6 @@ test('super admins persist AI availability, block AI routes and network, and pre
   assert.equal((await root('GET', '/search?q=기능')).status, 200);
   assert.equal((await root('GET', `/boards/${board}/guide`)).data.ai, null);
   assert.equal(requests, before, 'AI is not contacted by blocked routes or ordinary editing');
-  await root('PUT', '/tutorial', { state: 'on' });
-  const rootId = (await root('GET', '/me')).data.user.id;
-  db.prepare("UPDATE missions SET done_at = ? WHERE user_id = ? AND key IN ('card','details','priority','subtasks','move','comment','file')").run(new Date().toISOString(), rootId);
-  const tutorial = (await root('GET', '/tutorial')).data;
-  assert.ok(!tutorial.missions.some((m: { key: string }) => m.key === 'ai'));
-  assert.ok(tutorial.missions.find((m: { key: string }) => m.key === 'search').cardNumber, 'tutorial advances past disabled AI training');
 
   // A newly created server reads the persisted switch before it starts any background work.
   const restarted = createApp(db, join(dir, 'files'), config);

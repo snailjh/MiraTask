@@ -25,7 +25,7 @@ mkdirSync(DATA, { recursive: true });
 // ---- server
 const server = spawn('node', [...(process.env.PROF ? ['--cpu-prof', '--cpu-prof-dir', process.env.PROF] : []), 'server/main.ts'], {
   cwd: APP,
-  env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, TUTORIAL: 'off', UPDATE_CHECK: 'off', LLM_URL: 'http://127.0.0.1:9', HOST: '127.0.0.1' },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, HELP_GREETING: 'off', UPDATE_CHECK: 'off', LLM_URL: 'http://127.0.0.1:9', HOST: '127.0.0.1' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = '';

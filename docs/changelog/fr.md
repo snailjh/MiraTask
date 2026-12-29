@@ -4,6 +4,12 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.41] - 2026-12-30
+
+- **Mira** est désormais la conversation en haut de la **Discussion** de la bande centrale, toujours là, au lieu d’un visage et d’une fenêtre à elle. Sans autre discussion, le bouton l’ouvre aussitôt ; sa conversation ne demande pas d’invitation, n’expire pas et reste dans le navigateur. Ses réponses ressemblent à une discussion avec une personne, et les pages du manuel trouvées sont des liens, comme une page partagée dans la discussion : elles s’ouvrent derrière, la conversation restant. Une personne nouvelle la voit s’ouvrir d’elle-même une fois, à sa première connexion.
+- **Mira** montre presque partout à l’écran où cliquer : les endroits de l’écran sont donnés à l’IA comme un monde à part, et un endroit dans un menu, une boîte de dialogue ou un onglet fait d’abord clignoter le menu, puis l’endroit suivant au clic, avec une flèche qui le désigne. Interrogée sur le travail du tableau ouvert, comme ce qui est en retard, elle répond à partir de ses cartes ; la question à côté du résumé est réunie en elle.
+- Le **tutoriel** est supprimé : Mira montre où cliquer. À la mise à jour, les tableaux « Commencer » du tutoriel, avec ce qui y a été créé pour s’exercer, sont supprimés.
+
 ## [0.2.40] - 2026-12-30
 
 - **Mira** remplace l'**Aide** : son visage regarde, à moitié caché derrière le bord de la bande au-dessus de la corbeille, du côté pressé en dernier, le tableau ou la partie droite, et montre ainsi où l'on se trouve. Pressée, elle sort avec le tutoriel et les questions sur Mira Task ; la zone de saisie reste en bas et seule la conversation défile. Le bouton Aide de la barre du haut a disparu : le manuel se lit sur son tableau, et sa page sur l'écran donne maintenant les raccourcis.

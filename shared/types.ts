@@ -78,15 +78,17 @@ export interface HelpSource {
   path: string | null;
 }
 
-/** What Mira found for a question, before the answer: the pages, and whether the one who asks may do what it is about. */
-/** A place on the screen where the steps of a page of the manual begin, which Help makes blink. */
-export type HelpPlace = 'boards' | 'account' | 'boardMenu' | 'addCard' | 'notices' | 'calendar' | 'process' | 'report' | 'search' | 'team' | 'admin' | 'links';
+/** A place on the screen that 도움말 makes blink: one of the screen's world (uiWorld.ts). */
+export type HelpPlace = import('./uiWorld.ts').UiPlaceKey;
 
+/** What 도움말 found for a question, before the answer: the pages, and whether the one who asks may do what it is about. */
 export interface HelpFound {
+  /** What the question was read to be about, where it was asked beside a board: how Mira Task is used, or the work on the board. */
+  about?: 'use' | 'work';
   sources: HelpSource[];
   /** No page is about the question. */
   notFound?: boolean;
-  /** Where on the screen to begin what was asked: the first step of the page it is most about, where the one who asks may. */
+  /** Where on the screen to do what was asked, as the AI picked it of the screen's world or the page's first step says, where the one who asks may. */
   place?: HelpPlace;
   /** What the AI read the question to want, where the page found is not named in it: a reading, not the manual. */
   understood?: string;
@@ -102,8 +104,6 @@ export interface BoardItem extends Board {
   isProcess: boolean;
   /** Whether it is the user's own board, which everyone has from the start. It also shows what they do on other boards, nobody else has it in their list, and it cannot be deleted. */
   isPersonal: boolean;
-  /** Whether it is the user's 시작하기 board, of the tutorial, which nobody else sees. */
-  isTutorial: boolean;
   /** Who is on it by name, its owners among them; on a public board the rest of the team works on it too. None on one's own board. */
   people: BoardMembers['people'];
   /** The groups in it, and whether their people work on it or only look at it. */
@@ -554,6 +554,8 @@ export interface Me {
   needsOtp?: boolean;
   /** Of the user, who alone reads them. */
   settings?: Settings;
+  /** New: 도움말 opens by itself, this once (POST /api/me/greeted). */
+  greet?: boolean;
   /** Not logged in: who forgot their password can have one mailed to them. */
   canMailPassword?: boolean;
   /** Logged in: the server sends mail, and so the notices may be mailed too (`Settings.noticeMail`). */

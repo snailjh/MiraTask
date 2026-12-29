@@ -23,14 +23,12 @@ export const viewerOf = (board: string, user: string) =>
  * For SQL: whether the user `user` works on the board `board`, and so may be given its cards: they are in it by name or
  * by a group, as more than 보기 전용, or it is public and they are on the team, not a guest brought into one board. The AI's own account goes wherever it is called, and answers only about
  * where that was. A 슈퍼관리자 works on every team board; the own boards of people are kept apart from this where it is used.
- * The 시작하기 board of the tutorial is its owner's only.
  */
 export const memberOf = (board: string, user: string) =>
   `(EXISTS (SELECT 1 FROM board_members bm WHERE bm.board_id = ${board} AND bm.user_id = ${user} AND bm.role IN ('owner', 'member'))
     OR ${inGroupOf(board, user)}
     OR EXISTS (SELECT 1 FROM boards pb, users pu WHERE pb.id = ${board} AND pb.is_public = 1 AND pb.personal_of IS NULL AND pu.id = ${user} AND pu.guest = 0)
-    OR (EXISTS (SELECT 1 FROM users WHERE id = ${user} AND (is_agent = 1 OR role = 'super'))
-      AND NOT EXISTS (SELECT 1 FROM boards tb WHERE tb.id = ${board} AND tb.tutorial_of IS NOT NULL)))`;
+    OR EXISTS (SELECT 1 FROM users WHERE id = ${user} AND (is_agent = 1 OR role = 'super')))`;
 /**
  * For a query over boards `b`: the ones the user sees, which are their own, those they work on and those they look at.
  * One `?`, the user. Of the own boards of others only what was given to them, which givenTo says.
@@ -108,7 +106,7 @@ export function makeAccess(x: Core) {
     const b = rowOf('boards', Number(c.req.param('id')) || 0);
     if (!b) throw deleted();
     const me = c.get('user').id;
-    if (!b.personal_of && !seesBoard(b.id, me)) throw b.tutorial_of ? deleted() : shut();
+    if (!b.personal_of && !seesBoard(b.id, me)) throw shut();
     if (b.personal_of && b.personal_of !== me && !get(`SELECT 1 FROM cards c WHERE c.board_id = ? AND ${givenTo(me).sql} LIMIT 1`, b.id, ...givenTo(me).args)) throw shut();
     return b;
   };
@@ -183,10 +181,7 @@ export function makeAccess(x: Core) {
     return card.assignee_id === userId || isGivenTo(card.parent_id, userId) || !!get('SELECT 1 FROM cards WHERE parent_id = ? AND assignee_id = ?', card.id, userId);
   }
   /** Whether the user may do `act` with a card, as shared/ownership.ts says. A 슈퍼관리자 may anything on a team board. */
-  /** A mission of the tutorial: read, and changed only by the tutorial itself. */
-  const isMission = (card: CardRow) => !!get('SELECT 1 FROM missions WHERE card_id = ?', card.id);
   function mayDo(act: CardAct, card: CardRow, userId: number): boolean {
-    if (act !== 'see' && isMission(card)) return false;
     if (act !== 'see' && viewsOnly(card.board_id, userId)) return false;
     const board = rowOf('boards', card.board_id)!;
     if (board.kind === 'docs') return mayOnPage(act, held(card), userId, owns(board, userId), isSuperId(userId));
@@ -199,7 +194,7 @@ export function makeAccess(x: Core) {
     const userId = c.get('user').id;
     if (!card || !sees(card, userId)) throw fail(404, gone);
     if (!mayDo(act, card, userId)) {
-      throw fail(403, isManual(card.board_id) ? MANUAL : rowOf('boards', card.board_id)!.kind === 'docs' ? (act === 'assign' ? '문서 페이지에는 담당자가 없습니다.' : '페이지를 만든 사람이나 보드 오너만 할 수 있습니다.') : act !== 'see' && isMission(card) ? '튜토리얼 미션 카드는 고칠 수 없습니다.' : viewsOnly(card.board_id, userId) ? lookOnly(card.board_id) : refusal(act, held(card), isPrivate(rowOf('boards', card.board_id)!, c)));
+      throw fail(403, isManual(card.board_id) ? MANUAL : rowOf('boards', card.board_id)!.kind === 'docs' ? (act === 'assign' ? '문서 페이지에는 담당자가 없습니다.' : '페이지를 만든 사람이나 보드 오너만 할 수 있습니다.') : viewsOnly(card.board_id, userId) ? lookOnly(card.board_id) : refusal(act, held(card), isPrivate(rowOf('boards', card.board_id)!, c)));
     }
     return card;
   }
