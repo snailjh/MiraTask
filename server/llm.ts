@@ -148,7 +148,7 @@ export type LlmPart = { thought: string } | { text: string } | { cut: true };
 /** Starts an answer. Resolves once the model has accepted the request. */
 export async function ask(
   config: LlmConfig,
-  request: { model?: string; system: string; prompt: string; deep: boolean },
+  request: { model?: string; system: string; prompt: string; deep: boolean; temperature?: number },
   requestedSignal: AbortSignal,
 ): Promise<AsyncGenerator<LlmPart>> {
   requireAi(config);
@@ -170,7 +170,7 @@ export async function ask(
       body: JSON.stringify({
         model,
         stream: true,
-        temperature: 0.4,
+        temperature: request.temperature ?? 0.4,
         ...(effort && { reasoning_effort: effort }),
         messages: [
           { role: 'system', content: request.system },

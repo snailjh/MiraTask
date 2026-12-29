@@ -83,6 +83,8 @@ export interface HelpFound {
   sources: HelpSource[];
   /** No page is about the question. */
   notFound?: boolean;
+  /** What the AI read the question to want, where the page found is not named in it: a reading, not the manual. */
+  understood?: string;
   /** Only these roles do what it is about, and the one who asks has none of them. */
   onlyFor?: Role[];
 }

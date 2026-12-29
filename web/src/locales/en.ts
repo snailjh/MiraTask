@@ -2354,5 +2354,6 @@ export default {
  "서브관리자와 슈퍼관리자가 하는 일입니다. 필요하면 관리자에게 부탁하세요.": "Administrators and super administrators do this. Ask an administrator if you need it.",
  "슈퍼관리자가 하는 일입니다. 필요하면 슈퍼관리자에게 부탁하세요.": "Super administrators do this. Ask a super administrator if you need it.",
  "사용법에서 찾지 못했습니다.": "Not found in the manual.",
- "이 장 소개": "About this chapter"
+ "이 장 소개": "About this chapter",
+ "이렇게 이해했습니다: {0}": "Understood as: {0}"
 } as Record<string, string>;

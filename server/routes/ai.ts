@@ -230,14 +230,14 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
    */
   app.post('/api/ai/help', async (c) => {
     const { question, turns } = await body(c, chatRequest);
-    const request = await helpPrompt(x, c.get('user'), question, turns);
+    const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal);
     if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
     if ('direct' in request) {
       c.header('content-type', 'application/x-ndjson; charset=utf-8');
       c.header('cache-control', 'no-store');
       return c.body(`${JSON.stringify({ sources: request.sources, notFound: true })}\n${JSON.stringify({ text: request.direct })}\n{"done":true}\n`);
     }
-    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }) });
+    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }) });
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

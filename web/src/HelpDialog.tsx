@@ -20,12 +20,12 @@ const NOT_FOUND = tr("사용법에서 이 질문에 맞는 페이지를 찾지 �
  * An answer without what the pages under it say again: a small model names its sources at the end, told not to or not.
  * One where the manual does not say has no pages under it, nor whom to ask, as those found are not what it is about.
  */
-const tidy = (text: string, sources: HelpSource[], onlyFor?: Role[]) => {
+const tidy = (text: string, sources: HelpSource[], onlyFor?: Role[], understood?: string) => {
   const lines = text.split('\n');
   const at = lines.findIndex((l, i) => i > 0 && /^\s*(?:[-*(\[]\s*)?(?:근거|출처|참고한 페이지)|^\s*-{3,}\s*$/.test(l));
   const said = (at > 0 ? lines.slice(0, at) : lines).join('\n').trim();
   const isNone = /찾지 못했|찾을 수 없/.test(said.split('\n')[0]);
-  return { text: said || text, sources: isNone ? [] : sources, onlyFor: isNone ? undefined : onlyFor };
+  return { text: said || text, sources: isNone ? [] : sources, onlyFor: isNone ? undefined : onlyFor, understood: isNone ? undefined : understood };
 };
 
 interface HelpTurn {
@@ -36,6 +36,8 @@ interface HelpTurn {
   sources?: HelpSource[];
   /** Who does what it is about, where the one who asked does not. */
   onlyFor?: Role[];
+  /** What the AI took the question to mean, where it named the thing otherwise than the manual. */
+  understood?: string;
 }
 
 /** Where only admins do what was asked: whom to ask, as the AI is not relied on to say it. */
@@ -93,11 +95,12 @@ function HelpChat({ onOpen }: { onOpen: (path: string) => void }) {
     let sources: HelpSource[] = [];
     let notFound = false;
     let onlyFor: Role[] | undefined;
-    const answered = (said: string, found = sources) => setTurns((t) => [...t, { role: 'ai', at: new Date().toISOString(), ...tidy(said, found, onlyFor) }]);
+    let understood: string | undefined;
+    const answered = (said: string, found = sources) => setTurns((t) => [...t, { role: 'ai', at: new Date().toISOString(), ...tidy(said, found, onlyFor, understood) }]);
     try {
       await askAi(
         { question, turns: before.slice(-KEPT).map(({ role, text, at }) => ({ role, text, at })) },
-        { thought: () => {}, text: (part) => { text += part; setDraft(clean(text)); }, cut: () => {}, sources: (found) => { sources = found.sources; notFound = !!found.notFound; onlyFor = found.onlyFor; } },
+        { thought: () => {}, text: (part) => { text += part; setDraft(clean(text)); }, cut: () => {}, sources: (found) => { sources = found.sources; notFound = !!found.notFound; onlyFor = found.onlyFor; understood = found.understood; } },
         stop.signal,
         '/api/ai/help',
       );
@@ -129,6 +132,7 @@ function HelpChat({ onOpen }: { onOpen: (path: string) => void }) {
         ? <p key={i} className="turn" data-role="me">{t.text}</p>
         : (
           <div key={i} className="answer">
+            {t.understood && <p className="help-understood" role="note">{tr("이렇게 이해했습니다: {0}", { 0: t.understood })}</p>}
             {t.onlyFor && <p className="help-limit" role="note">{limitOf(t.onlyFor)}</p>}
             <p className="turn" data-role="ai">{t.text}</p>
             {!!t.sources?.length && (

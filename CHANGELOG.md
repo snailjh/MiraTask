@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.36] - 2026-12-29
+
+- **Help** understands questions that name things otherwise than the manual does: asked about DMs, a messenger or Slack, it finds 1:1 chat or webhooks. The AI first reads what the asker wants to do and which pages of the manual's contents do that; the answer still comes from those pages only. Where it read the question so, the answer says how it understood it. Where nothing in the manual does what was asked, Help says so without asking the AI. The notice of whom to ask shows only for what the question is clearly about.
+
 ## [0.2.35] - 2026-12-29
 
 - **The Mira Task manual** comes with the server: a read-only docs board, **Mira Task 사용법**, of every feature in 115 short pages with pictures of the screens, in Korean for now. The server writes it when it starts, and again after an update that changes it. Pages keep their numbers, so links to them hold. Nobody changes it, a super administrator neither, and the team's search leaves it out.

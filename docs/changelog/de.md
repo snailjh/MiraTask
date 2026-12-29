@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.36] - 2026-12-29
+
+- **Hilfe** versteht Fragen, die Dinge anders nennen als die Anleitung: Gefragt nach DMs, einem Messenger oder Slack, findet sie den 1:1-Chat oder Webhooks. Die KI liest zuerst, was die fragende Person tun will und welche Seiten im Inhaltsverzeichnis der Anleitung das tun; die Antwort kommt weiterhin nur aus diesen Seiten. Wo sie die Frage so gelesen hat, sagt die Antwort, wie sie sie verstanden hat. Tut nichts in der Anleitung, was gefragt wurde, sagt die Hilfe das, ohne die KI zu fragen. Wen man fragen soll, steht nur dort, wo die Frage eindeutig davon handelt.
+
 ## [0.2.35] - 2026-12-29
 
 - **Die Anleitung von Mira Task** kommt mit dem Server: ein schreibgeschütztes Dokumentenboard, **Mira Task 사용법**, mit allen Funktionen auf 115 kurzen Seiten mit Bildern der Ansichten, vorerst auf Koreanisch. Der Server schreibt es beim Start und nach einer Aktualisierung, die es ändert, erneut. Die Seiten behalten ihre Nummern, Links auf sie bleiben gültig. Niemand ändert es, auch kein Superadministrator, und die Suche des Teams lässt es aus.

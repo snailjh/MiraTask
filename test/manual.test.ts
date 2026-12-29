@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
-import { NOT_FOUND, rolesOf } from '../server/help.ts';
+import { HELP_READ_SYSTEM, NOT_FOUND, rolesOf } from '../server/help.ts';
 import { pageText, readManual, toDoc } from '../server/manual.ts';
 import type { BoardDetail, BoardItem } from '../shared/types.ts';
 
@@ -185,6 +185,7 @@ test('a manual taken in before as a board file becomes the manual', async () => 
 
 test('도움말 answers from the pages of the manual that the question is about, links them, and says whom to ask for what only admins do', async () => {
   const requests: any[] = [];
+  const reads: any[] = [];
   const llm = createServer(async (req, res) => {
     if (req.url === '/api/v0/models') return res.end(JSON.stringify({ data: [{ id: 'small', type: 'llm', state: 'loaded' }] }));
     if (req.method !== 'POST') return res.writeHead(404).end('{}');
@@ -192,8 +193,15 @@ test('도움말 answers from the pages of the manual that the question is about,
     for await (const chunk of req) text += chunk;
     const request = JSON.parse(text);
     if (!request.messages) return res.writeHead(404).end('{}'); // no model for meanings here
-    requests.push(request);
     const line = (delta: object, finish_reason: string | null = null) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason }] })}\n\n`;
+    const [{ content: system }, { content: asked }] = request.messages;
+    // The question read first: what the one who asks wants, and the pages of the contents that do it.
+    if (system.startsWith(HELP_READ_SYSTEM)) {
+      reads.push(request);
+      const read = /DM/.test(asked) ? { need: '다른 사람에게 글로 말하기', pages: ['3. 카드: 카드', '없는 페이지'] } : { need: asked, pages: [] };
+      return res.end(line({ content: '```json\n' + JSON.stringify(read) + '\n```' }) + line({}, 'stop') + 'data: [DONE]\n\n');
+    }
+    requests.push(request);
     res.end(line({ content: '보드 메뉴를 누르세요.' }) + line({}, 'stop') + 'data: [DONE]\n\n');
   });
   await new Promise<void>((done) => llm.listen(0, '127.0.0.1', done));
@@ -224,6 +232,9 @@ test('도움말 answers from the pages of the manual that the question is about,
   assert.match(prompt, /\(화면: 첫 화면\)/, 'a picture by what it shows');
   assert.doesNotMatch(prompt, /관련 페이지/, 'not the list of the pages beside it');
   assert.equal(answered.lines[0].onlyFor, undefined, 'everyone may');
+  assert.equal(answered.lines[0].understood, undefined, 'the page found is named in the question');
+  assert.match(reads[0].messages[0].content, /## 시작하기: [^\n]*\n- 보드 보기: /, 'read by the contents of the manual');
+  assert.equal(reads[0].temperature, 0, 'read the same each time');
 
   // What only admins do: the page says whom to ask, to one who is not one, and to them nothing.
   assert.deepEqual((await ask(member, '카드 설명')).lines[0].onlyFor, ['super', 'admin']);
@@ -233,6 +244,18 @@ test('도움말 answers from the pages of the manual that the question is about,
   const none = await ask(member, '날씨는 어때요?');
   assert.deepEqual(none.lines, [{ sources: [], notFound: true }, { text: NOT_FOUND }, { done: true }]);
   assert.equal(requests.length, 3);
+
+  // A question that names the thing otherwise than the manual: read by what it wants, it finds the page that does it,
+  // and the screen says how it was read.
+  const read = await ask(member, 'DM 보내려면?');
+  assert.deepEqual(read.lines[0].sources.map((p: { title: string }) => p.title), ['카드']);
+  assert.equal(read.lines[0].understood, '다른 사람에게 글로 말하기');
+  assert.match(requests[3].messages[1].content, /## 카드 \(시작하기\)/, 'answered from the page that does it');
+  assert.doesNotMatch(requests[3].messages[1].content, /다른 사람에게 글로 말하기/, 'and from it only: the reading finds, the manual says');
+
+  // Read, nothing in the manual does what is wanted, and the question names no page: not asked of the AI.
+  assert.deepEqual((await ask(member, '모바일 앱 있어?')).lines[0], { sources: [], notFound: true });
+  assert.equal(requests.length, 4);
 
   // Where the AI is off, or its chat is, nobody asks.
   assert.equal((await admin('PATCH', '/ai/feature', { enabled: false })).status, 200);

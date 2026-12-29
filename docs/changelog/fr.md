@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.36] - 2026-12-29
+
+- **Aide** comprend les questions qui nomment les choses autrement que le manuel : interrogée sur les messages privés, une messagerie ou Slack, elle trouve le chat en tête-à-tête ou les webhooks. L’IA lit d’abord ce que la personne veut faire et quelles pages du sommaire du manuel le font ; la réponse vient toujours de ces seules pages. Quand elle a lu la question ainsi, la réponse dit comment elle l’a comprise. Si rien dans le manuel ne fait ce qui est demandé, l’aide le dit sans interroger l’IA. L’indication de à qui demander n’apparaît que pour ce dont la question parle clairement.
+
 ## [0.2.35] - 2026-12-29
 
 - **Le manuel de Mira Task** est livré avec le serveur : un tableau de documents en lecture seule, **Mira Task 사용법**, qui présente chaque fonction en 115 pages courtes avec des images des écrans, en coréen pour l’instant. Le serveur l’écrit au démarrage, puis de nouveau après une mise à jour qui le change. Les pages gardent leur numéro, les liens vers elles restent valables. Personne ne le modifie, pas même un super administrateur, et la recherche de l’équipe le laisse de côté.
