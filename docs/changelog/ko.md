@@ -4,6 +4,10 @@ Mira Task의 버전마다 바뀐 것입니다. [CHANGELOG.md](../../CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-29
+
+- HTTPS를 검사하는 회사망에서 `./install.sh`가 "self-signed certificate in certificate chain"으로 멈추지 않습니다. WSL에서는 Windows가 믿는 루트 인증서 가운데 네트워크가 내보낸 인증서를 검증해 주는 것을 찾아 보여 주고, 물어본 뒤 sudo로 Linux에 넣습니다. 그 밖에서는 어떤 루트 인증서를 받아 어떻게 넣는지 알려 줍니다. 시스템은 믿는데 Node.js가 믿지 않으면 시스템의 인증서 목록을 Node.js에 주어, 패키지 설치와 서버, **업데이트** 버튼이 씁니다. 인증서 확인을 끄지는 않습니다.
+
 ## [0.2.30] - 2026-12-29
 
 - macOS와 Linux에서 `./install.sh`가, 컴퓨터에 Node.js 24 이상이 없으면 nodejs.org에서 Node.js 24를 받아 공개된 체크섬으로 확인한 뒤 Mira Task 폴더의 `.node`에 둡니다. sudo가 필요 없어 관리자 권한이 없는 계정에서도 되고, 서비스와 **업데이트** 버튼도 그 Node를 씁니다.

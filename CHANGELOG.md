@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-29
+
+- In a company network that inspects HTTPS, `./install.sh` no longer stops at "self-signed certificate in certificate chain". In WSL it finds, among the root certificates that Windows trusts, the one that vouches for what the network presents, shows it and, asked, adds it to Linux with sudo; elsewhere it says which root to get and how to add it. Where Node.js does not trust it while the system does, Node.js is given the system's certificates, for the packages, the server and the **Update** button. The check is never turned off.
+
 ## [0.2.30] - 2026-12-29
 
 - On macOS and Linux, `./install.sh` gets Node.js 24 from nodejs.org when the computer has no Node.js 24 or later, checks it against the published checksums and keeps it in `.node` of the Mira Task folder. No sudo is needed, so an account without administrator rights gets it too, and the service and the **Update** button use it.

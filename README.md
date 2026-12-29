@@ -117,7 +117,15 @@ The scripts speak Korean on a computer set to Korean and English elsewhere; `MIR
 starts the server with the computer and again if it stops. Without Node.js 24 or later, it gets Node.js 24 for this
 computer from nodejs.org (about 50 MB, checked against the checksums published with it) and keeps it in `.node` in this
 folder: no sudo is needed, and the service and the **Update** button use it from there. The service is launchd on
-macOS, systemd on Linux (a user service, or a system one run as the folder's owner when run as root). It asks for the port and whether other computers may connect
+macOS, systemd on Linux (a user service, or a system one run as the folder's owner when run as root).
+
+In a company network that inspects HTTPS, curl and Node.js may not trust what answers for nodejs.org and the npm
+registry ("self-signed certificate in certificate chain"). In WSL, the script then looks among the root certificates
+that Windows trusts for the one that vouches for what the network presented, shows it and, asked, adds it to the
+certificates of Linux with sudo. Elsewhere it says which root to get from the company's IT and how to add it. Where
+the system trusts the root but Node.js does not, it gives Node.js the system's certificates in
+`NODE_EXTRA_CA_CERTS`, for the packages and in the service. It never turns the check off: `curl --insecure` would let
+anyone on the way swap the Node.js downloaded, together with its checksums. It asks for the port and whether other computers may connect
 directly; `-y` takes the defaults, `--no-service` only builds, and `--uninstall` removes the service and keeps the data.
 Settings go in `.env` in this folder, the data in `./data`, the log in `./logs` (on Linux: `journalctl`).
 
@@ -185,7 +193,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.30` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.31` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it

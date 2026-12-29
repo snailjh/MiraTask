@@ -113,6 +113,61 @@ if [ "$UNINSTALL" = 1 ]; then
 fi
 
 say "$(t "Node.js 확인" "Checking Node.js")"
+# With sbin, where the tools of an administrator are and an account's PATH may not go.
+as_root() { if [ "$(id -u)" = 0 ]; then env PATH="/usr/local/sbin:/usr/sbin:/sbin:$PATH" "$@"; else sudo env PATH="/usr/local/sbin:/usr/sbin:/sbin:$PATH" "$@"; fi; }
+has_tool() { PATH="/usr/local/sbin:/usr/sbin:/sbin:$PATH" command -v "$1" >/dev/null; }
+# Behind the HTTPS inspection of a company network, a box of the company answers for every site, with a certificate
+# of the company's own root. Windows trusts that root, as the company put it there; Linux in WSL does not know it, and
+# curl says "self-signed certificate in certificate chain". In WSL the root is taken from Windows: only one that Windows
+# trusts and that vouches for what the network presented for HOST, put in the trust store of Linux with sudo, once asked.
+trust_company_root() { # host
+  local host="$1" dir root fp found="" answer
+  command -v openssl >/dev/null || die "$(t "회사망의 HTTPS 검사 인증서를 확인하려면 openssl이 필요합니다: sudo apt install openssl" "openssl is needed to look at the certificate of the HTTPS inspection: sudo apt install openssl")"
+  dir="$(mktemp -d)"
+  # Through the proxy that curl is told of, where there is one.
+  local proxy="${https_proxy:-${HTTPS_PROXY:-}}" via=()
+  if [ -n "$proxy" ]; then proxy="${proxy#*://}"; proxy="${proxy##*@}"; via=(-proxy "${proxy%%/*}"); fi
+  openssl s_client ${via[@]+"${via[@]}"} -connect "$host:443" -servername "$host" -showcerts </dev/null 2>/dev/null \
+    | awk -v d="$dir" '/-----BEGIN CERTIFICATE-----/{n++; f=sprintf("%s/presented%02d.pem", d, n)} f{print > f} /-----END CERTIFICATE-----/{f=""}'
+  [ -f "$dir/presented01.pem" ] || { rm -rf "$dir"; die "$(t "$host의 인증서를 받지 못했습니다" "Could not get the certificate of $host")"; }
+  cat "$dir"/presented*.pem > "$dir/chain.pem"
+  local top; top="$(ls "$dir"/presented*.pem | tail -1)"
+  local issuer; issuer="$(openssl x509 -in "$top" -noout -issuer -nameopt RFC2253 | cut -d= -f2-)"
+  echo "$(t "회사망의 HTTPS 검사로 보입니다. $host에 대해 이 네트워크가 내보낸 인증서의 발급자" "This looks like the HTTPS inspection of a company network. The issuer of what this network presented for $host"): $issuer"
+  if command -v powershell.exe >/dev/null && { [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; }; then
+    powershell.exe -NoProfile -NonInteractive -Command 'Get-ChildItem Cert:\CurrentUser\Root, Cert:\LocalMachine\Root | ForEach-Object { "-----BEGIN CERTIFICATE-----"; [Convert]::ToBase64String($_.RawData, "InsertLineBreaks"); "-----END CERTIFICATE-----" }' 2>/dev/null \
+      | tr -d '\r' | awk -v d="$dir" '/-----BEGIN CERTIFICATE-----/{n++; f=sprintf("%s/windows%04d.pem", d, n)} f{print > f} /-----END CERTIFICATE-----/{f=""}'
+    for root in "$dir"/windows*.pem; do
+      [ -f "$root" ] || continue
+      # Only this root, not the store of Linux, and for this host's name.
+      if openssl verify -no-CApath -no-CAfile -CAfile "$root" -untrusted "$dir/chain.pem" -verify_hostname "$host" "$dir/presented01.pem" >/dev/null 2>&1; then
+        found="$root"; break
+      fi
+    done
+  fi
+  if [ -z "$found" ]; then
+    rm -rf "$dir"
+    die "$(t "이 Linux는 회사의 루트 인증서를 모릅니다. 회사 IT에서 루트 인증서(\"$issuer\" 또는 그 위)를 받아 넣은 뒤 다시 실행하세요. Ubuntu: sudo cp 루트.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates · RHEL 계열: sudo cp 루트.crt /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust" \
+      "This Linux does not know the root certificate of the company. Get it from the company's IT (\"$issuer\" or above it), put it in, and run this again. Ubuntu: sudo cp root.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates · RHEL and the like: sudo cp root.crt /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust")"
+  fi
+  fp="$(openssl x509 -in "$found" -noout -fingerprint -sha256 | cut -d= -f2)"
+  echo "$(t "Windows가 믿는 회사 루트 인증서" "The root certificate of the company that Windows trusts"): $(openssl x509 -in "$found" -noout -subject -nameopt RFC2253 | cut -d= -f2-)"
+  echo "  SHA-256 $fp"
+  answer="$(ask "$(t "이 인증서를 이 Linux에서도 믿게 할까요? sudo로 시스템 인증서 목록에 넣습니다 (y/n)" "Trust it in this Linux too? It goes into the certificates of the system, with sudo (y/n)")" y)"
+  case "$answer" in y|Y|yes|예|ㅛ) ;; *) rm -rf "$dir"; die "$(t "회사 루트 인증서를 넣은 뒤 다시 실행하세요." "Put the root certificate of the company in, then run this again.")" ;; esac
+  local name; name="mira-company-root-$(printf '%s' "$fp" | tr -d ':' | cut -c1-12 | tr 'A-F' 'a-f').crt"
+  if [ -d /usr/local/share/ca-certificates ] && has_tool update-ca-certificates; then
+    as_root install -m 644 "$found" "/usr/local/share/ca-certificates/$name"
+    as_root update-ca-certificates >/dev/null
+  elif [ -d /etc/pki/ca-trust/source/anchors ] && has_tool update-ca-trust; then
+    as_root install -m 644 "$found" "/etc/pki/ca-trust/source/anchors/$name"
+    as_root update-ca-trust
+  else
+    rm -rf "$dir"; die "$(t "이 Linux에서 인증서를 넣는 방법을 모릅니다. 배포판의 방법으로 넣은 뒤 다시 실행하세요" "How to add a certificate on this Linux is not known. Add it the way of the distribution, then run this again"): $found"
+  fi
+  rm -rf "$dir"
+  echo "$(t "넣었습니다" "Added"): $name"
+}
 LOCAL_NODE="$APP/.node"
 major_of() { "$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
 # Node.js 24 from nodejs.org into .node of this folder, checked against the checksums published with it: no sudo, so
@@ -127,6 +182,10 @@ fetch_node() {
   fi
   command -v curl >/dev/null || die "$(t "Node.js를 받으려면 curl이 필요합니다." "curl is needed to get Node.js.")"
   base="https://nodejs.org/dist/latest-v24.x"
+  local code=0
+  curl -fsS -o /dev/null "$base/SHASUMS256.txt" 2>/dev/null || code=$?
+  # 60: the certificate is not trusted; on Linux, the inspection of a company network.
+  if [ "$code" = 60 ] && [ "$os" = linux ]; then trust_company_root nodejs.org; fi
   list="$(curl -fsSL "$base/SHASUMS256.txt")" || die "$(t "nodejs.org에 연결하지 못했습니다" "Could not reach nodejs.org"): $base"
   file="$(printf '%s\n' "$list" | awk -v want="-$os-$arch.tar.gz" 'index($2, want) && $2 ~ /^node-v24\./ {print $2; exit}')"
   sum="$(printf '%s\n' "$list" | awk -v f="$file" '$2 == f {print $1; exit}')"
@@ -163,6 +222,29 @@ fi
 export PATH="$(dirname "$NODE"):$PATH"
 command -v npm >/dev/null || die "$(t "npm이 없습니다. Node.js를 다시 설치하세요." "npm is missing. Install Node.js again.")"
 echo "node $("$NODE" -v) ($NODE)"
+
+# Node.js has certificates of its own, and the root of a company's HTTPS inspection is not among them, even where the
+# system trusts it: then it is given the system's, here for npm, and in the service for the server and the Update button.
+# (NODE_EXTRA_CA_CERTS in .env would not do: Node reads it before the file.)
+node_tls() { # [NAME=value] → 3 where the certificate of the npm registry is not trusted
+  env "$@" "$NODE" -e "fetch('https://registry.npmjs.org/-/ping', { signal: AbortSignal.timeout(15000) }).then(() => process.exit(0), (e) => process.exit(/CERT|SELF_SIGNED|UNABLE_TO/.test(String(e.cause?.code ?? '')) ? 3 : 0))"
+}
+CA_KEY="" CA_VALUE=""
+SYSTEM_CA=""
+if [ "$OS" = Linux ]; then
+  for f in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt; do [ -f "$f" ] && { SYSTEM_CA="$f"; break; }; done
+fi
+if ! node_tls; then
+  if [ "$OS" = Darwin ]; then
+    node_tls NODE_OPTIONS=--use-system-ca && { CA_KEY=NODE_OPTIONS; CA_VALUE=--use-system-ca; }
+  elif [ -n "$SYSTEM_CA" ]; then
+    if ! node_tls NODE_EXTRA_CA_CERTS="$SYSTEM_CA"; then trust_company_root registry.npmjs.org; fi
+    node_tls NODE_EXTRA_CA_CERTS="$SYSTEM_CA" && { CA_KEY=NODE_EXTRA_CA_CERTS; CA_VALUE="$SYSTEM_CA"; }
+  fi
+  [ -n "$CA_KEY" ] || die "$(t "Node.js가 npm 저장소(registry.npmjs.org)의 인증서를 믿지 않습니다. 회사망의 HTTPS 검사라면 회사 루트 인증서를 시스템에 넣은 뒤 다시 실행하세요." "Node.js does not trust the certificate of the npm registry (registry.npmjs.org). For the HTTPS inspection of a company network, put the company's root certificate in the system, then run this again.")"
+  export "$CA_KEY=$CA_VALUE"
+  echo "$(t "회사망의 인증서를 쓰도록 Node.js에" "For the certificates of the company network, Node.js gets"): $CA_KEY=$CA_VALUE"
+fi
 
 cd "$APP"
 [ -f package.json ] && [ -f server/index.ts ] || die "$(t "Mira Task 폴더에서 실행하세요" "Run it in the Mira Task folder"): $APP"
@@ -256,7 +338,7 @@ case "$KIND" in
   </array>
   <key>WorkingDirectory</key><string>$APP</string>
   <key>EnvironmentVariables</key>
-  <dict><key>NODE_ENV</key><string>production</string></dict>
+  <dict><key>NODE_ENV</key><string>production</string>${CA_KEY:+<key>$CA_KEY</key><string>$CA_VALUE</string>}</dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
@@ -283,6 +365,7 @@ PLIST
       [ "$(id -u)" = 0 ] && echo "User=$RUN_AS"
       echo "WorkingDirectory=$APP"
       echo "Environment=NODE_ENV=production"
+      [ -z "$CA_KEY" ] || echo "Environment=$CA_KEY=$CA_VALUE"
       echo "ExecStart=$NODE --env-file=$ENV_FILE server/index.ts"
       echo "Restart=always"
       echo "RestartSec=5"

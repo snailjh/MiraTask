@@ -52,6 +52,8 @@ powershell -ExecutionPolicy Bypass -File .\install-docker.ps1   # 또는 Docker 
 
 `./install.sh`는 Node.js 24 이상을 확인하고, 패키지를 설치하고 화면을 빌드한 뒤, 서비스로 등록합니다. Node.js 24 이상이 없으면 nodejs.org에서 이 컴퓨터용 Node.js 24를 받아(약 50MB, 함께 공개된 체크섬으로 확인) 이 폴더의 `.node`에 두고 씁니다. sudo가 필요 없고, 서비스와 **업데이트** 버튼도 그 Node를 씁니다. 서비스는 컴퓨터가 켜지면 서버를 띄우고, 서버가 멈추면 다시 띄웁니다. macOS는 launchd, Linux는 systemd를 씁니다. Linux에서 root로 실행하면 이 폴더의 주인 계정으로 도는 시스템 서비스로, 아니면 사용자 서비스로 등록합니다.
 
+회사망이 HTTPS를 검사하면 curl과 Node.js가 nodejs.org와 npm 저장소의 인증서를 믿지 않을 수 있습니다("self-signed certificate in certificate chain"). WSL에서는 스크립트가 Windows가 믿는 루트 인증서 가운데 네트워크가 내보낸 인증서를 실제로 검증해 주는 것을 찾아 보여 주고, 물어본 뒤 sudo로 Linux의 인증서 목록에 넣습니다. 그 밖에서는 회사 IT에 어떤 루트 인증서를 받아 어떻게 넣는지 알려 줍니다. 시스템은 믿는데 Node.js가 믿지 않으면 시스템의 인증서 목록을 `NODE_EXTRA_CA_CERTS`로 Node.js에 주고, 패키지 설치와 서비스에 씁니다. 확인을 끄지는 않습니다. `curl --insecure`로 받으면 중간의 누구든 Node.js를 체크섬째 바꿔칠 수 있기 때문입니다.
+
 - 포트와, 다른 컴퓨터에서 바로 접속하게 할지를 묻습니다.
 - `-y`는 기본값으로 진행하고, `--no-service`는 빌드만 하며, `--uninstall`은 서비스만 지우고 데이터는 남깁니다.
 - 설정은 이 폴더의 `.env`, 데이터는 `./data`, 로그는 `./logs`에 있습니다(Linux는 `journalctl`).
@@ -99,7 +101,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.30`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.31`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 

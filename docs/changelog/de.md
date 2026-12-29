@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-29
+
+- In einem Firmennetz, das HTTPS prüft, bleibt `./install.sh` nicht mehr bei „self-signed certificate in certificate chain“ stehen. Unter WSL sucht es unter den Stammzertifikaten, denen Windows vertraut, das eine, das für das vom Netz vorgelegte Zertifikat bürgt, zeigt es und fügt es nach Rückfrage mit sudo zu Linux hinzu; anderswo sagt es, welches Stammzertifikat zu besorgen ist und wie man es hinzufügt. Vertraut das System ihm, Node.js aber nicht, bekommt Node.js die Zertifikate des Systems, für die Pakete, den Server und die Schaltfläche **Aktualisierung**. Die Prüfung wird nie abgeschaltet.
+
 ## [0.2.30] - 2026-12-29
 
 - Unter macOS und Linux holt `./install.sh` Node.js 24 von nodejs.org, wenn der Computer kein Node.js 24 oder neuer hat, prüft es mit den veröffentlichten Prüfsummen und legt es in `.node` des Mira-Task-Ordners ab. Es braucht kein sudo, also klappt es auch mit einem Konto ohne Administratorrechte, und der Dienst und die Schaltfläche **Aktualisierung** verwenden es.
