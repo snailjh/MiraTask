@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-29
+
+- **Envoyer vers un autre serveur** dans le menu du tableau : un propriétaire du tableau qui est administrateur met ce tableau, avec ses pages ou cartes, commentaires, historique des versions, pièces jointes et images, dans un fichier verrouillé par une phrase secrète, et un administrateur d’un autre Mira Task l’importe dans **Administration → Importer**, en voyant d’abord son contenu et à qui ses personnes correspondent (même e-mail, ou la personne choisie). Les liens vers le tableau mènent au nouveau tableau. Envoyé de nouveau, il ne remplace que le contenu de ce tableau et garde qui peut le voir et y travailler : un tableau comme un manuel reste ainsi à jour sur un autre serveur.
+- **Effacer les paramètres IA** dans **Administration → Paramètres IA** : supprime d’un coup le serveur IA, le jeton, le modèle et le modèle d’embedding choisis, et revient à `.env`, même si ce serveur ne répond pas ou si l’IA est désactivée.
+
 ## [0.2.33] - 2026-12-29
 
 - Quand **E-mail (SMTP)** ne peut pas utiliser un serveur de messagerie, il dit ce qui n’a pas marché au lieu de faire tout vérifier : pas de réponse, quand un pare-feu ou un cloud bloque le port ; un chiffrement qui ne correspond pas au port ; un port qui n’accepte pas de connexion ; une adresse introuvable ; le compte ou le mot de passe refusé ; un certificat qui n’est pas fiable. L’e-mail de test dit la même chose.

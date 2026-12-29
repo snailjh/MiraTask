@@ -3403,6 +3403,16 @@ test('the admins point the AI at LM Studio on another computer, which is checked
     assert.equal((await llm.call('GET', '/ai/server')).data.url, `http://${there}/v1`, 'the working connection remains selected');
     assert.equal((await llm.call('PATCH', '/ai/server', { url: there, token: null })).status, 400, 'not without it');
 
+    // All that was chosen goes at once, back to the server's own, without asking any server.
+    assert.equal((await llm.call('PATCH', '/ai/models', { chosen: 'there' })).status, 200);
+    const heardBefore = heard.length;
+    const reset = await llm.call('DELETE', '/ai/server');
+    assert.deepEqual(reset.data, { url: own, chosen: null, own, hasToken: false, language: 'ko' });
+    assert.equal(heard.length, heardBefore, 'the chosen server is not asked');
+    assert.equal((await llm.call('GET', '/ai/models')).data.chosen, null);
+    assert.ok(((await llm.call('GET', '/audit')).data as AuditEntry[]).some((e) => e.action === 'ai-server' && e.detail.endsWith('(reset)')));
+    assert.equal((await llm.call('PATCH', '/ai/server', { url: there, token: 'secret' })).status, 200, 'chosen again as before');
+
     assert.equal((await llm.call('PATCH', '/ai/server', { url: null, token: null })).status, 200);
     assert.equal((await llm.call('GET', '/ai/server')).data.hasToken, false);
     assert.deepEqual(await llm.lines(await llm.ask({})), [{ text: '여기' }, { done: true }]);
@@ -5780,7 +5790,7 @@ test('no write route of a board lets through who only looks, a closed board, a g
   const bodyOf = (route: string, t: Things): object | undefined => ({
     'patch /api/boards/:id': { name: '바뀜' }, 'patch /api/boards/:id/guide': { text: null }, 'post /api/boards/:id/cards': { columnId: t.todo, title: '새' },
     'post /api/boards/:id/labels': { name: '새', color: 'blue' }, 'post /api/boards/:id/columns': { name: '칸' }, 'post /api/boards/:id/process': { steps: [], remove: [] },
-    'post /api/boards/:id/webhooks': { url: 'https://hooks.example.com/y', events: ['card.created'] }, 'put /api/boards/:id/public': { isPublic: true },
+    'post /api/boards/:id/webhooks': { url: 'https://hooks.example.com/y', events: ['card.created'] }, 'put /api/boards/:id/public': { isPublic: true }, 'post /api/boards/:id/move-out': { passphrase: 'pass-phrase-1' },
     'put /api/boards/:id/members/users/:userId': { role: 'member' }, 'put /api/boards/:id/members/groups/:groupId': { role: 'member' },
     'put /api/boards/:id/summaries/:kind': { facts: '사실', text: '요약' }, 'put /api/boards/:id/work-report': { text: '보고' }, 'put /api/boards/:id/chat': { turns: [] },
     'patch /api/cards/:id': { title: '바뀐 카드' }, 'post /api/cards/:id/move': { columnId: t.doing }, 'post /api/cards/:id/board': { boardId: t.board },
@@ -5794,7 +5804,9 @@ test('no write route of a board lets through who only looks, a closed board, a g
     viewer: [...own, 'post /api/cards/:id/comments'],
     closed: [...own, 'patch /api/boards/:id', 'patch /api/boards/:id/guide', 'put /api/boards/:id/public', 'put /api/boards/:id/members/users/:userId',
       'delete /api/boards/:id/members/users/:userId', 'delete /api/boards/:id/members/groups/:groupId', 'post /api/boards/:id/webhooks', 'patch /api/webhooks/:id',
-      'post /api/webhooks/:id/ping', 'delete /api/webhooks/:id', 'delete /api/boards/:id/close', 'delete /api/boards/:id'],
+      'post /api/webhooks/:id/ping', 'delete /api/webhooks/:id', 'delete /api/boards/:id/close', 'delete /api/boards/:id',
+      // Reads it all, to send it to another server.
+      'post /api/boards/:id/move-out'],
     guest: [], token: [],
   };
   const through: string[] = [];

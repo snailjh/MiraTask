@@ -2,7 +2,7 @@ import { columnName } from './format.ts';
 import { getLanguage, t as tr } from './i18n.ts';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Archive, ArchiveRestore, BookText, Download, TrashIcon, Users, Webhook } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowRightLeft, BookText, Download, TrashIcon, Users, Webhook } from 'lucide-react';
 import { useState } from 'react';
 import type { Board, Card, Column, Label, User } from '../../shared/types.ts';
 import { columnKey, DraftCard, SortableCard, SubtaskCount, TRASH } from './BoardCards.tsx';
@@ -59,6 +59,8 @@ export function BoardMenu(props: {
   /** 지운 카드, or pages: what was deleted on the board, to be put back. */
   onTrash?: () => void;
   canExport?: boolean;
+  /** For its owners who are admins: the board in a file, for another Mira Task. */
+  onMoveOut?: () => void;
   onRename?: (name: string) => void;
   /** For its owners, once its work is over; or, closed, to open it again. */
   onCloseBoard?: () => void;
@@ -88,6 +90,7 @@ export function BoardMenu(props: {
       {props.onWebhooks && <button onClick={props.onWebhooks}><Webhook size={16} />{tr(" 웹훅")}</button>}
       {props.onTrash && <button onClick={props.onTrash}><ArchiveRestore size={16} />{props.isDocs ? tr(" 지운 페이지") : tr(" 지운 카드")}</button>}
       {props.canExport && <a href={`/api/boards/${props.board.id}/export.csv?lang=${getLanguage() === 'ko' ? 'ko' : 'en'}`} download><Download size={16} />{tr(" CSV로 내보내기")}</a>}
+      {props.onMoveOut && <button onClick={props.onMoveOut}><ArrowRightLeft size={16} />{tr(" 다른 서버로 옮기기")}</button>}
       {props.onRename && (
         <>
           <hr />

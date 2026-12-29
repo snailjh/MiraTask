@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-29
+
+- **An anderen Server senden** im Board-Menü: Ein Eigentümer eines Boards, der Administrator ist, legt das Board mit Seiten oder Karten, Kommentaren, Versionsverlauf, Anhängen und Bildern in eine mit einer Passphrase gesperrte Datei, und ein Administrator eines anderen Mira Task übernimmt sie unter **Verwaltung → Importieren**. Zuerst sieht er, was darin ist und wem die Personen dort zugeordnet werden (dieselbe E-Mail oder wen er wählt). Links auf das Board führen zum neuen Board. Erneut gesendet, ändert es nur den Inhalt dieses Boards und lässt, wer es sehen und bearbeiten darf, wie es ist; so bleibt ein Board wie ein Handbuch auf einem anderen Server aktuell.
+- **KI-Einstellungen löschen** unter **Verwaltung → KI-Einstellungen**: entfernt die dort gewählten KI-Server, Token, Modell und Embedding-Modell auf einmal und kehrt zu `.env` zurück, auch wenn dieser Server nicht antwortet oder die KI aus ist.
+
 ## [0.2.33] - 2026-12-29
 
 - Kann **E-Mail (SMTP)** einen Mailserver nicht nutzen, sagt es, was schiefging, statt alles prüfen zu lassen: keine Antwort, etwa wenn eine Firewall oder eine Cloud den Port sperrt; eine Verschlüsselung, die nicht zum Port passt; ein Port, der keine Verbindung annimmt; eine Adresse, die nicht gefunden wird; Konto oder Passwort abgelehnt; ein Zertifikat, dem nicht vertraut wird. Die Testmail sagt dasselbe.

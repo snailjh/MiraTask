@@ -16,7 +16,7 @@ import { Strip, type StripPage } from './Strip.tsx';
 import { formatTime } from './format.ts';
 import { CardPanel } from './CardPanel.tsx';
 import { GuideView } from './GuideView.tsx';
-import { MembersDialog, TrashBinDialog } from './lazyParts.tsx';
+import { BoardMoveDialog, MembersDialog, TrashBinDialog } from './lazyParts.tsx';
 import { useFileDrop, useNewsRead } from './openCard.ts';
 import { type CardPage, cardPath, linkTo, navigate, type Side } from './router.ts';
 import { Dialog, Menu, StarButton, toast } from './ui.tsx';
@@ -64,6 +64,7 @@ export function DocsView({ data, users, me, cardNumber, cardPage, side }: { data
   const removeBoard = useAction(() => navigate('/', { replace: true }));
   const [isMembersOpen, setMembersOpen] = useState(false);
   const [isBinOpen, setBinOpen] = useState(false);
+  const [isMovingOut, setMovingOut] = useState(false);
   const [newId, setNewId] = useState<number | null>(null);
   const [folded, toggleFolded, unfold] = useFoldedPages(board.id);
   const open = cards.find((c) => c.number === cardNumber);
@@ -157,6 +158,10 @@ export function DocsView({ data, users, me, cardNumber, cardPage, side }: { data
                     setBinOpen(true);
                   }}
                   canExport
+                  onMoveOut={data.isOwner && isAdmin(me) ? () => {
+                    closeMenu();
+                    setMovingOut(true);
+                  } : undefined}
                   onRename={data.isOwner ? (name) => {
                     action.mutate({ method: 'PATCH', path: `/boards/${board.id}`, body: { name } });
                     closeMenu();
@@ -213,6 +218,7 @@ export function DocsView({ data, users, me, cardNumber, cardPage, side }: { data
       </Guard>
       {isMembersOpen && <Suspense fallback={null}><MembersDialog data={data} me={me} onClose={() => setMembersOpen(false)} /></Suspense>}
       {isBinOpen && <Suspense fallback={null}><TrashBinDialog board={board} isDocs onClose={() => setBinOpen(false)} /></Suspense>}
+      {isMovingOut && <Suspense fallback={null}><BoardMoveDialog board={board} onClose={() => setMovingOut(false)} /></Suspense>}
       {trashed && (
         <Dialog label={tr("페이지 삭제")} className="trash-dialog" onClose={() => setTrashed(null)}>
           <h2>{tr("페이지를 삭제할까요?")}</h2>

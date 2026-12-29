@@ -6,6 +6,7 @@ import { backupTrouble } from './backupTrouble.ts';
 import { AI_FEATURES, type AiFeature, type AuditEntry, type BackupPlace, type BatchRun, type BatchSchedule, isSuper as isSuperRole, type LabelRedo as Redo, type PendingInvite, type Progress as Done, type Role, ROLE_NAMES as sourceRoles, type SummaryRun, type User } from '../../shared/types.ts';
 import { LANGUAGES } from '../../shared/locales.ts';
 import { BoardImport } from './BoardImport.tsx';
+import { BoardMoveIn } from './BoardMove.tsx';
 import { JiraImport } from './JiraImport.tsx';
 import { ConfluenceImport } from './ConfluenceImport.tsx';
 import { MovedIn, MoveIn, MoveOut, useRestart } from './Move.tsx';
@@ -241,6 +242,10 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
             {tab === 'ai' && (
               <>
                 <AiActivation />
+                {!aiEnabled && <>
+                <h3>{tr("AI 서버")}</h3>
+                <AiReset />
+                </>}
                 {aiEnabled && <>
                 <AiFeatureSwitches />
                 <h3>{tr("AI 서버")}</h3>
@@ -266,6 +271,7 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
             {tab === 'guides' && <GuideBatch onClose={onClose} />}
             {tab === 'import' && (
               <>
+                <BoardMoveIn onClose={onClose} />
                 <JiraImport onClose={onClose} />
                 <ConfluenceImport onClose={onClose} />
                 <BoardImport onClose={onClose} />
@@ -747,6 +753,8 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
     case 'token-add': return tr("{0}이 API 토큰 {1}을 만들었습니다.", { 0: user, 1: e.detail });
     case 'token-delete': return tr("{0}이 API 토큰 {1}을 지웠습니다.", { 0: user, 1: e.detail });
     case 'board-close': return tr("{0} 보드를 종료했습니다: {1}", { 0: actor, 1: e.detail });
+    case 'board-move-out': return tr("{0} 보드를 다른 서버로 옮길 파일을 만들었습니다: {1}", { 0: actor, 1: e.detail });
+    case 'board-move-in': return tr("{0} 다른 서버의 보드를 가져왔습니다: {1}", { 0: actor, 1: e.detail });
     case 'board-open': return tr("{0} 종료된 보드를 다시 열었습니다: {1}", { 0: actor, 1: e.detail });
     case 'webhook-add': return tr("{0} 웹훅을 걸었습니다: {1}", { 0: actor, 1: e.detail });
     case 'webhook-delete': return tr("{0} 웹훅을 지웠습니다: {1}", { 0: actor, 1: e.detail });
@@ -877,6 +885,34 @@ function TeamLanguage() {
   );
 }
 
+/**
+ * All that was chosen of the AI let go of at once, back to the server's own setting (.env): also with the AI off, and
+ * when the server chosen does not answer any more.
+ */
+function AiReset() {
+  const [error, setError] = useState('');
+  const [isBusy, setBusy] = useState(false);
+  const reset = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api('DELETE', '/ai/server');
+      await queryClient.invalidateQueries({ queryKey: ['ai'] });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p className="muted">{tr("AI 설정 지우기는 여기서 고른 서버 주소와 토큰, AI 모델, 임베딩 모델을 모두 지우고 서버 설정(.env)의 값으로 돌아갑니다. 그 서버가 지금 응답하지 않아도 지웁니다.")}</p>
+      <ConfirmButton className="button small danger" disabled={isBusy} confirmText={tr("지우고 서버 기본값으로")} onConfirm={() => void reset()}>{tr("AI 설정 지우기")}</ConfirmButton>
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </>
+  );
+}
+
 /** LM Studio on the computer of the server, or on another one in the same network, which may have a stronger GPU. */
 function ServerPicker() {
   const { data } = useAiServer();
@@ -920,9 +956,9 @@ function ServerPicker() {
         />
         <button className="button small" disabled={!(text.trim() || token.trim()) || isBusy}>{isBusy ? tr("연결 확인 중…") : tr("연결")}</button>
         {data.hasToken && <button type="button" className="button small" disabled={isBusy} onClick={() => void choose({ url: data.chosen, token: null })}>{tr("토큰 지우기")}</button>}
-        {data.chosen && <button type="button" className="button small" disabled={isBusy} onClick={() => void choose({ url: null, token: null })}>{tr("기본값으로")}</button>}
       </form>
       {error && <p className="form-error" role="alert">{error}</p>}
+      <AiReset />
     </>
   );
 }

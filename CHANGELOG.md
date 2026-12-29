@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-29
+
+- **Send to another server** in the board menu: an owner of a board who is an administrator puts that board in one file locked with a passphrase, with its pages or cards, comments, version history, attachments and pictures, and an administrator of another Mira Task takes it in under **Administration → Import**, seeing first what is in it and who its people are there (the same email, or whom they choose). Links to the board lead to the board it became. Sent again, it changes the contents of that board and keeps who may see and work on it, so a board such as a manual stays up to date on another server.
+- **Clear AI settings** under **Administration → AI settings** lets go of the AI server, token, model and embedding model chosen there at once, back to `.env`, also when that server does not answer or the AI is off.
+
 ## [0.2.33] - 2026-12-29
 
 - When **Mail (SMTP)** cannot use a mail server, it says what went wrong instead of asking to check everything: no answer, as when a firewall or a cloud blocks the port; the encryption not matching the port; a port that takes no connection; an address not found; the account or password refused; a certificate not trusted. The test mail says the same.

@@ -42,6 +42,7 @@ import { searchRoutes } from './routes/search.ts';
 import { summaryRoutes } from './routes/summaries.ts';
 import { tutorialRoutes } from './routes/tutorial.ts';
 import { moveInRoute, moveOutRoutes, type OnMoveIn } from './routes/move.ts';
+import { boardMoveRoutes } from './routes/boardMove.ts';
 import { announcementRoutes } from './routes/announcement.ts';
 import { announceRelease } from './releaseNotice.ts';
 import { pageRoutes } from './routes/pages.ts';
@@ -137,7 +138,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
 
   const limit = bodyLimit({ maxSize: 1024 * 1024, onError: () => { throw fail(400, '내용이 너무 깁니다.'); } });
   // Uploads have a limit of their own.
-  app.use('/api/*', (c, next) => (/^\/api\/(cards|imports)\/\d+\/files$|^\/api\/move\/in(?:\/replace)?$/.test(c.req.path) ? next() : limit(c, next)));
+  app.use('/api/*', (c, next) => (/^\/api\/(cards|imports)\/\d+\/files$|^\/api\/move\/in(?:\/replace)?$|^\/api\/board-move\/in$/.test(c.req.path) ? next() : limit(c, next)));
 
   // Browsers only let our own pages set a custom header, which blocks cross-site request forgery. Another program uses
   // an API token, which browsers never send by themselves.
@@ -259,6 +260,7 @@ export function createApp(db: Db, filesDir: string, llm = llmFromEnv(), backups?
   tutorialRoutes(app, x);
   adminRoutes(app, x);
   moveOutRoutes(app, x, dirname(filesDir), VERSION, takeIn, onMoveIn);
+  boardMoveRoutes(app, x, dirname(filesDir), VERSION);
   announcementRoutes(app, x);
   holidayRoutes(app, x);
   linkRoutes(app, x);

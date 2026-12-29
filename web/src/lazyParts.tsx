@@ -9,6 +9,7 @@ export const HelpDialog = lazy(() => import('./HelpDialog.tsx').then((m) => ({ d
 export const TeamDialog = lazy(() => import('./TeamDialog.tsx').then((m) => ({ default: m.TeamDialog })));
 export const MembersDialog = lazy(() => import('./MembersDialog.tsx').then((m) => ({ default: m.MembersDialog })));
 export const WebhooksDialog = lazy(() => import('./WebhooksDialog.tsx').then((m) => ({ default: m.WebhooksDialog })));
+export const BoardMoveDialog = lazy(() => import('./BoardMove.tsx').then((m) => ({ default: m.BoardMoveDialog })));
 export const TrashBinDialog = lazy(() => import('./TrashBinDialog.tsx').then((m) => ({ default: m.TrashBinDialog })));
 
 // The editor, and what shows text as it does, a third of the page: loaded right after the page is up, while the board

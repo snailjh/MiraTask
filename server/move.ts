@@ -26,16 +26,23 @@ const FORMAT = 1;
 const PIECE = 1 << 20;
 const TAG = 16;
 /** About 128 MiB of memory and a fraction of a second, once for each file: costly to guess passphrases with. */
-const COST = { N: 2 ** 17, r: 8, p: 1 };
+export const COST = { N: 2 ** 17, r: 8, p: 1 };
 const KEEP = 60 * 60_000;
 
 /** What went wrong, in words for whoever moves the server. */
-export class MoveError extends Error {}
+export class MoveError extends Error {
+  /** For a message with numbers in it, which the page says in its language. */
+  readonly values?: Record<string, string | number>;
+  constructor(message: string, values?: Record<string, string | number>) {
+    super(message);
+    this.values = values;
+  }
+}
 
 const WRONG = '암호가 맞지 않거나 파일이 손상되었습니다.';
-const DAMAGED = '파일이 손상되었습니다. 기존 서버에서 다시 만들어 주세요.';
-const CUT = '파일이 끝까지 오지 않았습니다. 다시 내려받아 주세요.';
-const NOT_MOVE = 'Mira Task 이사용 파일이 아닙니다. 기존 서버의 관리 → 이사 → 다른 서버로 이사에서 만든 파일을 올려 주세요.';
+export const DAMAGED = '파일이 손상되었습니다. 기존 서버에서 다시 만들어 주세요.';
+export const CUT = '파일이 끝까지 오지 않았습니다. 다시 내려받아 주세요.';
+export const NOT_MOVE = 'Mira Task 이사용 파일이 아닙니다. 기존 서버의 관리 → 이사 → 다른 서버로 이사에서 만든 파일을 올려 주세요.';
 const NEWER = '더 새 버전의 Mira Task에서 만든 파일입니다. 이 서버를 먼저 최신 버전으로 올려 주세요.';
 const MAKING = '이사용 파일을 만드는 중입니다. 잠시 뒤에 다시 시도해 주세요.';
 const NOT_MADE = '이사용 파일을 만들지 못했습니다. 다시 시도하고, 그래도 안 되면 서버 기록을 확인해 주세요.';
@@ -61,7 +68,7 @@ export interface MoveManifest {
   missing: number;
 }
 
-type Cost = typeof COST;
+export type Cost = typeof COST;
 
 function keyOf(passphrase: string, salt: Buffer, { N, r, p }: Cost): Promise<Buffer> {
   return new Promise((done, fail) =>
@@ -111,7 +118,7 @@ export async function* seal(plain: AsyncIterable<Buffer>, passphrase: string, co
 }
 
 /** Bytes as they arrive, taken in the sizes asked for. */
-class Bytes {
+export class Bytes {
   #from: AsyncIterator<Uint8Array>;
   #held: Buffer[] = [];
   #size = 0;
@@ -214,10 +221,10 @@ export async function* unseal(sealed: AsyncIterable<Uint8Array>, passphrase: str
   }
 }
 
-type Entry = { name: string; data: Buffer } | { name: string; path: string };
+export type Entry = { name: string; data: Buffer } | { name: string; path: string };
 
 /** One entry after another: the length of its name, the name, its size in eight bytes, and what it holds. */
-async function* pack(entries: Entry[]): AsyncGenerator<Buffer> {
+export async function* pack(entries: Entry[]): AsyncGenerator<Buffer> {
   for (const entry of entries) {
     const name = Buffer.from(entry.name);
     let file: FileHandle | null = null;

@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-29
+
+- **Enviar a otro servidor** en el menú del tablero: un propietario del tablero que es administrador guarda ese tablero, con sus páginas o tarjetas, comentarios, historial de versiones, adjuntos e imágenes, en un archivo bloqueado con una frase de contraseña, y un administrador de otro Mira Task lo trae en **Administración → Importar**, viendo primero lo que contiene y a quién corresponde cada persona (el mismo correo, o quien elija). Los enlaces al tablero llevan al tablero nuevo. Si se envía otra vez, solo cambia el contenido de ese tablero y mantiene quién puede verlo y trabajar en él, así un tablero como un manual se mantiene al día en otro servidor.
+- **Borrar ajustes de IA** en **Administración → Ajustes de IA**: quita a la vez el servidor de IA, el token, el modelo y el modelo de embeddings elegidos, y vuelve a `.env`, aunque ese servidor no responda o la IA esté apagada.
+
 ## [0.2.33] - 2026-12-29
 
 - Cuando **Correo (SMTP)** no puede usar un servidor de correo, dice qué falló en vez de pedir que se compruebe todo: sin respuesta, como cuando un cortafuegos o una nube bloquea el puerto; un cifrado que no corresponde al puerto; un puerto que no acepta conexiones; una dirección que no se encuentra; la cuenta o la contraseña rechazadas; un certificado en el que no se puede confiar. El correo de prueba dice lo mismo.

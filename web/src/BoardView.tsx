@@ -18,7 +18,7 @@ import { BoardMenu, ColumnView, Trash, TrashDialog } from './BoardColumn.tsx';
 import { CardPanel } from './CardPanel.tsx';
 import { DocsView } from './DocsView.tsx';
 import { GuideView } from './GuideView.tsx';
-import { MembersDialog, TrashBinDialog, WebhooksDialog } from './lazyParts.tsx';
+import { BoardMoveDialog, MembersDialog, TrashBinDialog, WebhooksDialog } from './lazyParts.tsx';
 import { SubtaskRows, subtaskOf } from './Subtasks.tsx';
 import { CARD_PAGES, CardPageView } from './CardPages.tsx';
 import { canEnter, isWaiting, unfinishedBefore } from './format.ts';
@@ -165,6 +165,7 @@ function LoadedBoard({ data, users, fromId, cardNumber, cardPage, side, me }: Op
   const writesResult = useAiEnabled('writing');
   const reopen = useAction();
   const [isHooksOpen, setHooksOpen] = useState(false);
+  const [isMovingOut, setMovingOut] = useState(false);
   const [isBinOpen, setBinOpen] = useState(false);
   const saveCard = useSaveCard();
   const boards = useBoards();
@@ -575,6 +576,10 @@ function LoadedBoard({ data, users, fromId, cardNumber, cardPage, side, me }: Op
                       setBinOpen(true);
                     }}
                     canExport={!item?.isPersonal}
+                    onMoveOut={item?.isPersonal || item?.isTutorial || !data.isOwner || !isAdmin(me) ? undefined : () => {
+                      close();
+                      setMovingOut(true);
+                    }}
                     onRename={data.isOwner ? (name) => {
                       action.mutate({ method: 'PATCH', path: `/boards/${board.id}`, body: { name } });
                       close();
@@ -613,6 +618,7 @@ function LoadedBoard({ data, users, fromId, cardNumber, cardPage, side, me }: Op
       {isClosing && <CloseBoardDialog data={data} onClose={() => setClosing(false)} />}
       {isResulting && <ResultPageDialog data={data} onClose={() => setResulting(false)} />}
       {isHooksOpen && <Suspense fallback={null}><WebhooksDialog board={board} onClose={() => setHooksOpen(false)} /></Suspense>}
+      {isMovingOut && <Suspense fallback={null}><BoardMoveDialog board={board} onClose={() => setMovingOut(false)} /></Suspense>}
       {isBinOpen && <Suspense fallback={null}><TrashBinDialog board={board} onClose={() => setBinOpen(false)} /></Suspense>}
       {trashed && isAsking && (
         <TrashDialog

@@ -139,6 +139,8 @@ export interface BoardRow {
   kind: string;
   /** When it was closed, its work over; null while it is in use. */
   closed_at: string | null;
+  /** Who it is across servers, once it has been moved: the same board moved again changes the one it became. */
+  move_id: string | null;
 }
 
 /** A row of missions: one of the tutorial, and the card that tells of it. */

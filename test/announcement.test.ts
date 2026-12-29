@@ -125,7 +125,9 @@ test('the notice there was before there could be three moves in, and who closed 
     INSERT INTO settings VALUES ('announcement', '{"version":5,"text":"점검","level":"warning","until":null,"onLogin":true,"marquee":true,"at":"2026-12-01T00:00:00.000Z"}');
     INSERT INTO announcement_seen VALUES (1, 5), (2, 4);
     ALTER TABLE users DROP COLUMN email_verified;
-    PRAGMA user_version = ${SCHEMA - 2};`);
+    DROP INDEX boards_move_id;
+    ALTER TABLE boards DROP COLUMN move_id;
+    PRAGMA user_version = ${SCHEMA - 3};`);
   db.close();
   const again = openDb(file);
   const x = ctxOf(again) as any;

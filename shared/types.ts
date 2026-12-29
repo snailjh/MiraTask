@@ -636,6 +636,8 @@ export type AuditAction =
   | 'token-add' // made an API token: detail is its name
   | 'board-import' // took in a board of Trello or a CSV file: detail is where from, the board and how many cards
   | 'token-delete'
+  | 'board-move-out' // made the file to move a board to another server: detail is the board and how many cards
+  | 'board-move-in' // took in a board from another server: detail is the board, how many cards, and whether it changed one there was
   | 'board-close' // its work over: detail is the board, and where what was left went and how many
   | 'board-open' // a board closed, opened again: detail is its name
   | 'webhook-add' // detail is the board and the address
@@ -862,4 +864,32 @@ export interface AiModels {
 export function stageOf(columns: Column[], columnId: number): Stage {
   if (columns.find((c) => c.id === columnId)?.isDone) return 'done';
   return columnId === columns[0]?.id ? 'todo' : 'doing';
+}
+
+/** What a board file holds, as the server that took it in says before anything changes. */
+export interface BoardMovePlan {
+  token: string;
+  name: string;
+  kind: BoardKind;
+  /** When it was made, and by which version. */
+  at: string;
+  version: string;
+  cards: number;
+  comments: number;
+  files: number;
+  bytes: number;
+  /** Links to cards of other boards there, which did not come. */
+  linksLeft: number;
+  /** Files that were not found there. */
+  missing: number;
+  /** Who it names, and who here they are taken for: the same address, or nobody yet. */
+  people: { id: number; name: string; email: string; isAgent: boolean; match: number | null }[];
+  /** The board it became when it was moved here before, and whether the one asking may change it. */
+  existing: { id: number; name: string; canReplace: boolean } | null;
+}
+
+export interface BoardMoveResult {
+  boardId: number;
+  isReplaced: boolean;
+  cards: number;
 }

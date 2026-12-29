@@ -193,7 +193,7 @@ LM Studio or Ollama on the Mac itself and keep the default `LLM_URL`, which is t
 
 Open `http://<server>:4000`. The data is kept in the `mira-data` volume. Every setting in the `.env` next to
 `compose.yaml` reaches the server (see [Configuration](#configuration) and [.env.example](.env.example)), except
-`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.33` pins
+`PORT`, `HOST` and `DATA_DIR`, which the container keeps; `MIRA_PORT` changes the port and `MIRA_VERSION=0.2.34` pins
 the released version.
 
 The volume lives inside Docker, and resetting Docker Desktop, `colima delete` or `docker compose down -v` takes it
@@ -221,6 +221,8 @@ the folder at `/backup` in the container, then checks that the container can wri
 3. The super administrator picks the server, the chat model, the embedding model and the language of the team under
    **Administration → AI**.
    Everyone uses the same model.
+   **Clear AI settings** there lets go of the server, token and models chosen, back to `.env`, without asking any
+   server first, also with the AI off.
 
 The AI comes on only where it can answer: at first setup, and when it is turned on under **Administration → AI**, the
 server checks that the AI server answers and has a chat model; an embedding model alone is not enough. Without the
@@ -433,6 +435,22 @@ docker compose run --rm -it app node server/move.ts in /data/mira-move.mira   # 
 The passphrase is asked for on the terminal, or taken from `MIRA_MOVE_PASSPHRASE`. What `.env` holds is not in the
 file: copy the mail (`SMTP_*`), single sign-on (`OIDC_*`) and AI server (`LLM_*`) settings over yourself, and set the
 backup folder on another disk again.
+
+### Moving one board
+
+An owner of a board who is an administrator sends just that board under the board menu → **Send to another server**:
+its columns and labels, cards or pages with the page tree, subtasks, comments, version history, attachments and
+pictures, the board guide and the weekly report, in one file locked with a passphrase in the same way. The board stays
+where it is. On the other Mira Task an administrator uploads the file under **Administration → Import**; nothing
+changes until they have seen what is in it.
+
+- People are taken to the accounts there with the same email; anyone not there is set to whoever imports it, or to
+  someone they choose.
+- Links in the text to the board where it was lead to the board it became. Dependencies on cards of other boards stay
+  behind, and the weekly report forgets the other boards it took cards from.
+- A board sent again changes the board it became, if whoever imports it owns that board: its cards and pages become
+  those of the file, and whether it is public, its members and groups stay. So a board written on one server, such as
+  a manual, can be brought up to date on another. Or it comes in as a new board.
 
 ## Upgrading
 

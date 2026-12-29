@@ -881,6 +881,9 @@ const migrations: (string | ((db: Db) => void))[] = [
   // Whether an account's address is known to be its own: by a code mailed to it, or a login server that vouched for it.
   // An SSO login of that address takes over one that is not (accounts.ts). The accounts there were are trusted.
   `ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1;`,
+  // Who a board is across servers, given the first time it is moved: moved again, it changes the one it became (boardMove.ts).
+  `ALTER TABLE boards ADD COLUMN move_id TEXT;
+   CREATE UNIQUE INDEX boards_move_id ON boards (move_id);`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

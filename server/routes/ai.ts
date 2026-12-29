@@ -101,6 +101,27 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   const chosenEmbed = () => setting('aiEmbedModel');
   llm.embedModel = chosenEmbed() ?? ownEmbed;
 
+  /**
+   * What the admins chose of the AI let go of, all at once: the address and its token, the model and the embedding
+   * model. Back to what the server's own setting says, without asking it first, as it may be down or not there.
+   */
+  app.delete('/api/ai/server', (c) => {
+    requireSuper(c);
+    tx(x.db, () => {
+      for (const key of ['aiUrl', 'aiToken', 'aiTokenUrl', 'aiModel', 'aiEmbedModel']) keep(key, null);
+    });
+    audit(c.get('user').id, 'ai-server', null, `${ownUrl} (reset)`);
+    llm.url = ownUrl;
+    llm.token = ownToken;
+    llm.model = ownModel;
+    if (llm.embedModel !== ownEmbed) {
+      llm.embedModel = ownEmbed;
+      x.meaning.modelChanged();
+      autoLabels.cardsChanged();
+    }
+    return c.json(server());
+  });
+
   app.get('/api/ai/models', async (c) => {
     requireSuper(c);
     const found = await listModels({ ...llm, model: ownModel }).catch((e) => {
