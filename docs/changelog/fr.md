@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-29
+
+- `npm run perf` mesure la rapidité de Mira Task sur votre ordinateur : il lance son propre serveur avec une équipe, des tableaux, des cartes et des commentaires, envoie des requêtes une à une puis par beaucoup de personnes à la fois, et supprime tout à la fin. Lancez d'abord `npm run build`.
+
 ## [0.2.24] - 2026-12-29
 
 - Une sauvegarde peut être restaurée depuis la page : dans Administration → Sauvegarde → Restaurer une sauvegarde, le super administrateur en choisit une et confirme avec son mot de passe. Les données actuelles sont d'abord sauvegardées, puis le serveur redémarre pour mettre la sauvegarde en place.

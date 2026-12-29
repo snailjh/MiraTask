@@ -99,7 +99,7 @@ docker compose up -d --build    # 이 폴더에서 빌드
 docker compose up -d            # 또는 배포된 이미지로
 ```
 
-`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.24`으로 배포된 버전을 고정합니다.
+`compose.yaml` 옆 `.env`의 설정은 모두 서버에 전달됩니다([.env.example](.env.example)과 아래 설정 표). 다만 `PORT`, `HOST`, `DATA_DIR`은 컨테이너가 정한 값을 씁니다. 포트는 `MIRA_PORT`로 바꾸고, `MIRA_VERSION=0.2.25`으로 배포된 버전을 고정합니다.
 
 AI까지 Docker로 돌리려면 `./install-docker.sh --ollama`로 설치하거나, `.env`에 `COMPOSE_PROFILES=ollama`, `LLM_URL=http://ollama:11434/v1`, `EMBED_MODEL=bge-m3`을 적습니다. 처음 시작할 때 Gemma 4 E4B와 bge-m3을 받습니다(약 10GB). NVIDIA GPU가 있는 Linux에서는 `compose.yaml`의 `ollama` 아래 `deploy`의 주석을 풉니다. Mac의 Docker는 GPU를 쓰지 못하므로 Mac에는 LM Studio나 Ollama를 직접 설치하고 `LLM_URL`은 기본값으로 둡니다. 기본값은 컨테이너에서 본 이 Mac의 주소입니다(컨테이너 안의 `localhost`는 컨테이너 자신입니다).
 
@@ -650,6 +650,8 @@ npm run ai-check                                         # AI에게 보내는 �
 LLM_URL=http://localhost:1234/v1 npm run ai-check -- 요약  # 실제 모델에 보내 답까지 검사
 npm run ai-eval                                          # 평가 세트: 실제 모델의 답을 3번씩 채점
 npm run ai-eval -- --runs 5 라벨 대화                      # 일부만, 5번씩
+npm run perf                                             # 성능 측정: 따로 띄운 서버와 시험 데이터로. npm run build 먼저
+USERS=30 BOARDS=50 CARDS=1000 npm run perf               # 카드 5만 장으로
 ```
 
 브라우저 시험(`e2e/tests/`)은 시험마다 빈 데이터로 서버를 새로 띄워 4555번에서 돌립니다. AI가 필요한 시험은 정해진 답을 주는 가짜 모델(`e2e/fake-llm.mjs`, 4666번)을 씁니다. 메일을 보내는 `mailcode`는 받은 메일을 모아 두기만 하는 가짜 메일 서버(`e2e/fake-smtp.mjs`, 4668번, 받은 메일 목록은 4669번)를 씁니다. 실제 모델의 답을 보는 `search`, `guide`, `autolabel`, `delay`, `tidyreal`(본문 정리)은 `LLM_URL`이 없으면 건너뜁니다. 기록과 화면은 `e2e/.out/`에 남습니다.

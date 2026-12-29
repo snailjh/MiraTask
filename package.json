@@ -1,6 +1,6 @@
 {
   "name": "mira-task",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -23,7 +23,8 @@
     "ai-eval": "node e2e/ai/eval.mjs",
     "locales": "node scripts/locales.mjs",
     "locales:check": "node scripts/locales.mjs --check",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "perf": "node scripts/perf.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-29
+
+- `npm run perf` misst, wie schnell Mira Task auf dem eigenen Rechner ist: Es startet einen eigenen Server mit Team, Boards, Karten und Kommentaren, schickt Anfragen einzeln und von vielen gleichzeitig und entfernt am Ende alles. Führen Sie zuerst `npm run build` aus.
+
 ## [0.2.24] - 2026-12-29
 
 - Eine Sicherung lässt sich in der Seite wiederherstellen: Unter Verwaltung → Sicherung → Aus einer Sicherung wiederherstellen wählt der Superadministrator eine und bestätigt mit seinem Passwort. Die aktuellen Daten werden zuerst gesichert, dann startet der Server neu und setzt die Sicherung ein.

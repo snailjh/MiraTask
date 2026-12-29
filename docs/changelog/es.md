@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-29
+
+- `npm run perf` mide lo rápido que es Mira Task en su propio ordenador: inicia un servidor propio con un equipo, tableros, tarjetas y comentarios, le envía solicitudes de una en una y de muchas personas a la vez, y lo borra todo al terminar. Ejecute primero `npm run build`.
+
 ## [0.2.24] - 2026-12-29
 
 - Una copia de seguridad se puede restaurar desde la página: en Administración → Copia de seguridad → Restaurar una copia de seguridad, el superadministrador elige una y confirma con su contraseña. Los datos actuales se respaldan primero y el servidor se reinicia para poner la copia en su lugar.

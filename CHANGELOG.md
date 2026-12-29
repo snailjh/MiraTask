@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-29
+
+- `npm run perf` measures how fast Mira Task is on your own computer: it starts a server of its own with a team, boards, cards and comments, asks it one request at a time and by many people at once, and removes everything at the end. Run `npm run build` first.
+
 ## [0.2.24] - 2026-12-29
 
 - A backup can be restored from the page: under Administration → Backup → Restore a backup the super administrator chooses one and confirms with their password. What there is now is backed up first, and the server restarts to put the backup in place.
