@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.46] - 2026-12-30
+
+- Fragt man **Mira**, wie ein **Dokumentenboard** angelegt wird, antwortet sie aus der Anleitungsseite zum Anlegen von Boards und lässt in der Board-Liste **Neues Dokumentenboard** blinken, nicht mehr **Neue Seite**. Die Seite sagt jetzt, dass sie für Kanban-Boards, Dokumentenboards und Prozesse gilt.
+
 ## [0.2.45] - 2026-12-30
 
 - Die Stelle, die **Mira** blinken lässt, fällt sofort auf: ein dickerer Rahmen, von dem eine Welle ausgeht, die Stelle selbst grün hinterlegt, der Rest des Bildschirms kurz abgedunkelt, und ein größerer Pfeil, der im mittleren Streifen und in Menüs von der Seite zeigt, damit er den nächsten Eintrag nicht verdeckt.

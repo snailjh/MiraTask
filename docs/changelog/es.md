@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.46] - 2026-12-30
+
+- Al preguntar a **Mira** cómo se crea un **Tablero de documentos**, responde con la página del manual sobre crear tableros y hace parpadear **Nuevo tablero de documentos** en la lista de tableros, ya no **Página nueva**. Esa página dice ahora que sirve para crear un tablero Kanban, un tablero de documentos o un proceso.
+
 ## [0.2.45] - 2026-12-30
 
 - El sitio que **Mira** hace parpadear se ve de un vistazo: un marco más grueso del que sale una onda, el propio sitio iluminado en verde, el resto de la pantalla oscurecido un momento y una flecha más grande, que señala desde el lado en la franja central y en los menús para no tapar el elemento siguiente.

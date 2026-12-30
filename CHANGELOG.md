@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.46] - 2026-12-30
+
+- Asked how a **Docs board** is made, **Mira** now answers from the manual page on making boards and makes **New docs board** blink in the board list, not **New page**. That page now says it is for making a Kanban board, a Docs board or a process.
+
 ## [0.2.45] - 2026-12-30
 
 - The place **Mira** makes blink is seen at a glance: a thicker ring with a wave going out of it, the place itself lit in green, the rest of the screen dimmed around it for a moment, and a larger arrow, which points from the side in the middle strip and in menus so as not to cover the next item.

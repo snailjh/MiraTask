@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.46] - 2026-12-30
+
+- Quand on demande à **Mira** comment créer un **Tableau de documents**, elle répond à partir de la page du manuel sur la création de tableaux et fait clignoter **Nouveau tableau de documents** dans la liste des tableaux, et non plus **Nouvelle page**. Cette page dit maintenant qu’elle sert à créer un tableau Kanban, un tableau de documents ou un processus.
+
 ## [0.2.45] - 2026-12-30
 
 - L’endroit que **Mira** fait clignoter se voit d’un coup d’œil : un cadre plus épais d’où part une onde, l’endroit lui-même éclairé en vert, le reste de l’écran assombri un instant, et une flèche plus grande, qui pointe de côté dans la bande du milieu et dans les menus pour ne pas cacher l’élément suivant.
