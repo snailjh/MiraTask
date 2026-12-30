@@ -95,6 +95,22 @@ const note = await card(todo.id, '임시 메모', {});
 await admin('DELETE', `/cards/${note}`);
 const tenDays = new Date(Date.now() - 10 * 86_400_000).toISOString();
 db.prepare("UPDATE cards SET created_at = ?, updated_at = ? WHERE title = '랜딩 문구 고치기'").run(tenDays, tenDays);
+// What the member said with Mira yesterday, as the server kept it: who had the search card, then nobody, which the
+// administrator has since given to 이영희; how to put on an SSL certificate; and a card of a private board, which the
+// member may no longer see.
+const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+const search = await card(todo.id, '검색 속도 개선', { assigneeId: null, priority: 'medium' });
+db.prepare("UPDATE world_events SET at = ? WHERE card_id = ?").run(new Date(Date.now() - 2 * 86_400_000).toISOString(), search);
+const shut = (await json(await admin('POST', '/boards', { name: '인사 평가', isPublic: false }))).id;
+await admin('PUT', `/boards/${shut}/members/users/${idOf('member@example.com')}`, { role: 'member' });
+const [shutTodo] = (await json(await admin('GET', `/boards/${shut}`))).columns;
+const pay2 = (await json(await admin('POST', `/boards/${shut}/cards`, { columnId: shutTodo.id, title: '연봉 조정안', labelIds: [] }))).id;
+const talk = db.prepare('INSERT INTO mira_talks (user_id, at, world, board_id, world_no, question, answer, cards) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(id), 0) FROM world_events), ?, ?, ?)');
+talk.run(idOf('member@example.com'), yesterday, 'board', board, '검색 속도 개선은 누가 맡았어?', '#7 검색 속도 개선은 아직 담당자가 없습니다. 우선순위는 보통입니다.', JSON.stringify([search]));
+talk.run(idOf('member@example.com'), yesterday, 'use', board, 'SSL 인증서 붙이려면?', '인터넷에 열 때는 Cloudflare 터널을 쓰면 Cloudflare가 인증서를 맡고, 사내망에서는 Caddy를 설치해 회사 인증서를 붙입니다. 서버를 운영하는 사람이 합니다.', '[]');
+talk.run(idOf('member@example.com'), yesterday, 'board', shut, '연봉 조정안 어떻게 됐어?', '#1 연봉 조정안은 동결로 정리되어 할 일 열에 있습니다.', JSON.stringify([pay2]));
+await admin('DELETE', `/boards/${shut}/members/users/${idOf('member@example.com')}`);
+await admin('PATCH', `/cards/${search}`, { assigneeId: idOf('third@example.com') });
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const pages = () => db.prepare('SELECT COUNT(*) AS n FROM manual_pages').get().n;
@@ -136,14 +152,14 @@ async function ask(q, before = []) {
 }
 
 /** The worlds Mira has now, which a question is scored against; the others are what is to come. */
-const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity').split(','));
+const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity,memory').split(','));
 const results = [];
 for (const x of asked) {
   const r = await ask(x.q, x.before);
   const right = x.worlds ?? [x.world];
   const isNow = right.some((w) => HAS.has(w));
   const isRight = !r.error && right.includes(r.world);
-  const said = WORLDS_ONLY || !x.says ? {} : { rightly: isRight && new RegExp(x.says).test(r.text) };
+  const said = WORLDS_ONLY || !(x.says || x.notSays) ? {} : { rightly: isRight && (!x.says || new RegExp(x.says).test(r.text)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) };
   results.push({ q: x.q, expected: right, isNow, ...r, isRight, ...said });
   const mark = (isNow ? (isRight ? '○' : '×') : '·') + (said.rightly === false ? '!' : '');
   console.log(`${mark} [${right.join('|')}] ${x.q} → ${r.error ?? r.world}${r.sources.length ? ` (${r.sources.slice(0, 2).join(', ')})` : ''} · ${r.findMs}ms${WORLDS_ONLY ? '' : ` · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`}`);

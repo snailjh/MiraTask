@@ -329,6 +329,7 @@ function AiActivation() {
 const aiFeatureNames = (): Record<AiFeature, [string, string]> => ({
   summaries: [tr("AI 요약"), tr("보드와 내 작업의 요약, 프로세스의 지연 사유, 주간 보고의 한 줄 정리")],
   chat: [tr("보드에 묻기"), tr("채팅의 미라에게 보고 있는 보드의 일과 사용법을 묻기")],
+  memory: [tr("미라의 기억"), tr("미라가 각자와 나눈 대화를 남겨 지난 대화를 이어 답함. 대화는 본인만 봄")],
   writing: [tr("본문에서 AI에게 요청"), tr("카드 본문의 @@ 요청, 고른 문단 다듬기, 본문 정리")],
   process: [tr("프로세스 흐름도 그리기"), tr("AI에게 업무를 말하면 프로세스의 단계를 그려 줌")],
   labels: [tr("AI 라벨"), tr("카드에 라벨을 자동으로 붙임")],

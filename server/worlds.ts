@@ -5,7 +5,7 @@
 // none is open, is not on the list.
 
 /** A world, by its key. */
-export type WorldKey = 'use' | 'board' | 'team' | 'activity';
+export type WorldKey = 'use' | 'board' | 'team' | 'activity' | 'memory';
 
 export interface World {
   /** As the AI names it. */
@@ -36,6 +36,11 @@ export const WORLDS: Readonly<Record<WorldKey, World>> = {
     name: '최근 활동',
     holds: '모든 보드에서 최근에 일어난 일: 누가 언제 카드를 만들고, 댓글을 달고, 고치고, 지웠는지, 언제 끝났는지, 어느 카드에 댓글이 달렸는지',
     asked: '어제 무슨 일 있었어?, 박준호님이 요즘 한 일은?, 반응이 많은 카드는?',
+  },
+  memory: {
+    name: '나와 나눈 이야기',
+    holds: '묻는 사람이 전에 미라와 나눈 대화: 언제 무엇을 물었고 미라가 뭐라고 답했는지',
+    asked: '어제 뭐 물어봤지?, 지난번에 물어본 카드 어떻게 됐어?, 아까 알려 준 순서 다시',
   },
 };
 

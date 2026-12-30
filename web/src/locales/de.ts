@@ -2286,5 +2286,14 @@ export default {
  "지금 화면에는 없습니다. 프로세스 보드에서 합니다.": "Das ist nicht in dieser Ansicht. Es geschieht auf einem Prozess-Board.",
  "지금 화면에는 없습니다. 칸반 보드의 카드를 열어서 합니다.": "Das ist nicht in dieser Ansicht. Es geschieht in einer geöffneten Karte eines Kanban-Boards.",
  "지금 화면에는 없습니다. 칸반 보드에서 합니다.": "Das ist nicht in dieser Ansicht. Es geschieht auf einem Kanban-Board.",
- "지금 화면에는 없습니다. 보드를 열어서 합니다.": "Das ist nicht in dieser Ansicht. Es geschieht auf einem geöffneten Board."
+ "지금 화면에는 없습니다. 보드를 열어서 합니다.": "Das ist nicht in dieser Ansicht. Es geschieht auf einem geöffneten Board.",
+ "미라의 기억": "Miras Gedächtnis",
+ "미라가 각자와 나눈 대화를 남겨 지난 대화를 이어 답함. 대화는 본인만 봄": "Mira behält, was jede Person mit ihr bespricht, und knüpft an frühere Gespräche an. Nur die Person selbst sieht sie",
+ "켜 두면 미라에게 물은 것과 미라의 답이 서버에 남아, 지난 대화를 물으면 이어서 답합니다. 남은 대화는 나만 보며 관리자도 볼 수 없습니다. 꺼도 남은 대화는 지우기 전까지 그대로 있습니다.": "Wenn eingeschaltet, bleiben Ihre Fragen an Mira und ihre Antworten auf dem Server, sodass sie an frühere Gespräche anknüpft, wenn Sie danach fragen. Nur Sie sehen sie, auch Administratoren nicht. Ausgeschaltet bleibt das Gespeicherte, bis Sie es löschen.",
+ "슈퍼관리자가 미라의 기억을 꺼 두었습니다. 지금은 대화가 남지 않습니다.": "Ein Superadministrator hat Miras Gedächtnis ausgeschaltet. Gespräche werden zurzeit nicht behalten.",
+ "남은 대화 {0}개": "{0} gespeicherte Gespräche",
+ "남은 대화가 없습니다.": "Keine Gespräche gespeichert.",
+ "모두 삭제": "Alle löschen",
+ "정말 모두 삭제": "Alles löschen bestätigen",
+ "남은 대화를 모두 지웠습니다.": "Alle gespeicherten Gespräche wurden gelöscht."
 } as Record<string, string>;

@@ -2286,5 +2286,14 @@ export default {
  "지금 화면에는 없습니다. 프로세스 보드에서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau de processus.",
  "지금 화면에는 없습니다. 칸반 보드의 카드를 열어서 합니다.": "Ce n’est pas sur cet écran. Cela se fait dans une carte ouverte d’un tableau Kanban.",
  "지금 화면에는 없습니다. 칸반 보드에서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau Kanban.",
- "지금 화면에는 없습니다. 보드를 열어서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau ouvert."
+ "지금 화면에는 없습니다. 보드를 열어서 합니다.": "Ce n’est pas sur cet écran. Cela se fait sur un tableau ouvert.",
+ "미라의 기억": "Mémoire de Mira",
+ "미라가 각자와 나눈 대화를 남겨 지난 대화를 이어 답함. 대화는 본인만 봄": "Mira garde ce que chaque personne lui dit et reprend les conversations précédentes. Seule cette personne les voit",
+ "켜 두면 미라에게 물은 것과 미라의 답이 서버에 남아, 지난 대화를 물으면 이어서 답합니다. 남은 대화는 나만 보며 관리자도 볼 수 없습니다. 꺼도 남은 대화는 지우기 전까지 그대로 있습니다.": "Activée, ce que vous demandez à Mira et ses réponses restent sur le serveur, pour qu’elle reprenne les conversations précédentes quand vous les évoquez. Vous seul les voyez, même les administrateurs ne le peuvent pas. Désactivée, ce qui est gardé reste jusqu’à ce que vous le supprimiez.",
+ "슈퍼관리자가 미라의 기억을 꺼 두었습니다. 지금은 대화가 남지 않습니다.": "Un Super administrateur a désactivé la mémoire de Mira. Les conversations ne sont pas gardées pour l’instant.",
+ "남은 대화 {0}개": "{0} conversations gardées",
+ "남은 대화가 없습니다.": "Aucune conversation gardée.",
+ "모두 삭제": "Tout supprimer",
+ "정말 모두 삭제": "Confirmer la suppression de tout",
+ "남은 대화를 모두 지웠습니다.": "Toutes les conversations gardées ont été supprimées."
 } as Record<string, string>;

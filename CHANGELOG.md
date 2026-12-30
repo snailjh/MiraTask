@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.50] - 2026-12-30
+
+- **Mira's memory**: Mira now keeps what you asked it and what it answered, so that you can ask again of an earlier talk, such as “What did I ask yesterday?” or “Who has the card I asked about now?”. It answers with what it said then and what the card is now and what changed since, and leaves out talks about boards or cards you may no longer see. Your talks are yours only: not even an administrator sees them. Turn it off, or delete one talk or all of them, in **My account** → **Account settings** → **Mira**; a Super administrator can turn it off for the whole team in **AI settings**.
+
 ## [0.2.49] - 2026-12-30
 
 - Mira Task now writes down every change of a card as it happens: who moved it to another column or to done, and who changed its title, due date, person in charge, priority or labels, from what to what; and who was let into a board or out of it. **Mira** answers from this record, so asked who moved a card to done it names the one who did, not the one the card is assigned to. The record begins with this update; of changes before it, Mira says that they are not known.

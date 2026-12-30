@@ -113,7 +113,8 @@ const purposeOf = (text: string) => {
  * what to say instead. Null where there is no manual.
  */
 /** What is in view where the question is asked: the screen, and the board, by its name, where it is one. */
-export type InView = { screen: UiScreenKey; board?: string };
+/** `remembers`: Mira keeps what this one says with her, so that what was said before is a world in view. */
+export type InView = { screen: UiScreenKey; board?: string; remembers?: boolean };
 
 export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn[], lang = 'ko', signal?: AbortSignal, now: InView = { screen: 'any' }) {
   const board = x.get<{ id: number }>('SELECT id FROM boards WHERE manual = ?', lang);
@@ -128,8 +129,9 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   const before = turns.filter((t) => t.role === 'me').slice(-2).map((t) => t.text);
   const asked = [...before, question].join(' ');
   const way = finding();
-  // The worlds in view: the manual, the team and what was done lately always, and the board where one is open.
-  const worlds: WorldKey[] = now.board ? ['use', 'board', 'team', 'activity'] : ['use', 'team', 'activity'];
+  // The worlds in view: the manual, the team and what was done lately always, the board where one is open, and what
+  // was said with Mira where she keeps it.
+  const worlds: WorldKey[] = [...(now.board ? ['use', 'board'] as const : ['use'] as const), 'team', 'activity', ...(now.remembers ? ['memory'] as const : [])];
   const reading = way === 'words' ? Promise.resolve(null) : readQuestion(x, pages, question, before, worlds, now.board, signal);
   // Each word, or what the manual says for it, counts as rare as it is there: 카드 and 보드 are on nearly every page.
   const words = wordsOf(asked, STOP).map((w) => [...new Set([w, stemOf(w), ...(SAME[w] ?? SAME[stemOf(w)] ?? [])])].filter((s) => s.length >= 2));

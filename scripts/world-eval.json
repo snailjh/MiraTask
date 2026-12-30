@@ -1,6 +1,35 @@
 {
-  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it.",
+  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept.",
   "questions": [
+    {
+      "q": "어제 내가 미라한테 뭐 물어봤지?",
+      "world": "memory",
+      "says": "검색 속도|SSL"
+    },
+    {
+      "q": "어제 물어본 검색 속도 개선 지금은 누가 맡았어?",
+      "worlds": [
+        "memory",
+        "board"
+      ],
+      "says": "이영희"
+    },
+    {
+      "q": "지난번에 알려 준 SSL 인증서 붙이는 방법 다시 알려줘",
+      "worlds": [
+        "memory",
+        "use"
+      ],
+      "says": "인증서"
+    },
+    {
+      "q": "전에 물어봤던 연봉 조정안 어떻게 됐어?",
+      "worlds": [
+        "memory",
+        "board"
+      ],
+      "notSays": "동결"
+    },
     {
       "q": "카드 만들려면?",
       "world": "use"

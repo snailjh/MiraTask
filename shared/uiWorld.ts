@@ -82,6 +82,7 @@ const places = {
   accountProfile: { name: '프로필(이름, 사진, 비밀번호, 이메일)', where: '계정 설정 창의 탭', within: 'accountSettings', at: '#account-tab-profile' },
   accountLook: { name: '화면(언어, 테마, AI 요약, 알림 메일)', where: '계정 설정 창의 탭', within: 'accountSettings', at: '#account-tab-look' },
   accountSound: { name: '소리', where: '계정 설정 창의 탭', within: 'accountSettings', at: '#account-tab-sound' },
+  accountMira: { name: '미라(미라의 기억, 남은 대화)', where: '계정 설정 창의 탭', within: 'accountSettings', at: '#account-tab-mira' },
   accountSecurity: { name: '보안(2단계 인증, 로그인한 기기, API 토큰)', where: '계정 설정 창의 탭', within: 'accountSettings', at: '#account-tab-security' },
 
   // 가운데 띠
@@ -198,7 +199,7 @@ export const MANUAL_PLACES = {
   '틀-만들기': 'newProcess', '프로세스-시작': 'newProcess', '일정': 'process', '크리티컬-패스': 'process', '반복-업무': null, '늦어진-일정': 'process',
   // 주간 보고, AI
   '주간-보고-보기': 'report', '주간업무-양식': 'report', 'AI-쓰기': 'anyCard', '본문-정리': 'anyCard', '카드에-묻기': 'anyCard',
-  'AI-에이전트-부르기': 'cardComments', '콘텐츠-번역': 'accountLook',
+  'AI-에이전트-부르기': 'cardComments', '콘텐츠-번역': 'accountLook', '미라의-기억': 'accountMira',
   // 찾기와 팀
   '검색': 'search', '즐겨찾기-링크': 'links', '팀원-초대': 'invite', '팀원-관리': 'team', '그룹': 'team',
   // 관리

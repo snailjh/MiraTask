@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.50] - 2026-12-30
+
+- **Mémoire de Mira** : Mira garde maintenant ce que vous lui avez demandé et ce qu’elle a répondu, pour que vous puissiez reprendre une conversation passée, comme « Qu’ai-je demandé hier ? » ou « Qui a maintenant la carte dont j’ai parlé ? ». Elle répond avec ce qu’elle a dit alors, l’état actuel de la carte et ce qui a changé depuis, et laisse de côté les conversations sur des tableaux ou des cartes que vous ne pouvez plus voir. Vos conversations ne sont visibles que par vous, pas même par un administrateur. Désactivez-la, ou supprimez une conversation ou toutes, dans **Mon compte** → **Paramètres du compte** → **Mira** ; un Super administrateur peut la désactiver pour toute l’équipe dans **Paramètres IA**.
+
 ## [0.2.49] - 2026-12-30
 
 - Mira Task enregistre maintenant chaque changement d’une carte au moment où il se produit : qui l’a déplacée dans une autre colonne ou vers Terminé, qui a changé son titre, son échéance, la personne assignée, sa priorité ou ses étiquettes, de quoi à quoi, et qui a ajouté ou retiré quelqu’un d’un tableau. **Mira** répond à partir de cet historique : quand on demande qui a déplacé une carte vers Terminé, elle nomme la personne qui l’a fait, et non la personne assignée. L’historique commence avec cette mise à jour ; des changements d’avant, Mira dit qu’ils ne sont pas connus.

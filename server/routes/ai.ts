@@ -9,11 +9,16 @@ import { chatPrompt, resultFacts, type Turn as ChatTurn } from '../chat.ts';
 import { helpPrompt } from '../help.ts';
 import { teamPrompt } from '../teamWorld.ts';
 import { activityPrompt } from '../activityWorld.ts';
+import { forget, keepTalk, memoryPrompt, talksOf } from '../miraMemory.ts';
+import type { WorldKey } from '../worlds.ts';
 import { isOn, isUiScreen } from '../../shared/uiWorld.ts';
 import { AI_FEATURE_OFF, aiOn, ask, canEmbed, listModels, LlmError, serverUrl, teamLanguage } from '../llm.ts';
 import { aiRequest } from '../schemas.ts';
 import { tx } from '../db.ts';
 import type { AsUser } from '../summaries.ts';
+
+/** Told the whole of an answer once it is written. */
+type Keep = (text: string) => void;
 
 const turn = z.object({ role: z.enum(['me', 'ai']), text: z.string().max(4000), at: z.iso.datetime().optional() });
 const chatRequest = z.object({
@@ -170,12 +175,14 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   // Answers with one JSON object per line. The last one is {"done":true} or {"error":"…"}.
   /** `first`: a line that comes before the answer, such as the pages it is from. */
   /** An answer that the server says without the AI, in the lines the AI's would come in. */
-  const lines = (c: Context<Env>, said: object[]) => {
+  const lines = (c: Context<Env>, said: object[], keep?: Keep) => {
+    keep?.(said.map((l) => ('text' in l ? String(l.text) : '')).join(''));
     c.header('content-type', 'application/x-ndjson; charset=utf-8');
     c.header('cache-control', 'no-store');
     return c.body([...said, { done: true }].map((l) => `${JSON.stringify(l)}\n`).join(''));
   };
-  const answer = async (c: Context<Env>, request: { system: string; prompt: string; deep: boolean }, first?: object) => {
+  /** `keep`: told the whole answer once it is written, to be kept as what was said. */
+  const answer = async (c: Context<Env>, request: { system: string; prompt: string; deep: boolean }, first?: object, keep?: Keep) => {
     const userId = c.get('user').id;
     request = { ...request, system: request.system + languageInstruction(resolveLanguage(null, [c.req.header('accept-language') ?? 'ko'])) };
     if ((writing.get(userId) ?? 0) >= MOST_AT_ONCE) throw fail(429, 'AI가 아직 앞의 답을 쓰고 있습니다. 끝난 뒤에 다시 시도해 주세요.');
@@ -203,8 +210,13 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
       const write = (line: object) => s.write(`${JSON.stringify(line)}\n`);
       try {
         if (first) await write(first);
-        for await (const part of parts) await write(part);
+        let said = '';
+        for await (const part of parts) {
+          if ('text' in part && typeof part.text === 'string') said += part.text;
+          await write(part);
+        }
         await write({ done: true });
+        try { keep?.(said); } catch (e) { console.error(e); }
       } catch (e) {
         if (signal.aborted) return;
         if (!(e instanceof LlmError)) console.error(e);
@@ -231,23 +243,52 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     return answer(c, { ...request, deep: false });
   });
 
-  /** An answer from a world whose facts the server writes for the one who asks: the team, or what was done lately. */
-  const fromWorld = (c: Context<Env>, world: 'team' | 'activity', question: string, turns: ChatTurn[]) => {
-    const made = (world === 'team' ? teamPrompt : activityPrompt)(x, c.get('user'), question, turns);
-    return answer(c, { ...made, deep: false }, { about: 'use', world, sources: [] });
+  /** An answer from a world whose facts the server writes for the one who asks: the team, what was done lately, or what was said with Mira. */
+  const fromWorld = (c: Context<Env>, world: 'team' | 'activity' | 'memory', question: string, turns: ChatTurn[], keep?: Keep) => {
+    const made = (world === 'team' ? teamPrompt : world === 'activity' ? activityPrompt : memoryPrompt)(x, c.get('user'), question, turns);
+    return answer(c, { ...made, deep: false }, { about: 'use', world, sources: [] }, keep);
   };
+  const ownWorld = (w: WorldKey): w is 'team' | 'activity' | 'memory' => w === 'team' || w === 'activity' || w === 'memory';
+  /** Whether Mira keeps what this one says with her: on for the team, and not turned off by them. */
+  const remembers = (c: Context<Env>) => {
+    if (!aiOn(llm, 'memory')) return false;
+    try {
+      return JSON.parse(x.get<{ settings: string }>('SELECT settings FROM users WHERE id = ?', c.get('user').id)?.settings ?? '{}').miraMemory !== false;
+    } catch {
+      return true;
+    }
+  };
+  /** How what is answered is kept, where Mira keeps it: with the world it came from and the board in view. */
+  const keeping = (c: Context<Env>, question: string, boardId: number | null) => (remembers(c)
+    ? (world: WorldKey): Keep => (text) => keepTalk(x, c.get('user'), { world, boardId, question, answer: text })
+    : (): Keep | undefined => undefined);
+
+  /** What one has said with Mira, which is theirs alone to see and to forget. */
+  app.get('/api/mira/talks', (c) => {
+    c.header('cache-control', 'no-store');
+    return c.json({ talks: talksOf(x, c.get('user').id), on: remembers(c), teamOn: aiOn(llm, 'memory') });
+  });
+  app.delete('/api/mira/talks/:id', (c) => {
+    forget(x, c.get('user').id, Number(c.req.param('id')));
+    return c.json({ ok: true });
+  });
+  app.delete('/api/mira/talks', (c) => {
+    forget(x, c.get('user').id);
+    return c.json({ ok: true });
+  });
 
   /**
-   * A question about Mira Task itself, asked of Mira: answered from the manual, the pages it was from linked under it. The
-   * conversation is not kept, as one asks there now and again, and of something else each time.
+   * A question asked of Mira where no board is in view: answered from the world it is about, the manual most often, the
+   * pages it was from linked under it. Kept, with the answer, where Mira keeps what one says with her.
    */
   app.post('/api/ai/help', async (c) => {
     const { question, turns, screen } = await body(c, chatRequest);
-    const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: screen ?? 'any' });
+    const keep = keeping(c, question, null);
+    const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: screen ?? 'any', remembers: remembers(c) });
     if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
-    if (request.world === 'team' || request.world === 'activity') return fromWorld(c, request.world, question, turns);
-    if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true }, { text: request.direct }]);
-    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) });
+    if (ownWorld(request.world)) return fromWorld(c, request.world, question, turns, keep(request.world));
+    if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true }, { text: request.direct }], keep('use'));
+    return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) }, keep('use'));
   });
 
   /**
@@ -260,16 +301,17 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const { question, turns, screen } = await body(c, chatRequest);
     // The board in view as the server knows it; of a kanban one, what the page says more, as a card open on it.
     const kind = b.kind === 'docs' ? 'docs' : screen && isOn(screen, 'kanban') ? screen : 'kanban';
-    const help = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: kind, board: b.personal_of ? '내 작업' : b.name });
-    if (help?.world === 'team' || help?.world === 'activity') return fromWorld(c, help.world, question, turns);
+    const keep = keeping(c, question, b.id);
+    const help = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: kind, board: b.personal_of ? '내 작업' : b.name, remembers: remembers(c) });
+    if (help && ownWorld(help.world)) return fromWorld(c, help.world, question, turns, keep(help.world));
     if (!help || help.about === 'work') {
       const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns);
       if (!request) throw fail(404, '보드를 찾을 수 없습니다.');
-      if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [] }, { text: request.direct }]);
-      return answer(c, { ...request, deep: false }, { about: 'work', world: 'board', sources: [] });
+      if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [] }, { text: request.direct }], keep('board'));
+      return answer(c, { ...request, deep: false }, { about: 'work', world: 'board', sources: [] }, keep('board'));
     }
-    if ('direct' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, notFound: true }, { text: help.direct }]);
-    return answer(c, { system: help.system, prompt: help.prompt, deep: false }, { about: 'use', world: 'use', sources: help.sources, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) });
+    if ('direct' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, notFound: true }, { text: help.direct }], keep('use'));
+    return answer(c, { system: help.system, prompt: help.prompt, deep: false }, { about: 'use', world: 'use', sources: help.sources, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) }, keep('use'));
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

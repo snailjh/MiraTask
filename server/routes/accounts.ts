@@ -309,6 +309,7 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     processView: z.enum(['flow', 'time']),
     aiSummaries: z.boolean(),
     noticeMail: z.boolean(),
+    miraMemory: z.boolean(),
   }).partial();
   const settingsOf = (userId: number): Settings => {
     try {

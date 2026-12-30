@@ -925,6 +925,20 @@ const migrations: (string | ((db: Db) => void))[] = [
    CREATE INDEX world_events_at ON world_events(at);
    CREATE INDEX world_events_card ON world_events(card_id, id);
    INSERT INTO settings (key, value) VALUES ('worldSince', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT DO NOTHING;`,
+  // 미라의 기억 (miraMemory.ts): what each one asked Mira and what she answered, seen by them only, until they forget it.
+  // The world they asked in, the board in view, the number of the world then (오메가), and the cards the answer named.
+  `CREATE TABLE mira_talks (
+     id INTEGER PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     at TEXT NOT NULL,
+     world TEXT NOT NULL,
+     board_id INTEGER REFERENCES boards(id) ON DELETE SET NULL,
+     world_no INTEGER NOT NULL,
+     question TEXT NOT NULL,
+     answer TEXT NOT NULL,
+     cards TEXT NOT NULL DEFAULT '[]'
+   );
+   CREATE INDEX mira_talks_user ON mira_talks(user_id, id);`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

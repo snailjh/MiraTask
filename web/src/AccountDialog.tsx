@@ -19,7 +19,7 @@ import { toPortrait } from './uploads.ts';
 const THEMES: [Theme, string][] = messages([['auto', '시스템 설정'], ['light', '라이트'], ['dark', '다크']]);
 const PALETTES: [Palette, string][] = messages([['basic', '기본'], ['brand', 'Mira 브랜드']]);
 /** The parts of the dialog, each on a tab of its own, as it grew too long to scroll through. */
-const TABS = messages([['profile', '프로필'], ['look', '화면'], ['sound', '소리'], ['security', '보안']] as const);
+const TABS = messages([['profile', '프로필'], ['look', '화면'], ['sound', '소리'], ['mira', '미라'], ['security', '보안']] as const);
 type Tab = (typeof TABS)[number][0];
 
 /** Lets people change their own picture, name, email, colors, password and two-step login. */
@@ -158,6 +158,7 @@ export function AccountDialog({ me, tab: first = 'profile', onClose }: { me: Use
       <small>{tr("색 테마와 화면 모드는 계정에 저장되어 다른 컴퓨터에서도 그대로입니다.")}</small>
       </>)}
       {tab === 'sound' && <SoundSettings />}
+      {tab === 'mira' && <MiraMemory />}
       {tab === 'security' && (
           <>
       <h3>{tr("비밀번호 바꾸기")}</h3>
@@ -280,6 +281,52 @@ function SsoLogins() {
         ))}
       </ul>
       <p className="muted">{tr("연결을 끊어도 같은 이메일로 다시 SSO 로그인하면 다시 연결됩니다. 비밀번호 없이 가입했다면 관리자에게 재설정 링크를 받아 비밀번호를 정할 수 있습니다.")}</p>
+    </>
+  );
+}
+
+type Talk = { id: number; at: string; question: string; answer: string };
+
+/** 미라의 기억: whether Mira keeps what one says with her, and what she keeps, which is theirs only, to read and to forget. */
+/** An answer of Mira's in a line, as it reads: without the marks of Markdown. */
+function glimpse(answer: string) {
+  const text = answer.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*(?:#+|>|[-*]|\d+\.)\s+/gm, '').replace(/[*_`]+/g, '').replace(/\s+/g, ' ').trim();
+  return text.length > 120 ? `${text.slice(0, 119)}…` : text;
+}
+
+function MiraMemory() {
+  const teamOn = useTeamAi('memory');
+  const on = useSetting('miraMemory');
+  const { data } = useQuery({ queryKey: ['mira-talks'], queryFn: () => api<{ talks: Talk[] }>('GET', '/mira/talks'), staleTime: 0 });
+  const action = useAction(() => queryClient.invalidateQueries({ queryKey: ['mira-talks'] }));
+  const talks = data?.talks ?? [];
+  return (
+    <>
+      <h3 id="mira-memory-name">{tr('미라의 기억')}</h3>
+      {teamOn ? <>
+        <div className="segments" role="group" aria-labelledby="mira-memory-name">
+          <button aria-pressed={on} onClick={() => setSetting('miraMemory', true)}>{tr('켜기')}</button>
+          <button aria-pressed={!on} onClick={() => setSetting('miraMemory', false)}>{tr('끄기')}</button>
+        </div>
+        <p className="muted">{tr('켜 두면 미라에게 물은 것과 미라의 답이 서버에 남아, 지난 대화를 물으면 이어서 답합니다. 남은 대화는 나만 보며 관리자도 볼 수 없습니다. 꺼도 남은 대화는 지우기 전까지 그대로 있습니다.')}</p>
+      </> : <p className="muted">{tr('슈퍼관리자가 미라의 기억을 꺼 두었습니다. 지금은 대화가 남지 않습니다.')}</p>}
+      <h3>{tr('남은 대화 {0}개', { 0: talks.length })}</h3>
+      {talks.length ? (
+        <ul className="mira-talks">
+          {talks.map((t) => (
+            <li key={t.id}>
+              <div>
+                <strong>{t.question}</strong>
+                <p className="muted">{formatTime(t.at)} · {glimpse(t.answer)}</p>
+              </div>
+              <ConfirmButton className="button small" confirmText={tr('정말 삭제')} onConfirm={() => action.mutate({ method: 'DELETE', path: `/mira/talks/${t.id}` })}>{tr('삭제')}</ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted">{tr('남은 대화가 없습니다.')}</p>}
+      {talks.length > 1 && (
+        <ConfirmButton className="button small" confirmText={tr('정말 모두 삭제')} onConfirm={() => action.mutate({ method: 'DELETE', path: '/mira/talks' }, { onSuccess: () => toast(tr('남은 대화를 모두 지웠습니다.')) })}>{tr('모두 삭제')}</ConfirmButton>
+      )}
     </>
   );
 }

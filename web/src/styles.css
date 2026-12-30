@@ -1258,6 +1258,11 @@ mark { border-radius: 2px; background: light-dark(#ffe9a8, #5c4a12); color: inhe
 .admin-otp-note { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .admin-otp-note p { flex: 1; margin: 0; }
 .login-places { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.mira-talks { display: grid; gap: 10px; max-height: 320px; overflow: auto; margin: 8px 0 12px; padding: 0; list-style: none; }
+.mira-talks li { display: flex; align-items: center; gap: 10px; }
+.mira-talks li > div { flex: 1; min-width: 0; }
+.mira-talks strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mira-talks p { margin: 2px 0 0; font-size: 13px; }
 .login-places li { display: flex; align-items: center; gap: 10px; }
 .login-places li > svg { flex: none; color: var(--muted); }
 .login-places li > div { flex: 1; min-width: 0; }

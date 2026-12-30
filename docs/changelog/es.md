@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.50] - 2026-12-30
+
+- **Memoria de Mira**: Mira guarda ahora lo que le preguntaste y lo que respondió, para que puedas retomar una conversación anterior, como «¿Qué pregunté ayer?» o «¿Quién tiene ahora la tarjeta por la que pregunté?». Responde con lo que dijo entonces, cómo está la tarjeta ahora y qué cambió desde entonces, y deja fuera las conversaciones sobre tableros o tarjetas que ya no puedes ver. Tus conversaciones solo las ves tú, ni siquiera un administrador. Desactívala, o elimina una conversación o todas, en **Mi cuenta** → **Configuración de la cuenta** → **Mira**; un superadministrador puede desactivarla para todo el equipo en **Ajustes de IA**.
+
 ## [0.2.49] - 2026-12-30
 
 - Mira Task registra ahora cada cambio de una tarjeta en el momento en que ocurre: quién la movió a otra columna o a Completado, quién cambió su título, fecha límite, persona asignada, prioridad o etiquetas, de qué a qué, y quién añadió o quitó a alguien de un tablero. **Mira** responde con este registro: al preguntar quién movió una tarjeta a Completado, nombra a quien lo hizo, no a quien la tiene asignada. El registro empieza con esta actualización; de los cambios anteriores, Mira dice que no se conocen.

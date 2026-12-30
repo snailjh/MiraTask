@@ -13,10 +13,10 @@ import { toast } from './ui.tsx';
 type Key = keyof Settings;
 type Value<K extends Key> = NonNullable<Settings[K]>;
 
-const KEYS: Record<Key, string> = { autoTranslate: 'mira.auto-translate', language: 'mira.language', theme: 'mira.theme', palette: 'mira.palette', reportScope: 'mira.report-scope', reportForm: 'mira.report-form', processView: 'mira.processView', aiSummaries: 'mira.ai-summaries', noticeMail: 'mira.notice-mail' };
-const CHOICES: { [K in Key]: Value<K>[] } = { autoTranslate: [false, true], language: ['auto', ...LANGUAGE_IDS], theme: ['auto', 'light', 'dark'], palette: ['basic', 'brand'], reportScope: ['all', 'mine'], reportForm: ['cards', 'work'], processView: ['flow', 'time'], aiSummaries: [true, false], noticeMail: [false, true] };
+const KEYS: Record<Key, string> = { autoTranslate: 'mira.auto-translate', language: 'mira.language', theme: 'mira.theme', palette: 'mira.palette', reportScope: 'mira.report-scope', reportForm: 'mira.report-form', processView: 'mira.processView', aiSummaries: 'mira.ai-summaries', noticeMail: 'mira.notice-mail', miraMemory: 'mira.mira-memory' };
+const CHOICES: { [K in Key]: Value<K>[] } = { autoTranslate: [false, true], language: ['auto', ...LANGUAGE_IDS], theme: ['auto', 'light', 'dark'], palette: ['basic', 'brand'], reportScope: ['all', 'mine'], reportForm: ['cards', 'work'], processView: ['flow', 'time'], aiSummaries: [true, false], noticeMail: [false, true], miraMemory: [true, false] };
 /** What someone has before they choose: the brand's colors, dark. Not kept in the browser, where its absence says it. */
-const DEFAULTS: { [K in Key]: Value<K> } = { autoTranslate: false, language: 'auto', theme: 'dark', palette: 'brand', reportScope: 'all', reportForm: 'cards', processView: 'flow', aiSummaries: true, noticeMail: false };
+const DEFAULTS: { [K in Key]: Value<K> } = { autoTranslate: false, language: 'auto', theme: 'dark', palette: 'brand', reportScope: 'all', reportForm: 'cards', processView: 'flow', aiSummaries: true, noticeMail: false, miraMemory: true };
 const defaultOf = <K extends Key>(key: K) => DEFAULTS[key];
 /** Whose settings the browser keeps. A browser from before they were kept with the account has none. */
 const OWNER = 'mira.settings-of';

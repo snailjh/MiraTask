@@ -513,7 +513,7 @@ export interface Notice {
  * The parts of the AI that the 슈퍼관리자 turns on or off one by one, under the switch for the whole AI. All are on
  * until turned off.
  */
-export const AI_FEATURES = ['summaries', 'chat', 'writing', 'process', 'labels', 'guides', 'agents', 'reportDrafts', 'translation', 'search'] as const;
+export const AI_FEATURES = ['summaries', 'chat', 'memory', 'writing', 'process', 'labels', 'guides', 'agents', 'reportDrafts', 'translation', 'search'] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 export type AiFeatures = Record<AiFeature, boolean>;
 
@@ -803,6 +803,8 @@ export interface Settings {
   aiSummaries?: boolean;
   /** 알림 메일: a mail each weekday morning of the notices not read since the last one. Off unless chosen. */
   noticeMail?: boolean;
+  /** 미라의 기억: Mira keeps what one asks her and what she answers, for them only. On unless turned off. */
+  miraMemory?: boolean;
 }
 
 /** `to`: the board who joins goes into, if they come into one board only (`isBoard`). */
