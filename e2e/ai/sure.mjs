@@ -27,8 +27,9 @@ export const bandsTable = (title, bands) => [
 export function readingsHeard() {
   process.env.HELP_READ_LOG = '1';
   const info = console.info;
-  const heard = { last: null, near: null };
+  const heard = { last: null, near: null, ledger: null };
   console.info = (...args) => {
+    if (args[0] === '도움말 장부') { try { heard.ledger = JSON.parse(args[1]); } catch { heard.ledger = null; } return; }
     if (args[0] === '도움말 뜻') { try { heard.near = JSON.parse(args[1]); } catch { heard.near = null; } return; }
     if (args[0] === '도움말 해석') { try { heard.last = JSON.parse(args[1]).text; } catch { heard.last = null; } return; }
     if (args[0] === '도움말 해석 실패') { heard.last = null; try { heard.failed = JSON.parse(args[1]).error; } catch { heard.failed = String(args[1]); } return; }

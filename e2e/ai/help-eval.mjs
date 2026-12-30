@@ -102,15 +102,19 @@ async function ask(q, before = []) {
     }
   }
   return {
-    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null, place: first?.place ?? null, sure: first?.sure ?? null,
+    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, absent: first?.absent ?? null, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null, place: first?.place ?? null, sure: first?.sure ?? null,
     findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim(),
   };
 }
 
+/** The page of the manual that lists what Mira Task does not do (server/oracle.ts, ABSENT_PAGE). */
+const LEDGER = 'Mira Task에 없는 기능';
+
 /** Whether a question was answered as it should be: by a page that answers it, or with nothing where there is none. */
 function scoreOf(x, r) {
   if (r.error) return { top: false, any: false, none: false };
-  const saysNone = r.notFound || (!PAGES_ONLY && /^(?:사용법에서 )?(?:찾지 못|찾을 수 없)|(?:사용법에|Mira Task에)[^.]*(?:기능|방법)[은는이가]? 없습니다/.test(r.text.split('\n')[0]));
+  // Said by the server from the ledger of what is not, or found first, the ledger's page, which the answer reads.
+  const saysNone = r.notFound || !!r.absent || r.sources[0] === LEDGER || (!PAGES_ONLY && /^(?:사용법에서 )?(?:찾지 못|찾을 수 없)|(?:사용법에|Mira Task에)[^.]*(?:기능|방법)[은는이가]? 없습니다/.test(r.text.split('\n')[0]));
   if (x.none) return { none: saysNone };
   // What it says of the rights of the one who asks, a member, where the answer was written: in it, or above it on the
   // screen, where the server says whom to ask.
@@ -140,10 +144,12 @@ if (LEARN) {
     const said = /"pages"\s*:\s*\[\s*(?:\{\s*"title"\s*:\s*)?"([^"]*)"/.exec(heard.last ?? '')?.[1] ?? '';
     taughtRows.push(`- ${q}: 미라 ${said.split(': ')[0] || '(없음)'} (확신 ${r.sure?.page ?? '-'}, ${hasOf(heard.last) ?? '-'} ${r.sure?.has ?? '-'}) · 찾은 1등 ${r.notFound ? '(찾지 못함)' : r.sources[0] ?? '(없음)'}${heard.failed ? ` · 읽기 실패: ${heard.failed.slice(0, 120)}` : ''}`);
   }
-  const allHeard = db.prepare(`SELECT o.word, c.title, o.heard, o.learned_at FROM oracle_words o JOIN manual_pages m ON m.slug = o.slug JOIN cards c ON c.id = m.card_id ORDER BY o.id`).all()
+  // Of a page, by its title; of a row of the ledger of what is not, by the ledger's title and the row's name.
+  const titled = `SELECT o.word, c.title || CASE WHEN instr(o.slug, '#') > 0 THEN ' · ' || substr(o.slug, instr(o.slug, '#') + 1) ELSE '' END AS title, o.heard, o.learned_at, o.refused_at
+    FROM oracle_words o JOIN manual_pages m ON m.slug = CASE WHEN instr(o.slug, '#') > 0 THEN substr(o.slug, 1, instr(o.slug, '#') - 1) ELSE o.slug END JOIN cards c ON c.id = m.card_id`;
+  const allHeard = db.prepare(`${titled} ORDER BY o.id`).all()
     .map((w) => `${w.word} → ${w.title} (${JSON.parse(w.heard).length}번${w.learned_at ? ', 배움' : ''})`);
-  const words = db.prepare(`SELECT o.word, c.title FROM oracle_words o JOIN manual_pages m ON m.slug = o.slug JOIN cards c ON c.id = m.card_id
-    WHERE o.learned_at IS NOT NULL AND o.refused_at IS NULL ORDER BY o.id`).all();
+  const words = db.prepare(`${titled} WHERE o.learned_at IS NOT NULL AND o.refused_at IS NULL ORDER BY o.id`).all();
   const heardOnce = db.prepare('SELECT COUNT(*) AS n FROM oracle_words WHERE learned_at IS NULL').get().n;
   // Right where a group allows the page for the word; wrong otherwise, as a word of what Mira Task does not do.
   const judged = words.map((w) => { const g = groups.find((x) => x.word === w.word); return { ...w, right: !!g?.pages.includes(w.title), of: g ? 'group' : 'other' }; });
@@ -171,13 +177,15 @@ for (const way of WAYS) {
     clock.minute(++minute);
     heard.last = null;
     heard.near = null;
+    heard.ledger = null;
     const r = await ask(x.q, x.before);
     r.reading = heard.last;
     r.near = heard.near;
+    r.ledgerBy = heard.ledger?.by ?? null;
     const s = scoreOf(x, r);
     results.push({ way, q: x.q, expected: x.none ? null : x.pages, ...r, ...s });
     const mark = (x.none ? (s.none ? '○' : '×') : s.top ? '◎' : s.any ? '○' : '×') + (s.rightly === false ? '!' : '') + (s.deniesIt ? '?' : '');
-    console.log(`${way.padEnd(5)} ${mark} ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q} → ${r.error ?? (r.notFound ? '(찾지 못함)' : r.sources.join(' | '))}${r.understood ? ` · 이해: ${r.understood}` : ''}${r.sure ? ` · 확신 ${r.sure.page ?? '-'}/${hasOf(r.reading) ?? '-'} ${r.sure.has ?? '-'}` : ''} · ${r.findMs}ms`);
+    console.log(`${way.padEnd(5)} ${mark} ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q} → ${r.error ?? (r.notFound ? '(찾지 못함)' : r.sources.join(' | '))}${r.absent ? ` · 장부(${{ reading: '뜻', pick: '고름' }[r.ledgerBy] ?? '낱말'}): ${r.absent} 없음` : ''}${r.understood ? ` · 이해: ${r.understood}` : ''}${r.sure ? ` · 확신 ${r.sure.page ?? '-'}/${hasOf(r.reading) ?? '-'} ${r.sure.has ?? '-'}` : ''} · ${r.findMs}ms`);
   }
 }
 
@@ -205,6 +213,15 @@ const head = `| 방식 | 1등이 정답 | 3개 안에 정답 | 있는데 못 찾
 const table = [head, head.replace(/[^|]/g, '-'), ...summary.map((s) =>
   `| ${s.way} | ${s.top} | ${s.any} | ${s.missed} | ${s.none} |${PAGES_ONLY ? '' : ` ${s.denied} | ${s.rights} |`} ${s.findP50} / ${s.findP95}ms |${PAGES_ONLY ? '' : ` ${s.totalP50} / ${s.totalP95}ms |`}`)].join('\n');
 console.log(`\n${table}\n(질문 ${asked.length}개: 답이 있는 것 ${asked.filter((x) => !x.none).length}, 없는 것 ${asked.filter((x) => x.none).length})`);
+// What the ledger of what is not said, and how: by the server, of a name in it, or found first by the question's words
+// and meaning, its page; and of what Mira Task does, where it said so wrongly.
+const ledgerText = WAYS.map((way) => {
+  const of = results.filter((r) => r.way === way);
+  const by = (rs) => `질문의 낱말로 ${rs.filter((r) => r.ledgerBy === 'question').length}, 미라가 읽은 뜻으로 ${rs.filter((r) => r.ledgerBy === 'reading').length}, 미라가 고른 줄로 ${rs.filter((r) => r.ledgerBy === 'pick').length}, 페이지 1등 ${rs.filter((r) => !r.absent && r.sources[0] === LEDGER).length}`;
+  const wrong = of.filter((r) => r.expected && (r.absent || r.sources[0] === LEDGER)).map((r) => r.q);
+  return `${way} 없는 기능 장부: 없는 것 ${of.filter((r) => !r.expected).length}개 중 ${by(of.filter((r) => !r.expected))} · 있는 것을 장부로 ${wrong.length}개${wrong.length ? ` (${wrong.join(', ')})` : ''}`;
+}).join('\n');
+console.log(ledgerText);
 
 // How sure the AI was, against whether it was right, of the way that reads the questions.
 /** The first page the AI wrote, as it wrote it: its title, and at times what it is for after it. */

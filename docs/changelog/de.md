@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.57] - 2026-12-31
+
+- Fragen Sie nach etwas, das Mira Task nicht hat, sagt **Mira** jetzt, dass es das nicht gibt, und nennt, was Sie stattdessen verwenden, mit den passenden Seiten der Anleitung. Das sind Funktionen wie eine mobile App, Videokonferenzen, elektronische Genehmigungen, das Kopieren einer Karte, eine Einstellung der Schriftgröße oder ein kostenpflichtiger Tarif. Bisher zeigte Mira manchmal die nächstliegende Seite der Anleitung und antwortete, als hätte Mira Task die Funktion. Diese Funktionen stehen in einer Tabelle auf einer neuen Seite der häufig gestellten Fragen in der Anleitung, und Mira antwortet anhand dieser Tabelle.
+- Fragen Sie mit einem Namen, den die Tabelle nicht verwendet, etwa „Wie dupliziere ich eine Karte?“, wählt **Mira** die Funktion aus der Tabelle, und der Server prüft nach der Bedeutung, dass sie die nächstliegende ist, bevor Mira sagt, dass es sie nicht gibt. Nach zwei solchen Fragen lernt Mira das Wort als anderen Namen dieser Funktion und antwortet danach allein anhand dieses Wortes. Auch diese Wörter erscheinen unter **Von Mira gelernte Wörter** in **Verwaltung → KI-Einstellungen**, mit dem Namen der Funktion, und lassen sich wie die anderen löschen.
+
 ## [0.2.56] - 2026-12-31
 
 - **Mira** lernt jetzt auch Wörter, die nicht in der Anleitung stehen, etwa einen anderen Namen, den Ihre Firma für eine Funktion verwendet. Kommt ein solches Wort in zwei Fragen vor, ist sich Mira jeweils sicher, um welche Seite der Anleitung es geht, und findet die Suche in der Anleitung dieselbe Seite, lernt Mira das Wort als Wort dieser Seite. Danach findet die Suche die Seite über dieses Wort auch ohne KI. Ein Superadministrator sieht diese Wörter unter **Von Mira gelernte Wörter** in **Verwaltung → KI-Einstellungen** und kann ein falsch gelerntes Wort **Löschen**; ein gelöschtes Wort wird nicht noch einmal gelernt.

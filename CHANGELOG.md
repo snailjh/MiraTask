@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.57] - 2026-12-31
+
+- Asked for something Mira Task does not have, **Mira** now says it does not have it and tells you what to use instead, with the manual pages for that. These are features such as a mobile app, video meetings, electronic approval, copying a card, a text size setting or a paid plan. Before, it could show the nearest manual page and answer as if Mira Task had the feature. The features are listed in a table on a new page of the manual's frequently asked questions, and Mira answers from that table.
+- Asked by a name the table does not use, such as “How do I duplicate a card?”, **Mira** picks the feature from the table, and the server checks by meaning that it is the nearest one before Mira says Mira Task does not have it. After two such questions, Mira learns the word as another name of that feature and from then on answers by that word alone. These words also appear under **Words Mira learned** in **Administration → AI settings**, with the name of the feature, and can be deleted like the others.
+
 ## [0.2.56] - 2026-12-31
 
 - **Mira** now learns words that are not in the manual, such as another name your company uses for a feature. When two questions use such a word, Mira is sure which manual page they are about and the manual search finds the same page, Mira learns the word as a word of that page, and from then on the search finds the page by that word even without the AI. A super administrator sees these words under **Words Mira learned** in **Administration → AI settings** and can **Delete** a wrong one; a deleted word is not learned again.

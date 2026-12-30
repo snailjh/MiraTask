@@ -341,6 +341,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     if (ownWorld(request.world)) return fromWorld(c, request.world, question, turns, keep(request.world), also, request.sure);
     // How sure the AI was of how it read the question, said with what was found: for the evaluations, and what learns by it.
     const sure = request.sure ? { sure: request.sure } : {};
+    if ('absent' in request) return lines(c, [{ sources: request.sources, absent: request.absent, ...sure }, { text: request.said }], keep('use'));
     if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true, ...sure }, { text: request.direct }], keep('use'));
     return answer(c, { ...withAlso({ system: request.system, prompt: request.prompt }, also.briefs), deep: false }, { sources: request.sources, also: also.worlds, ...sure, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) }, keep('use'));
   });
@@ -365,6 +366,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
       if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [], ...sure }, { text: request.direct }], keep('board'));
       return answer(c, { ...withAlso(request, also.briefs), deep: false }, { about: 'work', world: 'board', also: also.worlds, sources: [], ...sure }, keep('board'));
     }
+    if ('absent' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, absent: help.absent, ...sure }, { text: help.said }], keep('use'));
     if ('direct' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, notFound: true, ...sure }, { text: help.direct }], keep('use'));
     return answer(c, { ...withAlso({ system: help.system, prompt: help.prompt }, also.briefs), deep: false }, { about: 'use', world: 'use', also: also.worlds, sources: help.sources, ...sure, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) }, keep('use'));
   });

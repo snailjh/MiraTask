@@ -1,5 +1,5 @@
 {
-  "about": "What the oracle (server/oracle.ts) is to learn from Mira, for npm run ai-eval:help -- --learn: each test question is found by words only, then each group's teach questions are asked, then the words learned are checked against the pages a group allows (none where nothing may be learned, as of what Mira Task does not do), and each test question is found by words only and both ways. word: what is to be learned, a word no page of the manual has; of 채팅, which the manual has, nothing is learned.",
+  "about": "What the oracle (server/oracle.ts) is to learn from Mira, for npm run ai-eval:help -- --learn: each test question is found by words only, then each group's teach questions are asked, then the words learned are checked against the pages a group allows (none where nothing may be learned, as of what Mira Task does not do), and each test question is found by words only and both ways. word: what is to be learned, a word no page of the manual has; of 채팅, which the manual has, nothing is learned. pages: the pages the word may be learned as, by their titles; of a row of the ledger of what Mira Task does not do, as 'Mira Task에 없는 기능 · 모바일 앱', with the ledger's page, which a test question is then found by.",
   "groups": [
     { "word": "쪽지", "pages": ["1:1 대화"], "teach": ["쪽지 기능 있나요?", "쪽지 보내려면?", "쪽지로 연락하고 싶어"], "test": ["쪽지함 어디서 봐?"] },
     { "word": "퇴사자", "pages": ["팀원 관리하기"], "teach": ["퇴사자 계정 정리하려면?", "퇴사자 로그인 막으려면?", "퇴사자 계정 없애고 싶어"], "test": ["퇴사자 처리"] },
@@ -9,6 +9,10 @@
     { "word": "채팅", "pages": ["1:1 대화"], "teach": ["채팅 기능 있어?", "채팅 가능해"], "test": [] },
     { "word": "화상회의", "pages": [], "teach": ["화상회의 기능 있어?", "화상회의 하려면?", "화상회의 링크 만들 수 있어?"], "test": [] },
     { "word": "모바일", "pages": [], "teach": ["모바일 앱 있어?", "모바일에서 쓰려면?", "모바일 앱 깔고 싶어"], "test": [] },
-    { "word": "결재", "pages": [], "teach": ["팀장한테 결재 올리려면?", "결재 받으려면?", "전자결재 기능 있어?"], "test": [] }
+    { "word": "결재", "pages": [], "teach": ["팀장한테 결재 올리려면?", "결재 받으려면?", "전자결재 기능 있어?"], "test": [] },
+    { "word": "태블릿", "pages": ["Mira Task에 없는 기능 · 모바일 앱", "Mira Task에 없는 기능"], "teach": ["태블릿 앱 있어?", "태블릿으로 쓰려면?", "태블릿에서 보고 싶어"], "test": ["태블릿 지원돼?"] },
+    { "word": "복제", "pages": ["Mira Task에 없는 기능 · 카드 복사", "Mira Task에 없는 기능"], "teach": ["카드 복제 기능 있어?", "카드를 복제해서 하나 더 만들고 싶어", "같은 카드 복제하려면?"], "test": ["복제 버튼 어디 있어?"] },
+    { "word": "구독료", "pages": ["Mira Task에 없는 기능 · 유료 플랜", "Mira Task에 없는 기능"], "teach": ["구독료 있어?", "구독료는 매달 얼마야?", "구독료 내야 해?"], "test": ["구독료 안내"] },
+    { "word": "승인", "pages": ["Mira Task에 없는 기능 · 전자결재", "Mira Task에 없는 기능 · 결재 올리기", "Mira Task에 없는 기능"], "teach": ["팀장 승인 받으려면?", "승인 요청 보내고 싶어", "승인 절차 있어?"], "test": ["승인 받는 법"] }
   ]
 }

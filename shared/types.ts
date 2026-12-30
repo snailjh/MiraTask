@@ -99,6 +99,8 @@ export interface HelpFound {
   sources: HelpSource[];
   /** No page is about the question. */
   notFound?: boolean;
+  /** What the question asks of that Mira Task does not do, as the manual's page of what is not says: so answered, by the server. */
+  absent?: string;
   /** Where on the screen to do what was asked, as the AI picked it of the screen's world or the page's first step says, where the one who asks may. */
   place?: HelpPlace;
   /** What the AI read the question to want, where the page found is not named in it: a reading, not the manual. */

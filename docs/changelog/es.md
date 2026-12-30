@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.57] - 2026-12-31
+
+- Cuando pregunta por algo que Mira Task no tiene, **Mira** ahora dice que no lo tiene e indica qué usar en su lugar, con las páginas del manual correspondientes. Son funciones como una aplicación móvil, videollamadas, la aprobación electrónica, copiar una tarjeta, un ajuste del tamaño del texto o un plan de pago. Antes, Mira podía mostrar la página del manual más cercana y responder como si Mira Task tuviera la función. Estas funciones están en una tabla de una nueva página de las preguntas frecuentes del manual, y Mira responde a partir de esa tabla.
+- Si pregunta con un nombre que la tabla no usa, como «¿Cómo duplico una tarjeta?», **Mira** elige la función de la tabla y el servidor comprueba por el significado que es la más cercana antes de que Mira diga que Mira Task no la tiene. Tras dos preguntas así, Mira aprende la palabra como otro nombre de esa función y desde entonces responde solo por esa palabra. Estas palabras también aparecen en **Palabras que aprendió Mira**, en **Administración → Ajustes de IA**, con el nombre de la función, y se eliminan como las demás.
+
 ## [0.2.56] - 2026-12-31
 
 - **Mira** ahora también aprende palabras que no están en el manual, como otro nombre que su empresa da a una función. Cuando dos preguntas usan una palabra así, Mira está segura cada vez de qué página del manual se trata y la búsqueda en el manual encuentra la misma página, Mira aprende la palabra como una palabra de esa página; desde entonces, la búsqueda encuentra la página por esa palabra incluso sin la IA. Un superadministrador ve estas palabras en **Palabras que aprendió Mira**, en **Administración → Ajustes de IA**, y puede **Eliminar** una mal aprendida; una palabra eliminada no se vuelve a aprender.
