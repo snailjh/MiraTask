@@ -1,8 +1,9 @@
 // The worlds that Mira answers from. Each is a bounded part of Mira Task: what it holds, who may see what of it, and
-// what it is for, which it says itself in a line, as a page of the manual does under 이럴 때 씁니다. The AI reads a
-// question over this list and picks the one world that has its answer; the code then builds that world's facts, the
-// rights of the one who asks applied first, and the AI answers from those only. A world not in view, as a board where
-// none is open, is not on the list.
+// what it is for, which it says itself in a line, as a page of the manual does under 이럴 때 씁니다. Every world in view
+// is looked in first for what it has of a question (worldSearch.ts); the AI reads the question over this list and what
+// was found, and picks the world that has its answer, and those whose facts it needs besides; the code then builds
+// those facts, the rights of the one who asks applied first, and the AI answers from those only. A world not in view,
+// as a board where none is open, is not on the list.
 
 /** A world, by its key. */
 export type WorldKey = 'use' | 'board' | 'team' | 'activity' | 'memory';

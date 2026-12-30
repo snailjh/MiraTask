@@ -1,5 +1,5 @@
 {
-  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept.",
+  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept. andSays: what the answer must say besides, of another world, for a question that asks of two; also, as the first line says them, are the worlds that Mira looked in besides.",
   "questions": [
     {
       "q": "어제 내가 미라한테 뭐 물어봤지?",
@@ -29,6 +29,16 @@
         "board"
       ],
       "notSays": "동결"
+    },
+    {
+      "q": "어제 물어본 검색 속도 개선 맡은 사람 지금 접속해 있어?",
+      "worlds": [
+        "memory",
+        "board",
+        "team"
+      ],
+      "says": "이영희",
+      "andSays": "접속해 있지 않|접속하지 않|들어와 있지 않|열어 두지 않|접속 중이 아니|접속해 있지 않"
     },
     {
       "q": "카드 만들려면?",
@@ -279,6 +289,52 @@
         "activity",
         "board"
       ]
+    },
+    {
+      "q": "결제 오류 수정은 누가 맡았고, 담당자는 어떻게 바꿔?",
+      "worlds": [
+        "board",
+        "use"
+      ],
+      "says": "박멤버",
+      "andSays": "담당자를? 누르|사람을 고르"
+    },
+    {
+      "q": "랜딩 문구 고치기 맡은 사람 지금 접속해 있어?",
+      "worlds": [
+        "board",
+        "team"
+      ],
+      "says": "김관리",
+      "andSays": "접속해 있|들어와 있|열어 두|접속 중"
+    },
+    {
+      "q": "배포 체크리스트를 완료로 옮긴 사람은 지금 접속해 있어?",
+      "worlds": [
+        "activity",
+        "board",
+        "team"
+      ],
+      "says": "김관리",
+      "andSays": "접속해 있|들어와 있|열어 두|접속 중"
+    },
+    {
+      "q": "이영희님이 최근에 한 일이랑 지금 접속해 있는지 알려줘",
+      "worlds": [
+        "activity",
+        "team"
+      ],
+      "says": "송년회",
+      "andSays": "접속해 있지 않|접속하지 않|들어와 있지 않|열어 두지 않|접속 중이 아니|접속해 있지 않"
+    },
+    {
+      "q": "마감 지난 카드 있어? 있으면 마감은 어떻게 바꿔?",
+      "worlds": [
+        "board",
+        "use"
+      ],
+      "says": "랜딩 문구",
+      "andSays": "종료일|달력"
     }
   ]
 }

@@ -74,17 +74,17 @@ export function forget(x: Pick<Ctx, 'run'>, userId: number, id?: number) {
   else x.run('DELETE FROM mira_talks WHERE user_id = ? AND id = ?', userId, id);
 }
 
-/** A card as it is now, in a line, for one who sees it; null where it is no more. */
-function cardNow(x: Pick<Ctx, 'get'>, id: number) {
+/** A card as it is now, in a line, for one who sees it, with its board's name or without; null where it is no more. */
+export function cardNow(x: Pick<Ctx, 'get'>, id: number, withBoard = true) {
   const c = x.get<{ number: number; title: string; board: string; column: string; is_done: number; assignee: string | null; due_date: string | null }>(
     `SELECT c.number, c.title, b.name AS board, k.name AS "column", k.is_done, u.name AS assignee, c.due_date FROM cards c
      JOIN boards b ON b.id = c.board_id JOIN columns k ON k.id = c.column_id LEFT JOIN users u ON u.id = c.assignee_id WHERE c.id = ?`, id);
   if (!c) return null;
-  return `#${c.number} ${flat(c.title)} (${c.board} 보드) · ${c.is_done ? '완료' : `'${c.column}' 열`} · ${c.assignee ? `담당 ${c.assignee}` : '담당자 없음'}${c.due_date ? ` · 마감 ${formatDay(c.due_date)}` : ''}`;
+  return `#${c.number} ${flat(c.title)}${withBoard ? ` (${c.board} 보드)` : ''} · ${c.is_done ? '완료' : `'${c.column}' 열`} · ${c.assignee ? `담당 ${c.assignee}` : '담당자 없음'}${c.due_date ? ` · 마감 ${formatDay(c.due_date)}` : ''}`;
 }
 
-/** The talks with Mira that the question may be about, as one may see them now, each with its cards as they are now. */
-export function memoryFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): string {
+/** The talks with Mira that one may see now, those nearest to the question first, with how many words they share. */
+function talksNear(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string, size = TOLD) {
   const rows = x.all<TalkRow>('SELECT * FROM mira_talks WHERE user_id = ? ORDER BY id DESC LIMIT ?', me.id, LOOKED);
   const cards = seenCards(me.id);
   const sees = (id: number) => !!x.get(`SELECT 1 FROM cards c WHERE c.id = ? AND ${cards.sql}`, id, ...cards.args);
@@ -95,7 +95,26 @@ export function memoryFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: str
   // Those that share words with the question first, then the latest.
   const words = wordsOf(question);
   const shared = (r: TalkRow) => words.filter((w) => `${r.question} ${r.answer}`.includes(w)).length;
-  const told = kept.map((r, i) => ({ r, n: shared(r), i })).toSorted((a, b) => b.n - a.n || a.i - b.i).slice(0, TOLD).toSorted((a, b) => a.i - b.i).map((t) => t.r);
+  const near = kept.map((r, i) => ({ r, n: shared(r), i })).toSorted((a, b) => b.n - a.n || a.i - b.i).slice(0, size);
+  return { kept: kept.length, near };
+}
+
+/**
+ * What was said with Mira as it is first looked in for a question (worldSearch.ts), in a line: the talk nearest to it,
+ * where one shares words with it. A hit where it shares two.
+ */
+export function memoryGlance(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): { line: string; hit: boolean } {
+  const { kept, near } = talksNear(x, me, question, 1);
+  if (!kept) return { line: '남은 대화 없음', hit: false };
+  const [best] = near;
+  return best.n
+    ? { line: `${momentText(best.r.at)} 물음: ${cut(flat(best.r.question), 60)}`, hit: best.n >= 2 }
+    : { line: `남은 대화 ${kept}개, 질문과 겹치는 낱말 없음`, hit: false };
+}
+
+/** The talks with Mira that the question may be about, as one may see them now, each with its cards as they are now. */
+export function memoryFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): string {
+  const told = talksNear(x, me, question).near.toSorted((a, b) => a.i - b.i).map((t) => t.r);
   const now = new Date().toISOString();
   const parts = told.map((r) => {
     const named = (JSON.parse(r.cards) as number[]);

@@ -273,7 +273,7 @@ test('도움말 answers from the pages of the manual that the question is about,
 
   // A new question after one before is read as itself: the one before is there apart, for a question that points to it.
   await member('POST', '/ai/help', { question: '보드는 어떻게 보나요?', turns: [{ role: 'me', text: 'DM 보내려면?' }, { role: 'ai', text: '1:1 대화를 쓰세요.' }] });
-  assert.match(reads.at(-1).messages[1].content, /^# 앞의 질문\n- DM 보내려면\?\n\n# 세계\n- 사용법: [^\n]+\n- 팀: [^\n]+\n- 최근 활동: [^\n]+\n- 나와 나눈 이야기: [^\n]+\n\n# 질문\n보드는 어떻게 보나요\?$/, 'the worlds in view, no board where none is open');
+  assert.match(reads.at(-1).messages[1].content, /^# 앞의 질문\n- DM 보내려면\?\n\n# 세계\n- 사용법: [^\n]+\n- 팀: [^\n]+\n- 최근 활동: [^\n]+\n- 나와 나눈 이야기: [^\n]+\n\n# 질문\n보드는 어떻게 보나요\?$/, 'the worlds in view, no board where none is open; nothing found that it names in those looked in first');
   assert.equal(requests.length, 6);
 
   // Read, nothing in the manual does what is wanted, and the question names no page: not asked of the AI.

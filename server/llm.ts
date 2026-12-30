@@ -18,7 +18,13 @@ export interface LlmConfig {
   embedModel?: string;
   /** How long a card is left alone before the AI gives it labels, in ms. */
   labelDelay?: number;
+  /** For comparing runs, as evaluations do: every request is sent with this temperature and seed, whatever it asks. */
+  temperature?: number;
+  seed?: number;
 }
+
+/** A number from the environment, where it is set. */
+const numberOf = (value: string | undefined) => (value?.trim() && Number.isFinite(Number(value)) ? Number(value) : undefined);
 
 export const llmFromEnv = (): LlmConfig => ({
   url: (process.env.LLM_URL || 'http://localhost:1234/v1').replace(/\/+$/, ''),
@@ -26,6 +32,8 @@ export const llmFromEnv = (): LlmConfig => ({
   model: process.env.LLM_MODEL || undefined,
   embedModel: process.env.EMBED_MODEL || 'text-embedding-bge-m3',
   labelDelay: Number(process.env.LABEL_DELAY) || undefined,
+  temperature: numberOf(process.env.LLM_TEMPERATURE),
+  seed: numberOf(process.env.LLM_SEED),
 });
 
 export class LlmError extends Error {}
@@ -170,7 +178,8 @@ export async function ask(
       body: JSON.stringify({
         model,
         stream: true,
-        temperature: request.temperature ?? 0.4,
+        temperature: config.temperature ?? request.temperature ?? 0.4,
+        ...(config.seed !== undefined && { seed: config.seed }),
         ...(effort && { reasoning_effort: effort }),
         messages: [
           { role: 'system', content: request.system },

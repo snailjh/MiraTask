@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.51] - 2026-12-30
+
+- **Mira** now looks in every part of Mira Task before it answers: the board in view, the manual, the team, what was done lately and your earlier talks with Mira. So a question of two things at once is answered whole, such as “Who has the payment card, and how do I change who has it?” or “Is the person who has this card online now?”. A question of how to do something that the manual does not cover is still answered from the manual only.
+
 ## [0.2.50] - 2026-12-30
 
 - **Mira's memory**: Mira now keeps what you asked it and what it answered, so that you can ask again of an earlier talk, such as “What did I ask yesterday?” or “Who has the card I asked about now?”. It answers with what it said then and what the card is now and what changed since, and leaves out talks about boards or cards you may no longer see. Your talks are yours only: not even an administrator sees them. Turn it off, or delete one talk or all of them, in **My account** → **Account settings** → **Mira**; a Super administrator can turn it off for the whole team in **AI settings**.

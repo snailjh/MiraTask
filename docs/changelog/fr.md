@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.51] - 2026-12-30
+
+- **Mira** regarde maintenant partout dans Mira Task avant de répondre : le tableau ouvert, le mode d’emploi, l’équipe, ce qui a été fait récemment et vos conversations passées avec Mira. Une question sur deux choses à la fois reçoit donc une réponse complète, comme « Qui a la carte du paiement, et comment changer la personne assignée ? » ou « La personne qui a cette carte est-elle en ligne ? ». Quand on demande comment faire une chose que le mode d’emploi ne couvre pas, elle répond toujours à partir du mode d’emploi seulement.
+
 ## [0.2.50] - 2026-12-30
 
 - **Mémoire de Mira** : Mira garde maintenant ce que vous lui avez demandé et ce qu’elle a répondu, pour que vous puissiez reprendre une conversation passée, comme « Qu’ai-je demandé hier ? » ou « Qui a maintenant la carte dont j’ai parlé ? ». Elle répond avec ce qu’elle a dit alors, l’état actuel de la carte et ce qui a changé depuis, et laisse de côté les conversations sur des tableaux ou des cartes que vous ne pouvez plus voir. Vos conversations ne sont visibles que par vous, pas même par un administrateur. Désactivez-la, ou supprimez une conversation ou toutes, dans **Mon compte** → **Paramètres du compte** → **Mira** ; un Super administrateur peut la désactiver pour toute l’équipe dans **Paramètres IA**.

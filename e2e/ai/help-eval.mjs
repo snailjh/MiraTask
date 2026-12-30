@@ -8,6 +8,7 @@
 //   LLM_URL=http://localhost:1234/v1 npm run ai-eval:help                  all three ways, with the answers
 //   npm run ai-eval:help -- --pages                                       the pages only: no answers, quicker
 //   npm run ai-eval:help -- --ways both 슬랙 DM                            one way, the questions with these words
+//   LLM_TEMPERATURE=0 LLM_SEED=42 ...                                 every request at one temperature and seed, for A/B runs
 //
 // The scores and the answers go to e2e/.out/ai/help.json and help.md; the ones before stay as help.prev.* to compare.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';

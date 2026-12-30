@@ -8,6 +8,7 @@
 //   npm run ai-eval:world -- --worlds                                 the worlds only: no answers, quicker
 //   npm run ai-eval:world -- 마감 누가                                  the questions with these words
 //   LLM_MODEL=... npm run ai-eval:world                                another model, to compare
+//   LLM_TEMPERATURE=0 LLM_SEED=42 ...                                 every request at one temperature and seed, for A/B runs
 //
 // The scores and the answers go to e2e/.out/ai/world.json and world.md; the ones before stay as world.prev.* to compare.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -148,7 +149,7 @@ async function ask(q, before = []) {
     }
     if (WORLDS_ONLY && first) { await reader.cancel(); break; }
   }
-  return { world: worldOf(first), sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
+  return { world: worldOf(first), also: first?.also ?? [], sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
 }
 
 /** The worlds Mira has now, which a question is scored against; the others are what is to come. */
@@ -160,9 +161,11 @@ for (const x of asked) {
   const isNow = right.some((w) => HAS.has(w));
   const isRight = !r.error && right.includes(r.world);
   const said = WORLDS_ONLY || !(x.says || x.notSays) ? {} : { rightly: isRight && (!x.says || new RegExp(x.says).test(r.text)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) };
-  results.push({ q: x.q, expected: right, isNow, ...r, isRight, ...said });
-  const mark = (isNow ? (isRight ? '○' : '×') : '·') + (said.rightly === false ? '!' : '');
-  console.log(`${mark} [${right.join('|')}] ${x.q} → ${r.error ?? r.world}${r.sources.length ? ` (${r.sources.slice(0, 2).join(', ')})` : ''} · ${r.findMs}ms${WORLDS_ONLY ? '' : ` · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`}`);
+  // Of a question that asks of two worlds: the facts of both in the answer.
+  const both = WORLDS_ONLY || !x.andSays ? {} : { both: !!said.rightly && new RegExp(x.andSays).test(r.text) };
+  results.push({ q: x.q, expected: right, isNow, ...r, isRight, ...said, ...both });
+  const mark = (isNow ? (isRight ? '○' : '×') : '·') + (said.rightly === false ? '!' : '') + (both.both === false ? '½' : '');
+  console.log(`${mark} [${right.join('|')}] ${x.q} → ${r.error ?? r.world}${r.also.length ? `+${r.also.join('+')}` : ''}${r.sources.length ? ` (${r.sources.slice(0, 2).join(', ')})` : ''} · ${r.findMs}ms${WORLDS_ONLY ? '' : ` · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`}`);
 }
 
 // ---- The scores ----
@@ -179,13 +182,14 @@ const summary = {
   byWorld,
   says: pct(now.filter((r) => r.rightly).length, now.filter((r) => 'rightly' in r).length),
   later: wentTo,
+  both: pct(results.filter((r) => r.both).length, results.filter((r) => 'both' in r).length),
   findP50: quantile(results.map((r) => r.findMs), 0.5), findP95: quantile(results.map((r) => r.findMs), 0.95),
   ...(!WORLDS_ONLY && { totalP50: quantile(results.map((r) => r.totalMs), 0.5), totalP95: quantile(results.map((r) => r.totalMs), 0.95) }),
 };
 const table = [
-  '| 세계를 맞게 | 세계별 | 답에 사실이 | 아직 없는 세계의 질문이 간 곳 | 찾기 p50 / p95 | 답까지 p50 / p95 |',
-  '|---|---|---|---|---|---|',
-  `| ${summary.world} | ${byWorld.join(', ')} | ${WORLDS_ONLY ? '-' : summary.says} | ${Object.entries(wentTo).map(([w, n]) => `${w} ${n}`).join(', ') || '-'} | ${summary.findP50} / ${summary.findP95}ms | ${WORLDS_ONLY ? '-' : `${summary.totalP50} / ${summary.totalP95}ms`} |`,
+  '| 세계를 맞게 | 세계별 | 답에 사실이 | 두 세계 모두 | 아직 없는 세계의 질문이 간 곳 | 찾기 p50 / p95 | 답까지 p50 / p95 |',
+  '|---|---|---|---|---|---|---|',
+  `| ${summary.world} | ${byWorld.join(', ')} | ${WORLDS_ONLY ? '-' : summary.says} | ${WORLDS_ONLY ? '-' : `${summary.both} (${results.filter((r) => 'both' in r).length})`} | ${Object.entries(wentTo).map(([w, n]) => `${w} ${n}`).join(', ') || '-'} | ${summary.findP50} / ${summary.findP95}ms | ${WORLDS_ONLY ? '-' : `${summary.totalP50} / ${summary.totalP95}ms`} |`,
 ].join('\n');
 console.log(`\n${table}\n(질문 ${asked.length}개: 지금 있는 세계 ${now.length}, 아직 없는 세계 ${later.length})`);
 

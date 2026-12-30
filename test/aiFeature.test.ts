@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
-import { ask, listModels } from '../server/llm.ts';
+import { ask, listModels, llmFromEnv } from '../server/llm.ts';
 
 test('super admins persist AI availability, block AI routes and network, and preserve manual work', async () => {
  const dir = mkdtempSync(join(tmpdir(), 'mira-ai-feature-'));
@@ -201,4 +201,39 @@ test('someone turns the AI summaries off for themselves only: their summaries re
   await member('PATCH', '/me/settings', { aiSummaries: true });
   assert.equal((await member('GET', `/boards/${own}/summaries/personal`)).status, 200);
  } finally { await new Promise((resolve) => setTimeout(resolve, 20)); server.closeAllConnections(); server.close(); db.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('an evaluation fixes the temperature and seed of every request, and otherwise each request keeps its own', async () => {
+  const bodies: any[] = [];
+  const server = createServer(async (req, res) => {
+    let text = '';
+    for await (const chunk of req) text += chunk;
+    bodies.push(JSON.parse(text));
+    res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: '네' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+  const before = { t: process.env.LLM_TEMPERATURE, s: process.env.LLM_SEED };
+  try {
+    const run = async (config: object, temperature?: number) => {
+      for await (const _ of await ask({ url, ...config } as never, { model: 'm', system: 's', prompt: 'p', deep: false, temperature }, AbortSignal.timeout(5000)));
+      return bodies.at(-1);
+    };
+    const own = await run({}, 0);
+    assert.equal(own.temperature, 0);
+    assert.equal('seed' in own, false);
+    assert.equal((await run({})).temperature, 0.4);
+    process.env.LLM_TEMPERATURE = '0.2';
+    process.env.LLM_SEED = '42';
+    const fixed = llmFromEnv();
+    assert.deepEqual([fixed.temperature, fixed.seed], [0.2, 42]);
+    const sent = await run({ temperature: fixed.temperature, seed: fixed.seed }, 0);
+    assert.deepEqual([sent.temperature, sent.seed], [0.2, 42]);
+    process.env.LLM_TEMPERATURE = ' ';
+    process.env.LLM_SEED = 'x';
+    assert.deepEqual([llmFromEnv().temperature, llmFromEnv().seed], [undefined, undefined], 'nothing fixed where nothing is set');
+  } finally {
+    for (const [k, v] of [['LLM_TEMPERATURE', before.t], ['LLM_SEED', before.s]] as const) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    server.close();
+  }
 });

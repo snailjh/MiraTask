@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.51] - 2026-12-30
+
+- **Mira** busca ahora en todo Mira Task antes de responder: el tablero abierto, el manual, el equipo, lo que se hizo últimamente y tus conversaciones anteriores con Mira. Así responde entera una pregunta sobre dos cosas a la vez, como «¿Quién tiene la tarjeta del pago y cómo cambio a quién está asignada?» o «¿La persona que tiene esta tarjeta está conectada ahora?». Si preguntas cómo hacer algo que el manual no cubre, sigue respondiendo solo con el manual.
+
 ## [0.2.50] - 2026-12-30
 
 - **Memoria de Mira**: Mira guarda ahora lo que le preguntaste y lo que respondió, para que puedas retomar una conversación anterior, como «¿Qué pregunté ayer?» o «¿Quién tiene ahora la tarjeta por la que pregunté?». Responde con lo que dijo entonces, cómo está la tarjeta ahora y qué cambió desde entonces, y deja fuera las conversaciones sobre tableros o tarjetas que ya no puedes ver. Tus conversaciones solo las ves tú, ni siquiera un administrador. Desactívala, o elimina una conversación o todas, en **Mi cuenta** → **Configuración de la cuenta** → **Mira**; un superadministrador puede desactivarla para todo el equipo en **Ajustes de IA**.

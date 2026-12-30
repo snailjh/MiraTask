@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.51] - 2026-12-30
+
+- **Mira** sieht jetzt überall in Mira Task nach, bevor sie antwortet: im geöffneten Board, in der Anleitung, im Team, in dem, was zuletzt getan wurde, und in früheren Gesprächen mit Mira. So beantwortet sie auch eine Frage nach zwei Dingen zugleich ganz, etwa „Wer hat die Zahlungskarte, und wie ändere ich, wer sie hat?“ oder „Ist die Person, die diese Karte hat, gerade online?“. Fragt man, wie etwas geht, das die Anleitung nicht kennt, antwortet sie weiterhin nur aus der Anleitung.
+
 ## [0.2.50] - 2026-12-30
 
 - **Miras Gedächtnis**: Mira behält jetzt, was man sie gefragt und was sie geantwortet hat, sodass man an ein früheres Gespräch anknüpfen kann, etwa „Was habe ich gestern gefragt?“ oder „Wer hat die Karte, nach der ich gefragt habe, jetzt?“. Sie antwortet mit dem, was sie damals sagte, und damit, wie die Karte jetzt ist und was sich seitdem geändert hat, und lässt Gespräche über Boards oder Karten weg, die man nicht mehr sehen darf. Die Gespräche sieht nur man selbst, nicht einmal ein Administrator. Ausschalten oder ein Gespräch oder alle löschen geht unter **Mein Konto** → **Kontoeinstellungen** → **Mira**; ein Superadministrator kann es in den **KI-Einstellungen** für das ganze Team ausschalten.

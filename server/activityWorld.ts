@@ -9,6 +9,7 @@ import { formatDay } from '../shared/format.ts';
 import type { User } from '../shared/types.ts';
 import { seenBoard, seenCards } from './access.ts';
 import type { Ctx } from './ctx.ts';
+import { wordsOf } from './chat.ts';
 import { worldSince } from './omega.ts';
 import { changesSeen, type Seen, toldOf } from './omegaRead.ts';
 
@@ -188,6 +189,27 @@ export function activityFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: s
     '- 묻는 사람이 볼 수 없는 보드에서 일어난 일',
   );
   return lines.join('\n');
+}
+
+/**
+ * What was done lately as it is first looked in for a question (worldSearch.ts), in a line: how much in the days, what
+ * the person the question names did, and the latest of what was done to a card it names. A hit where it has either.
+ */
+export function activityGlance(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): { line: string; hit: boolean } {
+  const period = periodOf(question) ?? lately(LATELY);
+  const done = doneIn(x, me, period).toSorted((a, b) => b.at.localeCompare(a.at));
+  const users = x.all<{ id: number; name: string }>('SELECT id, name FROM users WHERE is_agent = 0');
+  const name = (id: number | null) => users.find((u) => u.id === id)?.name ?? '알 수 없는 사람';
+  const q = question.replace(/\s+/g, '');
+  const person = users.find((u) => u.name.trim() && q.includes(u.name.replace(/\s+/g, '')));
+  const words = wordsOf(question);
+  const ofCard = done.find((d) => d.card !== null && words.some((w) => d.name.toLowerCase().includes(w)));
+  const line = [
+    `${period.said} 기록 ${done.length}건`,
+    person && `${person.name}님이 한 일 ${done.filter((d) => d.who === person.id).length}건`,
+    ofCard && `${ofCard.name}: ${ofCard.who === null ? '' : `${name(ofCard.who)}님이 `}${ofCard.doing}${ofCard.change ? `, ${ofCard.change}` : ''}`,
+  ].filter(Boolean).join(', ');
+  return { line, hit: !!ofCard || (!!person && done.some((d) => d.who === person.id)) };
 }
 
 /** What the AI is told to answer a question about what was done lately from. */

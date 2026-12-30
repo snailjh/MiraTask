@@ -45,6 +45,21 @@ export function teamFacts(x: Pick<Ctx, 'all' | 'online'>, me: User): string {
   ].join('\n');
 }
 
+/**
+ * The team as it is first looked in for a question (worldSearch.ts), in a line: those the question names, whether
+ * they have Mira Task open; else how many there are, and how many have it open. A hit where it names someone.
+ */
+export function teamGlance(x: Pick<Ctx, 'all' | 'online'>, me: User, question: string): { line: string; hit: boolean } {
+  const seen = seenPeople(me.id);
+  const people = x.all<Person>(`SELECT u.id, u.name, u.role, u.guest, u.is_agent FROM users u WHERE u.active = 1 AND u.is_agent = 0 AND ${seen.sql}`, ...seen.args);
+  const on = x.online();
+  on.add(me.id);
+  const q = question.replace(/\s+/g, '');
+  const named = people.filter((p) => p.name.trim() && q.includes(p.name.replace(/\s+/g, '')));
+  if (named.length) return { line: named.slice(0, 3).map((p) => `${p.name} (${roleOf(p)}, 지금 ${on.has(p.id) ? '접속해 있음' : '접속해 있지 않음'})`).join(', '), hit: true };
+  return { line: `팀원 ${people.length}명, 지금 접속해 있는 사람 ${people.filter((p) => on.has(p.id)).length}명`, hit: false };
+}
+
 /** What the AI is told to answer a question about the team from. */
 export function teamPrompt(x: Pick<Ctx, 'all' | 'online'>, me: User, question: string, turns: Turn[]) {
   const talk = turns.map(talkLine).join('\n').slice(-TALK);
