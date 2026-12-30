@@ -942,6 +942,21 @@ const migrations: (string | ((db: Db) => void))[] = [
   // A snapshot of the world a talk was answered from (miraMemory.ts): the hash of the facts Mira was given, with the
   // rights of the one who asked applied, so that the same question of the same world is answered as it was.
   'ALTER TABLE mira_talks ADD COLUMN facts_hash TEXT;',
+  // 오라클 (oracle.ts): the words people ask by that the manual does not use, learned from Mira for the page they are
+  // of, by the page's name; the questions each was heard in, by their hashes; when it was learned, and when a
+  // 슈퍼관리자 took it back, after which it is not learned again.
+  `CREATE TABLE oracle_words (
+     id INTEGER PRIMARY KEY,
+     lang TEXT NOT NULL,
+     word TEXT NOT NULL,
+     slug TEXT NOT NULL,
+     heard TEXT NOT NULL DEFAULT '[]',
+     sure REAL NOT NULL,
+     first_at TEXT NOT NULL,
+     learned_at TEXT,
+     refused_at TEXT,
+     UNIQUE (lang, word, slug)
+   );`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

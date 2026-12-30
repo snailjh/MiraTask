@@ -84,7 +84,8 @@ test('one asks Mira of one\'s own calendar: the days asked of, what is on each, 
 
   // Of tomorrow: a day's event, the card due, and the day off.
   await member('POST', `/boards/${board}/ask`, { question: '내일 일정 있어?', screen: 'kanban' });
-  assert.match(told.at(-1)!.prompt, /## [^\n]+ · 휴일: 창립 기념일\n- 하루 종일 워크숍 \(개인 일정\)\n- 마감: 보고서 제출 \(내 카드\)/);
+  // A public holiday on the same day, as on 1 January, is listed before the team's own.
+  assert.match(told.at(-1)!.prompt, /## [^\n]+ · 휴일: (?:[^\n]+, )?창립 기념일\n- 하루 종일 워크숍 \(개인 일정\)\n- 마감: 보고서 제출 \(내 카드\)/);
 
   // Read as of the manual, as a small model reads it for the pages of 일정, where the calendar has what is asked: the
   // calendar answers, and nothing on the screen blinks.

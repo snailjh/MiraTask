@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.56] - 2026-12-31
+
+- **Mira** now learns words that are not in the manual, such as another name your company uses for a feature. When two questions use such a word, Mira is sure which manual page they are about and the manual search finds the same page, Mira learns the word as a word of that page, and from then on the search finds the page by that word even without the AI. A super administrator sees these words under **Words Mira learned** in **Administration → AI settings** and can **Delete** a wrong one; a deleted word is not learned again.
+
 ## [0.2.55] - 2026-12-30
 
 - Asked whether the person who has a card is online now, such as “Is the person on the search card I asked about yesterday online?”, **Mira** now names who has that card and says whether they are online. Before, it could name someone else who was online.

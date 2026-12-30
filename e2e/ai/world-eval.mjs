@@ -21,6 +21,8 @@ import { join } from 'node:path';
 import { createApp } from '../../server/app.ts';
 import { openDb } from '../../server/db.ts';
 import { llmFromEnv } from '../../server/llm.ts';
+import { WORLDS, worldNamed } from '../../server/worlds.ts';
+import { bandsOf, bandsTable, readingsHeard } from './sure.mjs';
 
 const args = process.argv.slice(2);
 const WORLDS_ONLY = args.includes('--worlds');
@@ -198,17 +200,22 @@ async function ask(q, before = [], on = null, as = null) {
       else if (part.text) text += part.text;
       else if (part.error) text += `[오류] ${part.error}`;
     }
-    if (WORLDS_ONLY && first) { await reader.cancel(); break; }
+    // Read to its end, though only the world is asked for: LM Studio's engine crashes where an answer is cut.
   }
-  return { world: worldOf(first), also: first?.also ?? [], again: first?.again ?? null, place: first?.place ?? null, sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
+  return { world: worldOf(first), also: first?.also ?? [], again: first?.again ?? null, place: first?.place ?? null, sure: first?.sure ?? null, sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
 }
 
 /** The worlds Mira has now, which a question is scored against; the others are what is to come. */
 const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity,memory,calendar').split(','));
 const results = [];
+const heard = readingsHeard();
+/** The world the AI read a question to be of, before the code: as it wrote it. */
+const readAsOf = (reading) => worldNamed(/"world"\s*:\s*"([^"]*)"/.exec(reading ?? '')?.[1], Object.keys(WORLDS));
 for (const x of asked) {
   clock.minute(++minute);
+  heard.last = null;
   const r = await ask(x.q, x.before, x.board, x.as);
+  r.readAs = readAsOf(heard.last);
   const right = x.worlds ?? [x.world];
   const isNow = right.some((w) => HAS.has(w));
   const isRight = !r.error && right.includes(r.world);
@@ -217,7 +224,7 @@ for (const x of asked) {
   const both = WORLDS_ONLY || !x.andSays ? {} : { both: !!said.rightly && new RegExp(x.andSays).test(r.text) };
   results.push({ q: x.q, expected: right, isNow, ...r, isRight, ...said, ...both });
   const mark = (isNow ? (isRight ? '○' : '×') : '·') + (said.rightly === false ? '!' : '') + (both.both === false ? '½' : '');
-  console.log(`${mark} [${right.join('|')}] ${x.q} → ${r.error ?? r.world}${r.also.length ? `+${r.also.join('+')}` : ''}${r.sources.length ? ` (${r.sources.slice(0, 2).join(', ')})` : ''} · ${r.findMs}ms${WORLDS_ONLY ? '' : ` · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`}`);
+  console.log(`${mark} [${right.join('|')}] ${x.q} → ${r.error ?? r.world}${r.also.length ? `+${r.also.join('+')}` : ''}${r.sources.length ? ` (${r.sources.slice(0, 2).join(', ')})` : ''}${r.sure ? ` · 확신 ${r.sure.world ?? '-'}${r.readAs && r.readAs !== r.world ? ` (AI는 ${r.readAs})` : ''}` : ''} · ${r.findMs}ms${WORLDS_ONLY ? '' : ` · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`}`);
 }
 
 // ---- Asked again: of the world as it was, and once it changed ----
@@ -272,6 +279,13 @@ const table = [
   `| ${summary.world} | ${byWorld.join(', ')} | ${WORLDS_ONLY ? '-' : summary.says} | ${WORLDS_ONLY ? '-' : `${summary.both} (${results.filter((r) => 'both' in r).length})`} | ${Object.entries(wentTo).map(([w, n]) => `${w} ${n}`).join(', ') || '-'} | ${summary.findP50} / ${summary.findP95}ms | ${WORLDS_ONLY ? '-' : `${summary.totalP50} / ${summary.totalP95}ms`} |`,
 ].join('\n');
 console.log(`\n${table}\n(질문 ${asked.length}개: 지금 있는 세계 ${now.length}, 아직 없는 세계 ${later.length})`);
+// How sure the AI was of the world it read, against whether that one was right, before the code chose; and after.
+const sureText = [
+  '## 확신', '',
+  bandsTable('세계를 읽은 확신 · AI가 읽은 세계', bandsOf(now, (r) => r.sure?.world, (r) => r.expected.includes(r.readAs))), '',
+  bandsTable('세계를 읽은 확신 · 코드가 고른 뒤', bandsOf(now, (r) => r.sure?.world, (r) => r.isRight)),
+].join('\n');
+console.log(`\n${sureText}`);
 if (againSummary) {
   console.log(`다시 물음 (세계 그대로): 같은 답을 바로 ${againSummary.same} (기억 질문 빼고), 답까지 p50 ${againSummary.againP50}ms (처음 ${againSummary.firstP50}ms) · 기억 질문은 새로 답함 ${againSummary.memoryAnew}`);
   console.log(`카드가 바뀐 뒤: ${againSummary.changed.anew ? '새로 답함' : '지난 답을 다시 씀'}, ${againSummary.changed.says ? '바뀐 담당자를 말함' : '바뀐 담당자를 말하지 않음'}`);
@@ -279,7 +293,7 @@ if (againSummary) {
 
 for (const name of ['world.json', 'world.md']) if (existsSync(join(OUT, name))) renameSync(join(OUT, name), join(OUT, name.replace('world.', 'world.prev.')));
 writeFileSync(join(OUT, 'world.json'), JSON.stringify({ at: new Date().toISOString(), clock: clock.said, worldsOnly: WORLDS_ONLY, summary, again: againSummary, results, asked: again }, null, 2));
-writeFileSync(join(OUT, 'world.md'), [`# 세계 평가 ${new Date().toISOString().slice(0, 16)} · ${llm.model ?? '(자동)'}`, '', table, '', ...results.flatMap((r) => [
+writeFileSync(join(OUT, 'world.md'), [`# 세계 평가 ${new Date().toISOString().slice(0, 16)} · ${llm.model ?? '(자동)'}`, '', table, '', sureText, '', ...results.flatMap((r) => [
   `## ${r.isNow ? (r.isRight ? '○' : '×') : '·'} ${r.q}`, `정답: ${r.expected.join(' | ')} · 간 곳: ${r.error ?? r.world}${r.sources.length ? ` (${r.sources.join(', ')})` : ''}`, '', ...(r.text ? [r.text, ''] : []),
 ])].join('\n'));
 console.log(`\n${join(OUT, 'world.md')}`);

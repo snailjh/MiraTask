@@ -151,12 +151,36 @@ export async function aiReadiness(config: LlmConfig): Promise<{ problem: string 
   return { problem: auto ? null : NO_CHAT_MODEL, embeds };
 }
 
-export type LlmPart = { thought: string } | { text: string } | { cut: true };
+export type LlmPart = { thought: string } | { text: string } | { cut: true } | { probs: Tok[] };
+
+/** A token of what the model wrote, as its bytes, and how likely the model held it, where it was asked to say. */
+export type Tok = { bytes: number[]; p: number };
+
+/**
+ * How sure the model was of a value it wrote, as `re` finds it in `text` by its first group: how likely it held each
+ * token of the value, together. Null where the server said nothing of it, or what it said is not of this text.
+ */
+export function sureOf(toks: Tok[], text: string, re: RegExp): number | null {
+  const found = new RegExp(re.source, `${re.flags.replace('d', '')}d`).exec(text)?.indices?.[1];
+  if (!found || !toks.length) return null;
+  const bytes = new TextEncoder();
+  if (toks.reduce((n, t) => n + t.bytes.length, 0) !== bytes.encode(text).length) return null;
+  const from = bytes.encode(text.slice(0, found[0])).length;
+  const to = bytes.encode(text.slice(0, found[1])).length;
+  let at = 0;
+  let p = 1;
+  for (const t of toks) {
+    const end = at + t.bytes.length;
+    if (end > from && at < Math.max(to, from + 1)) p *= t.p;
+    at = end;
+  }
+  return Math.round(p * 1000) / 1000;
+}
 
 /** Starts an answer. Resolves once the model has accepted the request. */
 export async function ask(
   config: LlmConfig,
-  request: { model?: string; system: string; prompt: string; deep: boolean; temperature?: number },
+  request: { model?: string; system: string; prompt: string; deep: boolean; temperature?: number; probs?: boolean },
   requestedSignal: AbortSignal,
 ): Promise<AsyncGenerator<LlmPart>> {
   requireAi(config);
@@ -169,6 +193,8 @@ export async function ask(
   const model = request.model ?? (await listModels(endpoint)).auto;
   if (!model) throw new LlmError('쓸 수 있는 AI 모델이 없습니다. LM Studio에서 모델을 받아 주세요.');
 
+  // How likely the model held each token it wrote, where asked: a server that does not say is asked again without it.
+  let probs = !!request.probs;
   const send = (effort?: string) =>
     fetch(`${endpoint.url}/chat/completions`, {
       method: 'POST',
@@ -181,6 +207,7 @@ export async function ask(
         temperature: config.temperature ?? request.temperature ?? 0.4,
         ...(config.seed !== undefined && { seed: config.seed }),
         ...(effort && { reasoning_effort: effort }),
+        ...(probs && { logprobs: true }),
         messages: [
           { role: 'system', content: request.system },
           { role: 'user', content: request.prompt },
@@ -194,6 +221,11 @@ export async function ask(
   requireAi(config);
   let res = await send(request.deep ? 'high' : 'none');
   let problem = res.ok ? '' : await readError(res);
+  if (res.status === 400 && probs && /logprob/i.test(problem)) {
+    probs = false;
+    res = await send(request.deep ? 'high' : 'none');
+    problem = res.ok ? '' : await readError(res);
+  }
   if (res.status === 400 && /reasoning/i.test(problem)) {
     // Not every model lets you set how much it thinks.
     res = await send();
@@ -259,6 +291,8 @@ async function* read(body: ReadableStream<Uint8Array>): AsyncGenerator<LlmPart> 
       const thought = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
       if (thought) yield { thought };
       if (choice?.delta?.content) yield { text: choice.delta.content };
+      const toks = choice?.logprobs?.content;
+      if (Array.isArray(toks) && toks.length) yield { probs: toks.map((t: { bytes?: number[]; token?: string; logprob?: number }) => ({ bytes: t.bytes ?? [...new TextEncoder().encode(t.token ?? '')], p: Math.exp(t.logprob ?? 0) })) };
       if (choice?.finish_reason === 'length') yield { cut: true };
       if (choice?.finish_reason) finished = true;
     }

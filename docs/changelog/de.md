@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.56] - 2026-12-31
+
+- **Mira** lernt jetzt auch Wörter, die nicht in der Anleitung stehen, etwa einen anderen Namen, den Ihre Firma für eine Funktion verwendet. Kommt ein solches Wort in zwei Fragen vor, ist sich Mira jeweils sicher, um welche Seite der Anleitung es geht, und findet die Suche in der Anleitung dieselbe Seite, lernt Mira das Wort als Wort dieser Seite. Danach findet die Suche die Seite über dieses Wort auch ohne KI. Ein Superadministrator sieht diese Wörter unter **Von Mira gelernte Wörter** in **Verwaltung → KI-Einstellungen** und kann ein falsch gelerntes Wort **Löschen**; ein gelöschtes Wort wird nicht noch einmal gelernt.
+
 ## [0.2.55] - 2026-12-30
 
 - Fragt man, ob die Person, die eine Karte hat, gerade online ist, etwa „Ist die Person mit der Suchkarte, nach der ich gestern gefragt habe, online?“, nennt **Mira** jetzt, wer die Karte hat, und sagt, ob diese Person online ist. Vorher nannte sie manchmal jemand anderen, der online war.

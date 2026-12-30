@@ -1592,6 +1592,9 @@ textarea.editable[readonly] { cursor: default; }
 .ai-features { display: grid; gap: 2px; margin: 0 0 8px; padding: 0; list-style: none; }
 .ai-features li { display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ai-features li > div:first-child { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.oracle-words { display: grid; gap: 2px; margin: 0 0 8px; padding: 0; list-style: none; }
+.oracle-words li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.oracle-words li > span { flex: 1; min-width: 0; }
 .ai-features small { font-size: 12.5px; }
 .group-section { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .group-section h3 { margin: 0 0 6px; font-size: 14px; }

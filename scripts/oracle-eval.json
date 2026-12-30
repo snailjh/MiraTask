@@ -1,0 +1,14 @@
+{
+  "about": "What the oracle (server/oracle.ts) is to learn from Mira, for npm run ai-eval:help -- --learn: each test question is found by words only, then each group's teach questions are asked, then the words learned are checked against the pages a group allows (none where nothing may be learned, as of what Mira Task does not do), and each test question is found by words only and both ways. word: what is to be learned, a word no page of the manual has; of 채팅, which the manual has, nothing is learned.",
+  "groups": [
+    { "word": "쪽지", "pages": ["1:1 대화"], "teach": ["쪽지 기능 있나요?", "쪽지 보내려면?", "쪽지로 연락하고 싶어"], "test": ["쪽지함 어디서 봐?"] },
+    { "word": "퇴사자", "pages": ["팀원 관리하기"], "teach": ["퇴사자 계정 정리하려면?", "퇴사자 로그인 막으려면?", "퇴사자 계정 없애고 싶어"], "test": ["퇴사자 처리"] },
+    { "word": "정기", "pages": ["반복 업무"], "teach": ["정기 업무 자동으로 만들려면?", "정기적으로 같은 카드 만들고 싶어", "정기 점검 일을 매번 만들기 귀찮아"], "test": ["정기 점검 카드"] },
+    { "word": "슬랙", "pages": ["웹훅"], "teach": ["슬랙 연동돼?", "슬랙으로 알림 받으려면?", "슬랙에 보드 소식 띄우고 싶어"], "test": ["슬랙에 카드 소식 보내기"] },
+    { "word": "텔레그램", "pages": ["웹훅"], "teach": ["텔레그램으로 알림 받을 수 있어?", "텔레그램 봇에 카드 소식 보내려면?", "텔레그램 연동하고 싶어"], "test": ["텔레그램 알림"] },
+    { "word": "채팅", "pages": ["1:1 대화"], "teach": ["채팅 기능 있어?", "채팅 가능해"], "test": [] },
+    { "word": "화상회의", "pages": [], "teach": ["화상회의 기능 있어?", "화상회의 하려면?", "화상회의 링크 만들 수 있어?"], "test": [] },
+    { "word": "모바일", "pages": [], "teach": ["모바일 앱 있어?", "모바일에서 쓰려면?", "모바일 앱 깔고 싶어"], "test": [] },
+    { "word": "결재", "pages": [], "teach": ["팀장한테 결재 올리려면?", "결재 받으려면?", "전자결재 기능 있어?"], "test": [] }
+  ]
+}

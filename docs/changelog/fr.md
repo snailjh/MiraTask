@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.56] - 2026-12-31
+
+- **Mira** apprend désormais aussi des mots absents du manuel, comme un autre nom que votre entreprise donne à une fonction. Quand deux questions emploient un tel mot, que Mira est chaque fois sûre de la page du manuel dont il s'agit et que la recherche dans le manuel trouve la même page, Mira apprend le mot comme un mot de cette page ; ensuite, la recherche trouve la page par ce mot même sans l'IA. Un super administrateur voit ces mots sous **Mots appris par Mira** dans **Administration → Paramètres IA** et peut **Supprimer** un mot mal appris ; un mot supprimé n'est plus jamais appris.
+
 ## [0.2.55] - 2026-12-30
 
 - Quand on demande si la personne qui a une carte est connectée, comme « La personne qui a la carte de recherche dont j’ai parlé hier est-elle connectée ? », **Mira** nomme maintenant qui a cette carte et dit si elle est connectée. Avant, elle pouvait nommer quelqu’un d’autre qui était connecté.

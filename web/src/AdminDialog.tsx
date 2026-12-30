@@ -3,7 +3,7 @@ import { BookText, Bot, CalendarDays, CircleArrowUp, CalendarOff, CalendarSync, 
 import { syncMinutes, type CalendarSyncSettings } from '../../shared/calendar.ts';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { backupTrouble } from './backupTrouble.ts';
-import { AI_FEATURES, type AiFeature, type AuditEntry, type BackupPlace, type BatchRun, type BatchSchedule, isSuper as isSuperRole, type LabelRedo as Redo, type PendingInvite, type Progress as Done, type Role, ROLE_NAMES as sourceRoles, type SummaryRun, type User } from '../../shared/types.ts';
+import { AI_FEATURES, type AiFeature, type AuditEntry, type BackupPlace, type BatchRun, type BatchSchedule, isSuper as isSuperRole, type LabelRedo as Redo, type OracleWord, type PendingInvite, type Progress as Done, type Role, ROLE_NAMES as sourceRoles, type SummaryRun, type User } from '../../shared/types.ts';
 import { LANGUAGES } from '../../shared/locales.ts';
 import { BoardImport } from './BoardImport.tsx';
 import { BoardMoveIn } from './BoardMove.tsx';
@@ -148,6 +148,7 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
   const guidesOn = useAiEnabled('guides');
   const summariesOn = useTeamAi('summaries'); // the team's batch, whatever the admin reads for themselves
   const labelsOn = useAiEnabled('labels');
+  const chatOn = useAiEnabled('chat');
   const tabsHere = TABS.filter(([id]) => (isSuper || !SUPER_TABS.includes(id)) && (id !== 'agents' || agentsOn) && (id !== 'guides' || guidesOn));
   const storage = useStorage(!needsOtp && isSuper).data;
   const hasTrouble = useBackups(!needsOtp && isSuper).data?.some((p) => (p.error || p.last) && backupTrouble(p)) || (storage && isLowOnSpace(storage));
@@ -256,6 +257,10 @@ export function AdminDialog({ me, needsOtp, onOtp, onClose }: { me: User; needsO
                 <EmbedPicker />
                 <h3>{tr("팀이 함께 보는 글의 언어")}</h3>
                 <TeamLanguage />
+                {chatOn && <>
+                <h3>{tr("미라가 배운 말")}</h3>
+                <OracleWords />
+                </>}
                 {summariesOn && <>
                 <h3>{tr("AI 요약 배치")}</h3>
                 <SummaryBatch />
@@ -365,6 +370,33 @@ function AiFeatureSwitches() {
       })}
     </ul>
   </>;
+}
+
+/**
+ * What the oracle learned from Mira (server/oracle.ts): the words people ask by that the manual does not use, each with
+ * the page it is of. One learned wrong is taken back here, and not learned again.
+ */
+function OracleWords() {
+  const words = useQuery({ queryKey: ['oracle'], queryFn: () => api<{ words: OracleWord[] }>('GET', '/ai/oracle') }).data?.words;
+  const action = useAction(() => queryClient.invalidateQueries({ queryKey: ['oracle'] }));
+  return (
+    <>
+      <p className="muted">{tr("사용법에 없는 말로 물어도, 미라가 어느 페이지인지 확신하고 사용법 검색도 같은 페이지를 찾은 질문이 두 번 나오면, 그 말을 그 페이지의 말로 배웁니다. 다음부터는 AI 없이도 그 말로 페이지를 찾습니다. 잘못 배운 말은 지우면 다시 배우지 않습니다.")}</p>
+      {words && !words.length && <p className="muted">{tr("아직 배운 말이 없습니다.")}</p>}
+      {!!words?.length && (
+        <ul className="oracle-words">
+          {words.map((w) => (
+            <li key={w.id}>
+              <span><strong>{w.word}</strong> → {w.title ?? w.slug}</span>
+              <small className="muted">{tr("질문 {0}개에서 배움 · {1}", { 0: w.heard, 1: formatMoment(w.learnedAt) })}</small>
+              <button className="button small" disabled={action.isPending} onClick={() => action.mutate({ method: 'DELETE', path: `/ai/oracle/${w.id}` })}>{tr("삭제")}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {action.error && <p className="form-error" role="alert">{action.error.message}</p>}
+    </>
+  );
 }
 
 /** The accounts that an AI works with: apart from the people, made with a name alone, since no one logs in with them. */
@@ -800,6 +832,10 @@ export function auditText(e: AuditEntry, name: (id: number | null) => string): s
       return on === 'on' ? tr("{0} AI 기능 {1}을 켰습니다.", { 0: actor, 1: what }) : tr("{0} AI 기능 {1}을 껐습니다.", { 0: actor, 1: what });
     }
     case 'ai-server': return tr("{0} AI 서버를 {1}로 바꿨습니다.", { 0: actor, 1: e.detail });
+    case 'oracle-refuse': {
+      const [word, ...page] = e.detail.split(' ');
+      return tr("{0} 미라가 배운 말을 지웠습니다: {1} → {2}", { 0: actor, 1: word, 2: page.join(' ') });
+    }
     case 'mail-server': return e.detail ? tr("{0} 메일을 보낼 SMTP 계정을 {1}로 정했습니다.", { 0: actor, 1: e.detail }) : tr("{0} 페이지에서 정한 SMTP 설정을 지웠습니다.", { 0: actor });
     case 'link-add': return tr("{0} 즐겨찾기 링크를 추가했습니다: {1}", { 0: actor, 1: e.detail });
     case 'link-edit': return tr("{0} 즐겨찾기 링크를 고쳤습니다: {1}", { 0: actor, 1: e.detail });

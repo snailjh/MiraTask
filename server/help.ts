@@ -6,7 +6,8 @@ import type { HelpSource, Role, User } from '../shared/types.ts';
 import { periodOf } from '../shared/dates.ts';
 import { wordsOf } from './chat.ts';
 import type { Ctx } from './ctx.ts';
-import { ask } from './llm.ts';
+import { ask, sureOf, type Tok } from './llm.ts';
+import { hear, learned, taughtBy } from './oracle.ts';
 import { hasPlace, isOn, isReached, placeOfPage, screenOf, UI_PLACES, UI_SCREENS, type UiScreenKey } from '../shared/uiWorld.ts';
 import { worldNamed, worldsText, type WorldKey } from './worlds.ts';
 import { type Looked, lookedText, within } from './worldSearch.ts';
@@ -104,7 +105,7 @@ const RARE_SHARE = 0.1;
 /** How long the reading of a question may take before the pages are found without it. */
 const READ_TIME = 20_000;
 /** Questions read lately, by the hash of all they were read over, as each is read the same again: a snapshot of the reading. */
-const readings = new Map<string, string>();
+const readings = new Map<string, { text: string; toks: Tok[] }>();
 const READINGS = 500;
 
 /** What a page is for, in a line, as the contents of the manual show it to the AI: what is under 이럴 때 씁니다, or its first words. */
@@ -144,16 +145,21 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   const way = finding();
   const worlds = worldsInView(now);
   // Each word, or what the manual says for it, counts as rare as it is there: 카드 and 보드 are on nearly every page.
-  const words = wordsOf(asked, STOP).map((w) => [...new Set([w, stemOf(w), ...(SAME[w] ?? SAME[stemOf(w)] ?? [])])].filter((s) => s.length >= 2));
+  const formsOf = (text: string) => wordsOf(text, STOP).map((w) => [...new Set([w, stemOf(w), ...(SAME[w] ?? SAME[stemOf(w)] ?? [])])].filter((s) => s.length >= 2));
+  const words = formsOf(asked);
   const lower = pages.map((p) => ({ p, title: `${p.title} ${p.chapter ?? ''}`.toLowerCase(), text: p.text.toLowerCase() }));
   const has = (s: string, forms: string[]) => forms.some((f) => s.includes(f));
-  const rarity = words.map((forms) => Math.log((pages.length + 1) / (lower.filter((l) => has(l.title, forms) || has(l.text, forms)).length + 1)));
+  const onPages = (forms: string[]) => lower.filter((l) => has(l.title, forms) || has(l.text, forms)).length;
+  const rarity = words.map((forms) => Math.log((pages.length + 1) / (onPages(forms) + 1)));
+  // The words the oracle learned for a page count as a word of its title: 메신저 of 1:1 대화, once Mira taught it.
+  const taught = taughtBy(words, learned(x, lang));
+  const isTitled = (p: Page & { slug: string }, title: string, i: number) => has(title, words[i]) || taught[i].includes(p.slug);
   const score = new Map<number, number>();
   const named = new Set<number>();
   for (const { p, title, text } of lower) {
-    const found = words.reduce((n, forms, i) => n + rarity[i] * ((has(title, forms) ? 3 : 0) + (has(text, forms) ? 1 : 0)), 0);
+    const found = words.reduce((n, forms, i) => n + rarity[i] * ((isTitled(p, title, i) ? 3 : 0) + (has(text, forms) ? 1 : 0)), 0);
     if (found > 0) score.set(p.card_id, found);
-    if (words.some((forms) => has(title, forms))) named.add(p.card_id);
+    if (words.some((_, i) => isTitled(p, title, i))) named.add(p.card_id);
   }
   const byCard = new Map(pages.map((p) => [p.card_id, p]));
   // By meaning: the nearest counts as much as a rare word in a title; of the question, and of what it was read to want.
@@ -170,7 +176,10 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   if (way === 'map') score.clear();
   similar.forEach((s, i) => add(s.cardId, 12 * (1 - i / (READ * 2))));
   if (read) {
-    if (way === 'both') (await near(read.need)).forEach((s, i) => add(s.cardId, 12 * (1 - i / (READ * 2))));
+    const meant = way === 'both' ? await near(read.need) : [];
+    meant.forEach((s, i) => add(s.cardId, 12 * (1 - i / (READ * 2))));
+    // How near by meaning the nearest pages were, to the question and to what it was read to want: for the evaluations.
+    if (process.env.HELP_READ_LOG === '1') console.info('도움말 뜻', JSON.stringify({ asked: similar[0]?.score ?? null, need: meant[0]?.score ?? null }));
     read.cards.forEach((id, i) => add(id, 14 - 4 * i));
   }
   if (way === 'map') named.clear();
@@ -187,7 +196,14 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // Read as wanting what no page does, though a page found has a rare word of the question in its title, as 백업 in
   // 백업과 디스크: the manual names the thing, and that it is there is not the AI's to deny.
   const rare = Math.log((pages.length + 1) / (pages.length * RARE_SHARE + 1));
-  const isNamed = words.some((forms, i) => rarity[i] >= rare && chosen.slice(0, LINKED).some((p) => has(`${p.title}`.toLowerCase(), forms)));
+  const isNamed = words.some((forms, i) => rarity[i] >= rare && chosen.slice(0, LINKED).some((p) => has(`${p.title}`.toLowerCase(), forms) || taught[i].includes(p.slug)));
+  // What the question tells the oracle: where Mira was sure of the page, and of that it does what is asked, and the
+  // search found it first too, the words the page lacks are heard as its (oracle.ts). As she read it, before the
+  // server says the page is named.
+  if (read && way === 'both' && chosen[0] && read.cards[0] === chosen[0].card_id) {
+    const own = wordsOf(question, STOP).map((w) => ({ forms: formsOf(w).flat(), stem: stemOf(w) }));
+    hear(x, lang, { question, after: turns.length > 0, words: own, onPages: own.map((w) => onPages(w.forms)), page: chosen[0], sure: read.sure, does: read.has === 'yes' });
+  }
   if (read && read.has !== 'yes' && isNamed) read.has = 'yes';
   // The question read otherwise than it is said: the page found was not named in it. Said on the screen, as what the
   // AI took it to mean, apart from what the manual says.
@@ -219,7 +235,7 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   const also = (looked?.cues ?? []).filter((w) => w !== world).slice(0, 2);
   // No page of it: another world it was read to need answers instead, but not a question of how to do something,
   // which only the manual answers: '접속한 사람 보려면 어디를 봐?' is not told who is online.
-  if (!chosen.length || (read && !read.cards.length && !named.size)) return { direct: NOT_FOUND, sources: [], notFound: true, about, world, also: ASKS_HOW.test(question) ? [] : also, useBrief: null };
+  if (!chosen.length || (read && !read.cards.length && !named.size)) return { direct: NOT_FOUND, sources: [], notFound: true, about, world, also: ASKS_HOW.test(question) ? [] : also, useBrief: null, sure: read?.sure ?? null };
   // What the manual says of it, where another world answers and this one is told besides.
   const useBrief = within(chosen.slice(0, 2).map((p) => `## ${p.title}${p.chapter ? ` (${p.chapter})` : ''}\n${p.text}`).join('\n\n'));
   // What the question is most about, where only admins do it, and the one who asks is not one of them: said by the page,
@@ -267,14 +283,16 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
     `# 지금 화면 (서버가 확인한 사실)\n- ${UI_SCREENS[now.screen].name}${now.board ? ` '${flat(now.board).slice(0, 60)}'` : ''}${away ? `\n- 시작할 곳 '${UI_PLACES[place!].name}'은 ${UI_SCREENS[away].name}에 있어 지금 화면에는 없습니다. 그 화면으로 가는 안내는 Mira Task가 답 옆에 따로 하니, 화면을 옮기는 이야기는 쓰지 말고 페이지의 단계만 쓰세요.` : ''}`,
     `# 질문\n${flat(question)}`,
   ].filter(Boolean).join('\n\n');
-  return { system, prompt, sources, onlyFor, understood, place, about, world, also, useBrief };
+  return { system, prompt, sources, onlyFor, understood, place, about, world, also, useBrief, sure: read?.sure ?? null };
 }
 
 /**
  * A question as the AI read it: what is wanted; the pages that do it, best first; and whether they do it, or only
  * something near it ('near': 카드 복사 asked, 카드 링크 복사 there), or nothing does ('none').
  */
-type Reading = { need: string; cards: number[]; has: 'yes' | 'near' | 'none'; world: WorldKey };
+/** How sure the AI was, 0 to 1, of what it read a question to be; null where its server does not say. */
+export type Sure = { page: number | null; has: number | null; world: number | null };
+type Reading = { need: string; cards: number[]; has: 'yes' | 'near' | 'none'; world: WorldKey; sure: Sure | null };
 
 /** What a question is about: how Mira Task is used, which the manual says, or the work on the board in view, which its cards do. */
 export type About = 'use' | 'work';
@@ -308,15 +326,19 @@ async function readQuestion(x: Ctx, pages: Page[], question: string, before: str
   // Read as it was before where all it was read over is the same: what the worlds had of it too, as the code found it.
   const key = hashOf(`${x.llm.url}\n${x.llm.model ?? ''}\n${system}\n${asked}`);
   try {
-    let text = readings.get(key);
-    if (text === undefined) {
+    let kept = readings.get(key);
+    if (kept === undefined) {
       // The contents come first and are the same each time, so that the server keeps them read between questions.
-      const parts = await ask(x.llm, { system, prompt: asked, deep: false, temperature: 0 }, signal ? AbortSignal.any([signal, timeout]) : timeout);
-      text = '';
-      for await (const part of parts) if ('text' in part) text += part.text;
-      readings.set(key, text);
+      const parts = await ask(x.llm, { system, prompt: asked, deep: false, temperature: 0, probs: true }, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      kept = { text: '', toks: [] };
+      for await (const part of parts) {
+        if ('text' in part) kept.text += part.text;
+        if ('probs' in part) kept.toks.push(...part.probs);
+      }
+      readings.set(key, kept);
       if (readings.size > READINGS) readings.delete(readings.keys().next().value!);
     }
+    const { text, toks } = kept;
     const json = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? 'null') as { need?: unknown; pages?: unknown; has?: unknown; world?: unknown } | null;
     const need = typeof json?.need === 'string' ? flat(json.need).slice(0, 200) : '';
     if (process.env.HELP_READ_LOG === '1') console.info('도움말 해석', JSON.stringify({ asked, text }));
@@ -332,7 +354,18 @@ async function readQuestion(x: Ctx, pages: Page[], question: string, before: str
     const cards = listed.map((t) => t.title).filter((t): t is string => typeof t === 'string').map((t) => titled(t.trim())?.card_id).filter((id): id is number => id !== undefined);
     const said = json!.has ?? listed[0]?.has;
     const has = said === '비슷한 것만' ? 'near' : said === '없음' ? 'none' : 'yes';
-    return { need, cards: has === 'none' ? [] : [...new Set(cards)].slice(0, 3), has, world: worldNamed(json!.world, worlds) ?? 'use' };
+    // How sure the AI was of what it read: the first page, whether it does what is asked, and the world; none where its
+    // server does not say.
+    // Of the page, its title only, as the page it was taken to be: a small model writes what the page is for after it.
+    const first = typeof listed[0]?.title === 'string' ? titled(listed[0].title.trim())?.title : undefined;
+    const sure: Sure = {
+      page: first
+        ? sureOf(toks, text, new RegExp(`"pages"[\\s\\S]*?(${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`))
+        : sureOf(toks, text, /"pages"\s*:\s*\[\s*(?:\{\s*"title"\s*:\s*)?"([^"]*)"/),
+      has: sureOf(toks, text, /"has"\s*:\s*"([^"]*)"/),
+      world: sureOf(toks, text, /"world"\s*:\s*"([^"]*)"/),
+    };
+    return { need, cards: has === 'none' ? [] : [...new Set(cards)].slice(0, 3), has, world: worldNamed(json!.world, worlds) ?? 'use', sure: Object.values(sure).some((v) => v !== null) ? sure : null };
   } catch (e) {
     if (process.env.HELP_READ_LOG === '1') console.info('도움말 해석 실패', JSON.stringify({ question, error: String(e) }));
     return null;

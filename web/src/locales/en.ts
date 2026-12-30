@@ -2295,5 +2295,10 @@ export default {
  "남은 대화가 없습니다.": "No conversations are kept.",
  "모두 삭제": "Delete all",
  "정말 모두 삭제": "Confirm deleting all",
- "남은 대화를 모두 지웠습니다.": "All kept conversations were deleted."
+ "남은 대화를 모두 지웠습니다.": "All kept conversations were deleted.",
+ "미라가 배운 말": "Words Mira learned",
+ "사용법에 없는 말로 물어도, 미라가 어느 페이지인지 확신하고 사용법 검색도 같은 페이지를 찾은 질문이 두 번 나오면, 그 말을 그 페이지의 말로 배웁니다. 다음부터는 AI 없이도 그 말로 페이지를 찾습니다. 잘못 배운 말은 지우면 다시 배우지 않습니다.": "When people ask with a word the manual does not use, and in two questions Mira was sure which page it means and the manual search found the same page, she learns the word as that page's. From then on the page is found by that word even without the AI. A word learned wrong, once deleted, is not learned again.",
+ "아직 배운 말이 없습니다.": "No words learned yet.",
+ "질문 {0}개에서 배움 · {1}": "Learned from {0} questions · {1}",
+ "{0} 미라가 배운 말을 지웠습니다: {1} → {2}": "{0} deleted a word Mira learned: {1} → {2}"
 } as Record<string, string>;

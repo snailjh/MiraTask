@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.56] - 2026-12-31
+
+- **Mira** ahora también aprende palabras que no están en el manual, como otro nombre que su empresa da a una función. Cuando dos preguntas usan una palabra así, Mira está segura cada vez de qué página del manual se trata y la búsqueda en el manual encuentra la misma página, Mira aprende la palabra como una palabra de esa página; desde entonces, la búsqueda encuentra la página por esa palabra incluso sin la IA. Un superadministrador ve estas palabras en **Palabras que aprendió Mira**, en **Administración → Ajustes de IA**, y puede **Eliminar** una mal aprendida; una palabra eliminada no se vuelve a aprender.
+
 ## [0.2.55] - 2026-12-30
 
 - Al preguntar si la persona que tiene una tarjeta está conectada, como «¿Está conectada la persona de la tarjeta de búsqueda que pregunté ayer?», **Mira** dice ahora quién tiene esa tarjeta y si está conectada. Antes podía nombrar a otra persona que sí estaba conectada.

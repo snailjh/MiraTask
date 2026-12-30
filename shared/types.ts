@@ -82,6 +82,17 @@ export interface HelpSource {
 export type HelpPlace = import('./uiWorld.ts').UiPlaceKey;
 
 /** What 도움말 found for a question, before the answer: the pages, and whether the one who asks may do what it is about. */
+/** A word the oracle learned from Mira (server/oracle.ts): what people ask by, the manual's page it is of, in how many questions it was heard, and how sure Mira was, the least of them. */
+export interface OracleWord {
+  id: number;
+  word: string;
+  slug: string;
+  title: string | null;
+  heard: number;
+  sure: number;
+  learnedAt: string;
+}
+
 export interface HelpFound {
   /** What the question was read to be about, where it was asked beside a board: how Mira Task is used, or the work on the board. */
   about?: 'use' | 'work';
@@ -687,6 +698,7 @@ export type AuditAction =
   | 'move-in' // took in all of another server in place of this one's: detail is how many boards, cards and files
   | 'ai-enabled'
   | 'ai-feature'
+  | 'oracle-refuse' // took back a word the oracle learned from Mira: detail is the word, and the title of the page
   | 'ai-server'
   | 'mail-server' // chose the SMTP account to send from: detail is its server and account, or empty for .env again
   | 'link-add' // detail: its name

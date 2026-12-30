@@ -9,6 +9,7 @@
 //   npm run ai-eval:help -- --pages                                       the pages only: no answers, quicker
 //   npm run ai-eval:help -- --ways both 슬랙 DM                            one way, the questions with these words
 //   LLM_TEMPERATURE=0 LLM_SEED=42 ...                                 every request at one temperature and seed, for A/B runs
+//   npm run ai-eval:help -- --learn                                       the oracle learns first, by scripts/oracle-eval.json, and is checked
 //   EVAL_CLOCK=2027-03-10T10:00:00 ... (the default)                   the clock the run starts at, each question a minute on; real for the real one
 //
 // The scores and the answers go to e2e/.out/ai/help.json and help.md; the ones before stay as help.prev.* to compare.
@@ -21,11 +22,13 @@ import { join } from 'node:path';
 import { createApp } from '../../server/app.ts';
 import { openDb } from '../../server/db.ts';
 import { llmFromEnv } from '../../server/llm.ts';
+import { bandsOf, bandsTable, hasOf, readingsHeard } from './sure.mjs';
 
 const args = process.argv.slice(2);
 const valueOf = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const WAYS = (valueOf('ways') ?? 'words,map,both').split(',');
 const PAGES_ONLY = args.includes('--pages');
+const LEARN = args.includes('--learn');
 const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--ways');
 const OUT = fileURLToPath(new URL('../.out/ai/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -91,14 +94,15 @@ async function ask(q, before = []) {
     buffer = lines.pop();
     for (const line of lines.filter(Boolean)) {
       const part = JSON.parse(line);
-      if (!first) { first = part; findMs = performance.now() - started; if (PAGES_ONLY && !part.notFound) { await reader.cancel(); break; } }
+      // Read to its end, though only the pages are asked for: LM Studio's engine crashes where an answer is cut while it
+      // writes, and the questions after it are read by no AI till it is up again.
+      if (!first) { first = part; findMs = performance.now() - started; }
       else if (part.text) text += part.text;
       else if (part.error) text += `[오류] ${part.error}`;
     }
-    if (PAGES_ONLY && first && !first.notFound) break;
   }
   return {
-    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null, place: first?.place ?? null,
+    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null, place: first?.place ?? null, sure: first?.sure ?? null,
     findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim(),
   };
 }
@@ -115,16 +119,65 @@ function scoreOf(x, r) {
   return { top: !r.notFound && x.pages.includes(r.sources[0]), any: !r.notFound && r.sources.some((s) => x.pages.includes(s)), missed: r.notFound, deniesIt: !PAGES_ONLY && !x.deny && saysNone, ...said };
 }
 
+const heard = readingsHeard();
+
+// ---- What the oracle learns, first, where asked to ----
+
+/** The first page found for a question, one way. */
+const firstFound = async (q, way) => { process.env.HELP_READ = way; heard.last = null; clock.minute(++minute); const r = await ask(q); return r.notFound ? null : r.sources[0] ?? null; };
+let learnText = '';
+if (LEARN) {
+  const { groups } = JSON.parse(readFileSync(new URL('../../scripts/oracle-eval.json', import.meta.url), 'utf8'));
+  const tests = groups.flatMap((g) => g.test.map((q) => ({ q, pages: g.pages })));
+  // Before, by words only: asked both ways, a test question would teach too.
+  const before = [];
+  for (const t of tests) before.push({ ...t, words: await firstFound(t.q, 'words') });
+  // Each question taught, as Mira read it and the search found it: what the oracle is told.
+  const taughtRows = [];
+  for (const g of groups) for (const q of g.teach) {
+    process.env.HELP_READ = 'both'; heard.last = null; heard.failed = null; clock.minute(++minute);
+    const r = await ask(q);
+    const said = /"pages"\s*:\s*\[\s*(?:\{\s*"title"\s*:\s*)?"([^"]*)"/.exec(heard.last ?? '')?.[1] ?? '';
+    taughtRows.push(`- ${q}: 미라 ${said.split(': ')[0] || '(없음)'} (확신 ${r.sure?.page ?? '-'}, ${hasOf(heard.last) ?? '-'} ${r.sure?.has ?? '-'}) · 찾은 1등 ${r.notFound ? '(찾지 못함)' : r.sources[0] ?? '(없음)'}${heard.failed ? ` · 읽기 실패: ${heard.failed.slice(0, 120)}` : ''}`);
+  }
+  const allHeard = db.prepare(`SELECT o.word, c.title, o.heard, o.learned_at FROM oracle_words o JOIN manual_pages m ON m.slug = o.slug JOIN cards c ON c.id = m.card_id ORDER BY o.id`).all()
+    .map((w) => `${w.word} → ${w.title} (${JSON.parse(w.heard).length}번${w.learned_at ? ', 배움' : ''})`);
+  const words = db.prepare(`SELECT o.word, c.title FROM oracle_words o JOIN manual_pages m ON m.slug = o.slug JOIN cards c ON c.id = m.card_id
+    WHERE o.learned_at IS NOT NULL AND o.refused_at IS NULL ORDER BY o.id`).all();
+  const heardOnce = db.prepare('SELECT COUNT(*) AS n FROM oracle_words WHERE learned_at IS NULL').get().n;
+  // Right where a group allows the page for the word; wrong otherwise, as a word of what Mira Task does not do.
+  const judged = words.map((w) => { const g = groups.find((x) => x.word === w.word); return { ...w, right: !!g?.pages.includes(w.title), of: g ? 'group' : 'other' }; });
+  const after = [];
+  for (const t of tests) after.push({ ...t, words: await firstFound(t.q, 'words'), both: await firstFound(t.q, 'both') });
+  const hit = (rows, way) => rows.filter((r) => r.pages.includes(r[way])).length;
+  learnText = [
+    '## 오라클이 배운 말', '',
+    ...judged.map((w) => `- ${w.right ? '○' : '×'} ${w.word} → ${w.title}`),
+    ...(judged.length ? [] : ['- (없음)']),
+    `배운 말 ${judged.length}개, 맞게 ${judged.filter((w) => w.right).length}, 틀리게 ${judged.filter((w) => !w.right).length} · 한 번만 들은 말 ${heardOnce}개`,
+    '',
+    `들은 말: ${allHeard.join(', ') || '(없음)'}`,
+    '', '배운 질문', ...taughtRows, '',
+    `시험 질문 ${tests.length}개, 첫 페이지가 정답: 단어로만 ${hit(before, 'words')} → ${hit(after, 'words')}, 배운 뒤 함께 ${hit(after, 'both')}`,
+    ...after.map((t, i) => `- ${t.q}: 단어로만 ${before[i].words ?? '(없음)'} → ${t.words ?? '(없음)'} · 배운 뒤 함께 ${t.both ?? '(없음)'}`),
+  ].join('\n');
+  console.log(`${learnText}\n`);
+}
+
 const results = [];
 for (const way of WAYS) {
   process.env.HELP_READ = way;
   for (const x of asked) {
     clock.minute(++minute);
+    heard.last = null;
+    heard.near = null;
     const r = await ask(x.q, x.before);
+    r.reading = heard.last;
+    r.near = heard.near;
     const s = scoreOf(x, r);
     results.push({ way, q: x.q, expected: x.none ? null : x.pages, ...r, ...s });
     const mark = (x.none ? (s.none ? '○' : '×') : s.top ? '◎' : s.any ? '○' : '×') + (s.rightly === false ? '!' : '') + (s.deniesIt ? '?' : '');
-    console.log(`${way.padEnd(5)} ${mark} ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q} → ${r.error ?? (r.notFound ? '(찾지 못함)' : r.sources.join(' | '))}${r.understood ? ` · 이해: ${r.understood}` : ''} · ${r.findMs}ms`);
+    console.log(`${way.padEnd(5)} ${mark} ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q} → ${r.error ?? (r.notFound ? '(찾지 못함)' : r.sources.join(' | '))}${r.understood ? ` · 이해: ${r.understood}` : ''}${r.sure ? ` · 확신 ${r.sure.page ?? '-'}/${hasOf(r.reading) ?? '-'} ${r.sure.has ?? '-'}` : ''} · ${r.findMs}ms`);
   }
 }
 
@@ -153,6 +206,26 @@ const table = [head, head.replace(/[^|]/g, '-'), ...summary.map((s) =>
   `| ${s.way} | ${s.top} | ${s.any} | ${s.missed} | ${s.none} |${PAGES_ONLY ? '' : ` ${s.denied} | ${s.rights} |`} ${s.findP50} / ${s.findP95}ms |${PAGES_ONLY ? '' : ` ${s.totalP50} / ${s.totalP95}ms |`}`)].join('\n');
 console.log(`\n${table}\n(질문 ${asked.length}개: 답이 있는 것 ${asked.filter((x) => !x.none).length}, 없는 것 ${asked.filter((x) => x.none).length})`);
 
+// How sure the AI was, against whether it was right, of the way that reads the questions.
+/** The first page the AI wrote, as it wrote it: its title, and at times what it is for after it. */
+const firstOf = (reading) => /"pages"\s*:\s*\[\s*(?:\{\s*"title"\s*:\s*)?"([^"]*)"/.exec(reading ?? '')?.[1] ?? null;
+const sureWay = WAYS.includes('both') ? 'both' : WAYS.find((w) => w !== 'words');
+const read = results.filter((r) => r.way === sureWay);
+const hasRows = (rows) => ['있음', '비슷한 것만', '없음', null].map((h) => {
+  const of = rows.filter((r) => hasOf(r.reading) === h);
+  const sures = of.map((r) => r.sure?.has).filter((v) => typeof v === 'number');
+  return `${h ?? '(적지 않음)'} ${of.length}${sures.length ? ` (확신 평균 ${(sures.reduce((a, b) => a + b, 0) / sures.length).toFixed(2)})` : ''}`;
+}).join(', ');
+const sureText = sureWay ? [
+  `## 확신 (${sureWay})`, '',
+  bandsTable('첫 페이지를 고른 확신 · AI가 고른 첫 페이지', bandsOf(read.filter((r) => r.expected), (r) => r.sure?.page, (r) => r.expected.some((p) => firstOf(r.reading)?.includes(p)))), '',
+  bandsTable('첫 페이지를 고른 확신 · 코드가 고른 1등', bandsOf(read.filter((r) => r.expected), (r) => r.sure?.page, (r) => r.top)), '',
+  bandsTable('있음이라고 읽은 확신 · 답이 있는 질문', bandsOf(read.filter((r) => hasOf(r.reading) === '있음'), (r) => r.sure?.has, (r) => !!r.expected)), '',
+  `있는지 읽은 것 · 답이 있는 질문: ${hasRows(read.filter((r) => r.expected))}`,
+  `있는지 읽은 것 · 없는 질문: ${hasRows(read.filter((r) => !r.expected))}`,
+].join('\n') : '';
+if (sureText) console.log(`\n${sureText}`);
+
 for (const name of ['help.json', 'help.md']) if (existsSync(join(OUT, name))) renameSync(join(OUT, name), join(OUT, name.replace('help.', 'help.prev.')));
 writeFileSync(join(OUT, 'help.json'), JSON.stringify({ at: new Date().toISOString(), clock: clock.said, model: llm.model ?? null, pagesOnly: PAGES_ONLY, summary, results }, null, 2));
 const md = [`# 도움말 평가 ${new Date().toISOString().slice(0, 16)}`, '', table, '', ...asked.flatMap((x) => [
@@ -162,6 +235,7 @@ const md = [`# 도움말 평가 ${new Date().toISOString().slice(0, 16)}`, '', t
     ...(r.text ? ['', r.text, ''] : ['']),
   ]),
 ])].join('\n');
-writeFileSync(join(OUT, 'help.md'), md);
+const extra = [learnText, sureText].filter(Boolean).join('\n\n');
+writeFileSync(join(OUT, 'help.md'), extra ? md.replace('\n\n## ', `\n\n${extra}\n\n## `) : md);
 console.log(`\n${join(OUT, 'help.md')}`);
 process.exit(0);

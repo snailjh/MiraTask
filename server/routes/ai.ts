@@ -6,11 +6,12 @@ import type { Context } from 'hono';
 import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { chatPrompt, resultFacts, type Turn as ChatTurn } from '../chat.ts';
-import { helpPrompt, worldsInView } from '../help.ts';
+import { helpPrompt, type Sure, worldsInView } from '../help.ts';
 import { lookInWorlds, withAlso } from '../worldSearch.ts';
 import { teamPrompt } from '../teamWorld.ts';
 import { activityPrompt } from '../activityWorld.ts';
 import { forget, keepTalk, memoryPrompt, sameAnswer, talksOf } from '../miraMemory.ts';
+import { oracleWords, refuse } from '../oracle.ts';
 import { calendarPrompt } from '../calendarWorld.ts';
 /** The worlds that answer from their own facts, not the board's nor the manual's. */
 type OwnWorld = 'team' | 'activity' | 'memory' | 'calendar';
@@ -260,9 +261,9 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   });
 
   /** An answer from a world whose facts the server writes for the one who asks: the team, what was done lately, or what was said with Mira. */
-  const fromWorld = (c: Context<Env>, world: OwnWorld, question: string, turns: ChatTurn[], keep?: Keep, also: Also = none) => {
+  const fromWorld = (c: Context<Env>, world: OwnWorld, question: string, turns: ChatTurn[], keep?: Keep, also: Also = none, sure: Sure | null = null) => {
     const made = ({ team: teamPrompt, activity: activityPrompt, memory: memoryPrompt, calendar: calendarPrompt } as const)[world](x, c.get('user'), question, turns);
-    return answer(c, { ...withAlso(made, also.briefs), deep: false }, { about: 'use', world, also: also.worlds, sources: [] }, keep);
+    return answer(c, { ...withAlso(made, also.briefs), deep: false }, { about: 'use', world, also: also.worlds, sources: [], ...(sure && { sure }) }, keep);
   };
   const ownWorld = (w: WorldKey): w is OwnWorld => w === 'team' || w === 'activity' || w === 'memory' || w === 'calendar';
   /** Whether Mira keeps what this one says with her: on for the team, and not turned off by them. */
@@ -298,6 +299,22 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     })
     : (): Keep | undefined => undefined);
 
+  /** What the oracle learned from Mira (oracle.ts), for the 슈퍼관리자: the words people ask by, and the pages they are of. */
+  app.get('/api/ai/oracle', (c) => {
+    x.requireSuper(c);
+    c.header('cache-control', 'no-store');
+    return c.json({ words: oracleWords(x, 'ko') });
+  });
+  /** A word learned wrong, taken back: not found by, nor learned again. */
+  app.delete('/api/ai/oracle/:id', (c) => {
+    x.requireSuper(c);
+    const id = Number(c.req.param('id'));
+    const title = oracleWords(x, 'ko').find((w) => w.id === id)?.title;
+    const word = refuse(x, id);
+    if (word) x.audit(c.get('user').id, 'oracle-refuse', null, `${word.word} ${title ?? word.slug}`);
+    return c.json({ ok: true });
+  });
+
   /** What one has said with Mira, which is theirs alone to see and to forget. */
   app.get('/api/mira/talks', (c) => {
     c.header('cache-control', 'no-store');
@@ -321,9 +338,11 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const keep = keeping(c, question, null);
     const { help: request, also } = await asking(c, question, turns, { screen: screen ?? 'any' });
     if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
-    if (ownWorld(request.world)) return fromWorld(c, request.world, question, turns, keep(request.world), also);
-    if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true }, { text: request.direct }], keep('use'));
-    return answer(c, { ...withAlso({ system: request.system, prompt: request.prompt }, also.briefs), deep: false }, { sources: request.sources, also: also.worlds, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) }, keep('use'));
+    if (ownWorld(request.world)) return fromWorld(c, request.world, question, turns, keep(request.world), also, request.sure);
+    // How sure the AI was of how it read the question, said with what was found: for the evaluations, and what learns by it.
+    const sure = request.sure ? { sure: request.sure } : {};
+    if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true, ...sure }, { text: request.direct }], keep('use'));
+    return answer(c, { ...withAlso({ system: request.system, prompt: request.prompt }, also.briefs), deep: false }, { sources: request.sources, also: also.worlds, ...sure, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) }, keep('use'));
   });
 
   /**
@@ -338,15 +357,16 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const kind = b.kind === 'docs' ? 'docs' : screen && isOn(screen, 'kanban') ? screen : 'kanban';
     const keep = keeping(c, question, b.id);
     const { help, also } = await asking(c, question, turns, { screen: kind, board: b.personal_of ? '내 작업' : b.name, boardId: b.id });
-    if (help && ownWorld(help.world)) return fromWorld(c, help.world, question, turns, keep(help.world), also);
+    if (help && ownWorld(help.world)) return fromWorld(c, help.world, question, turns, keep(help.world), also, help.sure);
+    const sure = help?.sure ? { sure: help.sure } : {};
     if (!help || help.about === 'work') {
       const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns, { talks: remembers(c) });
       if (!request) throw fail(404, '보드를 찾을 수 없습니다.');
-      if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [] }, { text: request.direct }], keep('board'));
-      return answer(c, { ...withAlso(request, also.briefs), deep: false }, { about: 'work', world: 'board', also: also.worlds, sources: [] }, keep('board'));
+      if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [], ...sure }, { text: request.direct }], keep('board'));
+      return answer(c, { ...withAlso(request, also.briefs), deep: false }, { about: 'work', world: 'board', also: also.worlds, sources: [], ...sure }, keep('board'));
     }
-    if ('direct' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, notFound: true }, { text: help.direct }], keep('use'));
-    return answer(c, { ...withAlso({ system: help.system, prompt: help.prompt }, also.briefs), deep: false }, { about: 'use', world: 'use', also: also.worlds, sources: help.sources, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) }, keep('use'));
+    if ('direct' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, notFound: true, ...sure }, { text: help.direct }], keep('use'));
+    return answer(c, { ...withAlso({ system: help.system, prompt: help.prompt }, also.briefs), deep: false }, { about: 'use', world: 'use', also: also.worlds, sources: help.sources, ...sure, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) }, keep('use'));
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

@@ -2295,5 +2295,10 @@ export default {
  "남은 대화가 없습니다.": "Keine Gespräche gespeichert.",
  "모두 삭제": "Alle löschen",
  "정말 모두 삭제": "Alles löschen bestätigen",
- "남은 대화를 모두 지웠습니다.": "Alle gespeicherten Gespräche wurden gelöscht."
+ "남은 대화를 모두 지웠습니다.": "Alle gespeicherten Gespräche wurden gelöscht.",
+ "미라가 배운 말": "Von Mira gelernte Wörter",
+ "사용법에 없는 말로 물어도, 미라가 어느 페이지인지 확신하고 사용법 검색도 같은 페이지를 찾은 질문이 두 번 나오면, 그 말을 그 페이지의 말로 배웁니다. 다음부터는 AI 없이도 그 말로 페이지를 찾습니다. 잘못 배운 말은 지우면 다시 배우지 않습니다.": "Fragt jemand mit einem Wort, das die Anleitung nicht verwendet, und war sich Mira in zwei Fragen sicher, welche Seite gemeint ist, und hat die Suche in der Anleitung dieselbe Seite gefunden, lernt sie das Wort als Wort dieser Seite. Danach wird die Seite auch ohne KI über dieses Wort gefunden. Ein falsch gelerntes Wort wird nach dem Löschen nicht wieder gelernt.",
+ "아직 배운 말이 없습니다.": "Noch keine gelernten Wörter.",
+ "질문 {0}개에서 배움 · {1}": "Aus {0} Fragen gelernt · {1}",
+ "{0} 미라가 배운 말을 지웠습니다: {1} → {2}": "{0} hat ein von Mira gelerntes Wort gelöscht: {1} → {2}"
 } as Record<string, string>;

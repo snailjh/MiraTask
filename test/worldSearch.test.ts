@@ -23,9 +23,11 @@ test('a question is read over what every world has of it, and answered with the 
     for await (const chunk of req) text += chunk;
     const request = JSON.parse(text || '{}');
     if (!request.messages) return res.writeHead(404).end('{}');
-    const line = (delta: object, finish_reason: string | null = null) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason }] })}\n\n`;
+    const line = (delta: object, finish_reason: string | null = null, logprobs?: object) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason, ...(logprobs && { logprobs }) }] })}\n\n`;
     const [{ content: system }, { content: asked }] = request.messages;
-    const end = (content: string) => res.end(line({ content }) + line({}, 'stop') + 'data: [DONE]\n\n');
+    // Where asked how sure it was: all it wrote one token, held at 0.8.
+    const said = (content: string) => request.logprobs && { content: [{ token: content, bytes: [...new TextEncoder().encode(content)], logprob: Math.log(0.8) }] };
+    const end = (content: string) => res.end(line({ content }, null, said(content)) + line({}, 'stop') + 'data: [DONE]\n\n');
     if (system.startsWith(HELP_READ_SYSTEM)) {
       reads.push(asked);
       const q = asked.split('# 질문\n').at(-1);
@@ -78,7 +80,7 @@ test('a question is read over what every world has of it, and answered with the 
   const both = await member('POST', `/boards/${board}/ask`, { question: '문 닫기 맡은 사람 지금 접속해 있어?', screen: 'kanban' });
   assert.equal(both.status, 200);
   assert.match(reads.at(-1)!, /# 먼저 찾아본 것 \(서버가 각 세계에서 찾음\)\n- 이 보드: #1 문 닫기 · '할 일' 열 · 담당 관리자\n- 최근 활동: 최근 7일 기록 \d+건, #1 문 닫기 \(웹 보드\): [^\n]+\n\n# 질문\n/, 'only where something it names was found: not the team, which it names no one of, nor the talks, of which there are none');
-  assert.deepEqual(both.data[0], { about: 'work', world: 'board', also: ['team'], sources: [] }, 'the world that answers, and the one besides; none that is not in view, and not twice');
+  assert.deepEqual(both.data[0], { about: 'work', world: 'board', also: ['team'], sources: [], sure: { page: null, has: null, world: 0.8 } }, 'the world that answers, and the one besides; none that is not in view, and not twice');
   const answered = told.at(-1)!;
   assert.ok(answered.system.endsWith(ALSO_RULE), 'told that those are facts too');
   assert.match(answered.prompt, /# 함께 찾은 것: 팀\n## 질문에 나온 카드의 담당자와 지금 접속해 있는지 \(서버가 확인함\)\n- #1 문 닫기: 담당 관리자님, 지금 접속해 있지 않음\n함께 일하는 사람 2명 가운데 지금 Mira Task를 열어 둔 사람 1명\.\n## 지금 접속해 있음 \(1명\)\n- 팀원 \(일반멤버, 묻는 사람\)\n[\s\S]*\n\n# 질문\n문 닫기 맡은 사람 지금 접속해 있어\?$/);
@@ -107,12 +109,13 @@ test('a question is read over what every world has of it, and answered with the 
 
   // Of how to do something that the manual has no page of: said so, not answered from the team that it names.
   const how2 = await member('POST', `/boards/${board}/ask`, { question: '접속한 사람 보려면 어디를 봐?', screen: 'kanban' });
-  assert.deepEqual(how2.data[0], { about: 'use', world: 'use', sources: [], notFound: true });
+  assert.deepEqual(how2.data[0], { about: 'use', world: 'use', sources: [], notFound: true, sure: { page: null, has: 0.8, world: 0.8 } });
   assert.equal(told.length, 5, 'nothing asked of the AI');
 
   // Of the team, of the one who does a card: the card's, joined to whether they are online, told with the board's.
   const holder = await member('POST', `/boards/${board}/ask`, { question: '문 닫기 담당자 지금 접속해 있나?', screen: 'kanban' });
   assert.deepEqual([holder.data[0].world, holder.data[0].also], ['team', ['board']]);
+  assert.deepEqual(holder.data[0].sure, { page: null, has: null, world: 0.8 }, 'how sure the reader was, of what it wrote');
   assert.match(told.at(-1)!.prompt, /# 함께 찾은 것: 이 보드\n## 질문에 나온 카드의 담당자와 지금 접속해 있는지 \(서버가 확인함\)\n- #1 문 닫기: 담당 관리자님, 지금 접속해 있지 않음\n- #1 문 닫기 \(웹 보드\)/);
   await member('POST', `/boards/${board}/ask`, { question: '문 닫기를 만든 사람 지금 접속해 있나?', screen: 'kanban' });
   assert.doesNotMatch(told.at(-1)!.prompt, /질문에 나온 카드의 담당자/, 'not where it asks of another than who does it');
