@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.55] - 2026-12-30
+
+- Fragt man, ob die Person, die eine Karte hat, gerade online ist, etwa „Ist die Person mit der Suchkarte, nach der ich gestern gefragt habe, online?“, nennt **Mira** jetzt, wer die Karte hat, und sagt, ob diese Person online ist. Vorher nannte sie manchmal jemand anderen, der online war.
+- Fragt man, was an einem Tag im Kalender steht, etwa „Was habe ich morgen?“, antwortet **Mira** jetzt immer aus **Mein Kalender**. Vorher antwortete sie manchmal mit der Handbuchseite zum Kalender, ließ eine Schaltfläche blinken und verlinkte Handbuchseiten unter der Antwort. Fragt man, wie man etwas im Kalender macht, antwortet sie weiterhin aus dem Handbuch.
+
 ## [0.2.54] - 2026-12-30
 
 - **Mira** beantwortet jetzt Fragen zu deinem Kalender, etwa „Was steht heute bei mir an?“, „Habe ich morgen ein Meeting?“ oder „Welche freien Tage gibt es diesen Monat?“. Sie liest, was **Mein Kalender** dir zeigt: deine eigenen Termine, die verbundenen Kalender, Start- und Fälligkeitstage deiner Karten und die freien Tage. Sie liest nur den Kalender der fragenden Person und gibt die Termine anderer nicht weiter, auch nicht an Administratoren. Fragt man nach Kalender und Board zugleich, beantwortet sie beides.

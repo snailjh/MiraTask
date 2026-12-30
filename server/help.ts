@@ -3,6 +3,7 @@
 // says itself, with links to them, so that the answer can be checked, and a model cannot make one up.
 import { flat, opening, SELF_RULE, talkLine, type Turn } from '../shared/aiText.ts';
 import type { HelpSource, Role, User } from '../shared/types.ts';
+import { periodOf } from '../shared/dates.ts';
 import { wordsOf } from './chat.ts';
 import type { Ctx } from './ctx.ts';
 import { ask } from './llm.ts';
@@ -205,9 +206,13 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // Nor the talks, nor one's calendar, where the question asks nothing of them by its words: '내가 하고 있는 일을
   // 정리해서 알려줘', asked after '내가 오늘 무슨 말 했더라', is of the board, and so is '박멤버가 맡은 일은?', which a
   // small model reads as of the calendar for the due days in it.
+  // So too one's calendar, asked of by its words and of a day, held or empty: '내일 일정 알려줘', read as of the
+  // manual for its pages of 일정, was answered by the page of the calendar, which then blinked, the days told besides.
+  // Of no day it is the AI's to read: '캘린더 연결할 수 있어?' is of the manual.
   const notOfIt = (readAs === 'memory' || readAs === 'calendar') && looked !== null && !looked.cues.includes(readAs) && worlds.includes('board');
-  const world: WorldKey = notOfIt ? 'board'
-    : !ASKS_HOW.test(question) && looked?.hits.includes('memory') && readAs !== 'memory' && !looked.cues.includes(readAs) ? 'memory' : readAs;
+  const ownOf = (w: 'memory' | 'calendar') => !ASKS_HOW.test(question) && !!looked && readAs !== w && !looked.cues.includes(readAs)
+    && (w === 'memory' ? looked.hits.includes(w) : looked.cues.includes(w) && periodOf(question) !== null);
+  const world: WorldKey = notOfIt ? 'board' : ownOf('memory') ? 'memory' : ownOf('calendar') ? 'calendar' : readAs;
   const about: About = world === 'board' ? 'work' : 'use';
   // The worlds whose facts the answer needs besides: those the question asks of by its words, as the code reads them.
   // Not the AI's: a small model, asked, reads one world more into most questions, and its pages then move.

@@ -9,8 +9,11 @@
 //   npm run ai-eval:help -- --pages                                       the pages only: no answers, quicker
 //   npm run ai-eval:help -- --ways both 슬랙 DM                            one way, the questions with these words
 //   LLM_TEMPERATURE=0 LLM_SEED=42 ...                                 every request at one temperature and seed, for A/B runs
+//   EVAL_CLOCK=2027-03-10T10:00:00 ... (the default)                   the clock the run starts at, each question a minute on; real for the real one
 //
 // The scores and the answers go to e2e/.out/ai/help.json and help.md; the ones before stay as help.prev.* to compare.
+// First, so that the server reads the clock of the evaluation from the start.
+import { clock } from './clock.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -33,6 +36,10 @@ const asked = questions.filter((x) => !only.length || only.some((w) => x.q.inclu
 
 const llm = { ...llmFromEnv(), labelDelay: 36_000_000 };
 const db = openDb(':memory:');
+// Since when 오메가 records, which the AI is told, by the clock of the evaluation too.
+if (clock.isSet) db.prepare("UPDATE settings SET value = ? WHERE key = 'worldSince'").run(new Date().toISOString());
+/** Each question asked at a minute of its own, the same in every run. */
+let minute = 0;
 const app = createApp(db, mkdtempSync(join(tmpdir(), 'mira-help-eval-')), llm);
 const client = () => {
   const cookies = new Map();
@@ -60,7 +67,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const pages = () => db.prepare('SELECT COUNT(*) AS n FROM manual_pages').get().n;
 const meant = () => db.prepare('SELECT COUNT(DISTINCT card_id) AS n FROM card_vectors WHERE card_id IN (SELECT card_id FROM manual_pages)').get().n;
 for (let i = 0; i < 180 && (!pages() || meant() < pages()); i++) { if (i % 15 === 14) console.log(`뜻을 만드는 중: ${meant()}/${pages()}쪽`); await wait(1000); }
-console.log(`사용법 ${pages()}쪽, 뜻 ${meant()}쪽 · ${llm.url} ${llm.model ?? '(자동)'}`);
+console.log(`사용법 ${pages()}쪽, 뜻 ${meant()}쪽 · ${llm.url} ${llm.model ?? '(자동)'} · 시각 ${clock.said}`);
 if (!pages()) throw new Error('사용법이 써지지 않았습니다.');
 
 // ---- Asking ----
@@ -112,6 +119,7 @@ const results = [];
 for (const way of WAYS) {
   process.env.HELP_READ = way;
   for (const x of asked) {
+    clock.minute(++minute);
     const r = await ask(x.q, x.before);
     const s = scoreOf(x, r);
     results.push({ way, q: x.q, expected: x.none ? null : x.pages, ...r, ...s });
@@ -146,7 +154,7 @@ const table = [head, head.replace(/[^|]/g, '-'), ...summary.map((s) =>
 console.log(`\n${table}\n(질문 ${asked.length}개: 답이 있는 것 ${asked.filter((x) => !x.none).length}, 없는 것 ${asked.filter((x) => x.none).length})`);
 
 for (const name of ['help.json', 'help.md']) if (existsSync(join(OUT, name))) renameSync(join(OUT, name), join(OUT, name.replace('help.', 'help.prev.')));
-writeFileSync(join(OUT, 'help.json'), JSON.stringify({ at: new Date().toISOString(), model: llm.model ?? null, pagesOnly: PAGES_ONLY, summary, results }, null, 2));
+writeFileSync(join(OUT, 'help.json'), JSON.stringify({ at: new Date().toISOString(), clock: clock.said, model: llm.model ?? null, pagesOnly: PAGES_ONLY, summary, results }, null, 2));
 const md = [`# 도움말 평가 ${new Date().toISOString().slice(0, 16)}`, '', table, '', ...asked.flatMap((x) => [
   `## ${x.before ? `(${x.before.join(' / ')} 다음) ` : ''}${x.q}`, `정답: ${x.none ? '없음' : x.pages.join(' | ')}`, '',
   ...results.filter((r) => r.q === x.q).flatMap((r) => [

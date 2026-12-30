@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.55] - 2026-12-30
+
+- Quand on demande si la personne qui a une carte est connectée, comme « La personne qui a la carte de recherche dont j’ai parlé hier est-elle connectée ? », **Mira** nomme maintenant qui a cette carte et dit si elle est connectée. Avant, elle pouvait nommer quelqu’un d’autre qui était connecté.
+- Quand on demande ce qu’on a à son agenda un jour donné, comme « Qu’est-ce que j’ai demain ? », **Mira** répond maintenant toujours à partir de **Mon calendrier**. Avant, elle répondait parfois avec la page du manuel sur le calendrier, faisait clignoter un bouton et ajoutait des pages du manuel sous la réponse. Quand on demande comment faire quelque chose dans le calendrier, elle répond toujours à partir du manuel.
+
 ## [0.2.54] - 2026-12-30
 
 - **Mira** répond maintenant aux questions sur votre agenda, comme « Qu’est-ce que j’ai aujourd’hui ? », « J’ai une réunion demain ? » ou « Quels sont les jours fériés ce mois-ci ? ». Elle lit ce que **Mon calendrier** vous montre : vos propres événements, les calendriers connectés, les dates de début et d’échéance de vos cartes, et les jours de congé. Elle ne lit que le calendrier de la personne qui demande et ne révèle celui de personne d’autre, pas même à un administrateur. Une question sur l’agenda et le tableau à la fois reçoit les deux réponses.

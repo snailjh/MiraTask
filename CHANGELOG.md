@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.55] - 2026-12-30
+
+- Asked whether the person who has a card is online now, such as “Is the person on the search card I asked about yesterday online?”, **Mira** now names who has that card and says whether they are online. Before, it could name someone else who was online.
+- Asked what is on your calendar on a day, such as “What do I have tomorrow?”, **Mira** now always answers from **My calendar**. Before, it sometimes answered from the manual's page about the calendar instead, made a button on the screen flash and linked manual pages under the answer. Asked how to do something with the calendar, it still answers from the manual.
+
 ## [0.2.54] - 2026-12-30
 
 - **Mira** now answers about your calendar, such as “What's on my calendar today?”, “Do I have a meeting tomorrow?” or “Which days are off this month?”. It reads what **My calendar** shows you: your own events, the calendars you connected, the start and due days of your cards, and the days off. It reads only the calendar of the person asking, and tells nobody else's, not even to an administrator. A question about both your calendar and the board is answered with both.

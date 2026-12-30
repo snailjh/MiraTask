@@ -9,8 +9,11 @@
 //   npm run ai-eval:world -- 마감 누가                                  the questions with these words
 //   LLM_MODEL=... npm run ai-eval:world                                another model, to compare
 //   LLM_TEMPERATURE=0 LLM_SEED=42 ...                                 every request at one temperature and seed, for A/B runs
+//   EVAL_CLOCK=2027-03-10T10:00:00 ... (the default)                   the clock the run starts at, each question a minute on; real for the real one
 //
 // The scores and the answers go to e2e/.out/ai/world.json and world.md; the ones before stay as world.prev.* to compare.
+// First, so that the server reads the clock of the evaluation from the start.
+import { clock } from './clock.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -32,6 +35,10 @@ const asked = questions.filter((x) => !only.length || only.some((w) => x.q.inclu
 const llm = { ...llmFromEnv(), labelDelay: 36_000_000 };
 process.env.HELP_GREETING = 'off';
 const db = openDb(':memory:');
+// Since when 오메가 records, which the AI is told, by the clock of the evaluation too.
+if (clock.isSet) db.prepare("UPDATE settings SET value = ? WHERE key = 'worldSince'").run(new Date().toISOString());
+/** Each question asked at a minute of its own, the same in every run. */
+let minute = 0;
 const app = createApp(db, mkdtempSync(join(tmpdir(), 'mira-world-eval-')), llm);
 const client = () => {
   const cookies = new Map();
@@ -159,19 +166,20 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const pages = () => db.prepare('SELECT COUNT(*) AS n FROM manual_pages').get().n;
 const meant = () => db.prepare('SELECT COUNT(DISTINCT card_id) AS n FROM card_vectors WHERE card_id IN (SELECT card_id FROM manual_pages)').get().n;
 for (let i = 0; i < 180 && (!pages() || meant() < pages()); i++) { if (i % 15 === 14) console.log(`뜻을 만드는 중: ${meant()}/${pages()}쪽`); await wait(1000); }
-console.log(`사용법 ${pages()}쪽, 뜻 ${meant()}쪽 · ${llm.url} ${llm.model ?? '(자동)'}`);
+console.log(`사용법 ${pages()}쪽, 뜻 ${meant()}쪽 · ${llm.url} ${llm.model ?? '(자동)'} · 시각 ${clock.said}`);
 if (!pages()) throw new Error('사용법이 써지지 않았습니다.');
 
 // ---- Asking ----
 
 /** The world as the first line of the answer names it: by its name, or as it was said before worlds had names. */
-const worldOf = (first) => first?.world ?? (first?.about === 'work' ? 'board' : first?.about === 'use' ? 'use' : null);
+const worldOf = (first) => first?.world ?? (first?.about === 'work' ? 'board' : first?.about === 'use' || first?.sources ? 'use' : null);
 
 async function ask(q, before = [], on = null, as = null) {
   const started = performance.now();
   // A turn before: what was asked, or what was asked and what Mira said to it.
   const turns = before.flatMap((t) => (typeof t === 'string' ? [{ role: 'me', text: t }, { role: 'ai', text: '…' }] : [{ role: 'me', text: t.me }, { role: 'ai', text: t.ai }]));
-  const res = await (as === 'third' ? third : member)('POST', `/boards/${on === 'ops' ? ops : board}/ask`, { question: q, turns, screen: 'kanban' });
+  // On no board: in Mira's chat with the board list in view, where the manual is the world most asked of.
+  const res = await (as === 'third' ? third : member)('POST', on === 'none' ? '/ai/help' : `/boards/${on === 'ops' ? ops : board}/ask`, { question: q, turns, screen: on === 'none' ? 'any' : 'kanban' });
   if (!res.ok) return { error: `${res.status} ${(await res.text()).slice(0, 200)}`, world: null, sources: [], text: '', findMs: 0, totalMs: 0 };
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
@@ -192,18 +200,19 @@ async function ask(q, before = [], on = null, as = null) {
     }
     if (WORLDS_ONLY && first) { await reader.cancel(); break; }
   }
-  return { world: worldOf(first), also: first?.also ?? [], again: first?.again ?? null, sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
+  return { world: worldOf(first), also: first?.also ?? [], again: first?.again ?? null, place: first?.place ?? null, sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
 }
 
 /** The worlds Mira has now, which a question is scored against; the others are what is to come. */
 const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity,memory,calendar').split(','));
 const results = [];
 for (const x of asked) {
+  clock.minute(++minute);
   const r = await ask(x.q, x.before, x.board, x.as);
   const right = x.worlds ?? [x.world];
   const isNow = right.some((w) => HAS.has(w));
   const isRight = !r.error && right.includes(r.world);
-  const said = WORLDS_ONLY || !(x.says || x.notSays) ? {} : { rightly: isRight && (!x.says || new RegExp(x.says).test(r.text)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) && !(x.most && new Set(r.text.match(/#\d+/g)).size > x.most) };
+  const said = WORLDS_ONLY || !(x.says || x.notSays) ? {} : { rightly: isRight && (!x.says || new RegExp(x.says).test(r.text)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) && !(x.most && new Set(r.text.match(/#\d+/g)).size > x.most) && !(x.noPlace && r.place) };
   // Of a question that asks of two worlds: the facts of both in the answer.
   const both = WORLDS_ONLY || !x.andSays ? {} : { both: !!said.rightly && new RegExp(x.andSays).test(r.text) };
   results.push({ q: x.q, expected: right, isNow, ...r, isRight, ...said, ...both });
@@ -219,11 +228,13 @@ const again = [];
 let changed = null;
 if (!WORLDS_ONLY) {
   for (const x of asked) {
+    clock.minute(++minute);
     const r = await ask(x.q, x.before, x.board, x.as);
     const before = results.find((o) => o.q === x.q);
     again.push({ q: x.q, memory: (x.worlds ?? [x.world]).includes('memory') || before.also.includes('memory') || before.world === 'memory', same: !!r.again, sameText: r.text === before.text, totalMs: r.totalMs, firstMs: before.totalMs });
   }
   const landing = db.prepare("SELECT id FROM cards WHERE title = '랜딩 문구 고치기'").get().id;
+  clock.minute(++minute);
   await admin('PATCH', `/cards/${landing}`, { assigneeId: idOf('third@example.com') });
   const r = await ask('랜딩 문구 고치기는 누가 맡았어?');
   changed = { anew: !r.again, says: /이영희/.test(r.text), text: r.text };
@@ -267,7 +278,7 @@ if (againSummary) {
 }
 
 for (const name of ['world.json', 'world.md']) if (existsSync(join(OUT, name))) renameSync(join(OUT, name), join(OUT, name.replace('world.', 'world.prev.')));
-writeFileSync(join(OUT, 'world.json'), JSON.stringify({ at: new Date().toISOString(), worldsOnly: WORLDS_ONLY, summary, again: againSummary, results, asked: again }, null, 2));
+writeFileSync(join(OUT, 'world.json'), JSON.stringify({ at: new Date().toISOString(), clock: clock.said, worldsOnly: WORLDS_ONLY, summary, again: againSummary, results, asked: again }, null, 2));
 writeFileSync(join(OUT, 'world.md'), [`# 세계 평가 ${new Date().toISOString().slice(0, 16)} · ${llm.model ?? '(자동)'}`, '', table, '', ...results.flatMap((r) => [
   `## ${r.isNow ? (r.isRight ? '○' : '×') : '·'} ${r.q}`, `정답: ${r.expected.join(' | ')} · 간 곳: ${r.error ?? r.world}${r.sources.length ? ` (${r.sources.join(', ')})` : ''}`, '', ...(r.text ? [r.text, ''] : []),
 ])].join('\n'));

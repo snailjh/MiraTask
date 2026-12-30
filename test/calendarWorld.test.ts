@@ -29,7 +29,7 @@ test('one asks Mira of one\'s own calendar: the days asked of, what is on each, 
     if (system.startsWith(HELP_READ_SYSTEM)) {
       reads.push(asked);
       const q = asked.split('# 질문\n').at(-1);
-      return end(JSON.stringify(/어떻게/.test(q) ? { need: q, pages: [], has: '없음', world: '사용법' } : { need: q, pages: [], world: '내 일정' }));
+      return end(JSON.stringify(/어떻게/.test(q) ? { need: q, pages: [], has: '없음', world: '사용법' } : /알려줘/.test(q) ? { need: '내 일정 보기', pages: ['캘린더'], has: '있음', world: '사용법' } : { need: q, pages: [], world: '내 일정' }));
     }
     told.push({ system, prompt: asked });
     end('답입니다.');
@@ -85,6 +85,15 @@ test('one asks Mira of one\'s own calendar: the days asked of, what is on each, 
   // Of tomorrow: a day's event, the card due, and the day off.
   await member('POST', `/boards/${board}/ask`, { question: '내일 일정 있어?', screen: 'kanban' });
   assert.match(told.at(-1)!.prompt, /## [^\n]+ · 휴일: 창립 기념일\n- 하루 종일 워크숍 \(개인 일정\)\n- 마감: 보고서 제출 \(내 카드\)/);
+
+  // Read as of the manual, as a small model reads it for the pages of 일정, where the calendar has what is asked: the
+  // calendar answers, and nothing on the screen blinks.
+  const read = await member('POST', '/ai/help', { question: '내일 일정 알려줘', screen: 'any' });
+  assert.deepEqual([read.data[0].world, read.data[0].place], ['calendar', undefined]);
+  assert.equal(told.at(-1)!.system, CALENDAR_SYSTEM);
+  // Of no day, it is as the AI reads it.
+  const noDay = (await member('POST', '/ai/help', { question: '일정 알려줘', screen: 'any' })).data[0];
+  assert.deepEqual([noDay.world, noDay.sources.map((p: { title: string }) => p.title)], [undefined, ['캘린더']], 'the manual answers');
 
   // Of no day nor meeting: the calendar not among the worlds the question is read over, and not what answers.
   const work = await member('POST', `/boards/${board}/ask`, { question: '팀원이 맡은 일은?', screen: 'kanban' });

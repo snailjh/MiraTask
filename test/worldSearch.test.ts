@@ -31,6 +31,7 @@ test('a question is read over what every world has of it, and answered with the 
       const q = asked.split('# 질문\n').at(-1);
       return end(JSON.stringify(/물어본/.test(q) ? { need: q, pages: [], world: '최근 활동' }
         : /하고 있는 일/.test(q) ? { need: q, pages: [], world: '나와 나눈 이야기' }
+        : /접속해 있나/.test(q) ? { need: q, pages: [], world: '팀' }
         : /찾아/.test(q) ? { need: q, pages: ['담당자 정하기'], has: '있음', world: '사용법' }
         : /보려면/.test(q) ? { need: q, pages: [], has: '없음', world: '사용법' }
         : /접속/.test(q) ? { need: q, pages: [], world: '이 보드', also: ['팀', '없는 세계', '이 보드'] }
@@ -80,7 +81,7 @@ test('a question is read over what every world has of it, and answered with the 
   assert.deepEqual(both.data[0], { about: 'work', world: 'board', also: ['team'], sources: [] }, 'the world that answers, and the one besides; none that is not in view, and not twice');
   const answered = told.at(-1)!;
   assert.ok(answered.system.endsWith(ALSO_RULE), 'told that those are facts too');
-  assert.match(answered.prompt, /# 함께 찾은 것: 팀\n함께 일하는 사람 2명 가운데 지금 Mira Task를 열어 둔 사람 1명\.\n## 지금 접속해 있음 \(1명\)\n- 팀원 \(일반멤버, 묻는 사람\)\n[\s\S]*\n\n# 질문\n문 닫기 맡은 사람 지금 접속해 있어\?$/);
+  assert.match(answered.prompt, /# 함께 찾은 것: 팀\n## 질문에 나온 카드의 담당자와 지금 접속해 있는지 \(서버가 확인함\)\n- #1 문 닫기: 담당 관리자님, 지금 접속해 있지 않음\n함께 일하는 사람 2명 가운데 지금 Mira Task를 열어 둔 사람 1명\.\n## 지금 접속해 있음 \(1명\)\n- 팀원 \(일반멤버, 묻는 사람\)\n[\s\S]*\n\n# 질문\n문 닫기 맡은 사람 지금 접속해 있어\?$/);
   assert.match(answered.prompt, /# 질문과 관련된 카드의 내용\n- #1 문 닫기/, 'the board answers as it did');
 
   // Of the manual and the board: the manual answers, and the card it asks of is told besides, as it is now.
@@ -108,6 +109,13 @@ test('a question is read over what every world has of it, and answered with the 
   const how2 = await member('POST', `/boards/${board}/ask`, { question: '접속한 사람 보려면 어디를 봐?', screen: 'kanban' });
   assert.deepEqual(how2.data[0], { about: 'use', world: 'use', sources: [], notFound: true });
   assert.equal(told.length, 5, 'nothing asked of the AI');
+
+  // Of the team, of the one who does a card: the card's, joined to whether they are online, told with the board's.
+  const holder = await member('POST', `/boards/${board}/ask`, { question: '문 닫기 담당자 지금 접속해 있나?', screen: 'kanban' });
+  assert.deepEqual([holder.data[0].world, holder.data[0].also], ['team', ['board']]);
+  assert.match(told.at(-1)!.prompt, /# 함께 찾은 것: 이 보드\n## 질문에 나온 카드의 담당자와 지금 접속해 있는지 \(서버가 확인함\)\n- #1 문 닫기: 담당 관리자님, 지금 접속해 있지 않음\n- #1 문 닫기 \(웹 보드\)/);
+  await member('POST', `/boards/${board}/ask`, { question: '문 닫기를 만든 사람 지금 접속해 있나?', screen: 'kanban' });
+  assert.doesNotMatch(told.at(-1)!.prompt, /질문에 나온 카드의 담당자/, 'not where it asks of another than who does it');
 
   // Of what was asked before, read as of the activity that it asks nothing of: the talks answer, the board besides.
   const memberId = (db.prepare("SELECT id FROM users WHERE name = '팀원'").get() as { id: number }).id;

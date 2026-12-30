@@ -35,7 +35,8 @@ export interface WorldEvent {
   after: string | null;
 }
 
-const AT = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+/** When, by the server's clock as the rest of it reads it, not SQLite's own: the same, but one clock to set. */
+const AT = 'omega_now()';
 const INTO = 'INSERT INTO main.world_events (at, actor_id, by, kind, action, board_id, card_id, card_number, card_title, user_id, field, before, after)';
 /** Not the manual's board, which the server writes anew at startup. */
 const ours = (board: string) => `NOT EXISTS (SELECT 1 FROM main.boards WHERE id = ${board} AND manual IS NOT NULL)`;
@@ -110,6 +111,7 @@ const TRIGGERS = [
 export function installOmega(db: DatabaseSync) {
   db.function('omega_actor', { deterministic: false }, () => acting.getStore()?.userId ?? null);
   db.function('omega_by', { deterministic: false }, () => acting.getStore()?.by ?? 'system');
+  db.function('omega_now', { deterministic: false }, () => new Date().toISOString());
   for (const t of TRIGGERS) db.exec(t);
 }
 

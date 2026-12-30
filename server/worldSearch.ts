@@ -139,8 +139,28 @@ export async function lookInWorlds(x: X, me: User, question: string, worlds: Wor
     lines[w] = line;
     if (hit) hits.push(w);
   }
+  // Who does the cards the question names, and whether they have Mira Task open now, joined here: told the card in one
+  // place and the team in another, a small model names someone else as online. Only where it asks who does them: of
+  // '완료로 옮긴 사람', the one who does it is answered instead.
+  const holders = () => {
+    if (!board?.named || !/맡|담당/.test(question)) return null;
+    const on = x.online();
+    on.add(me.id);
+    const lines = board.found.slice(0, 2).flatMap((id) => {
+      const c = x.get<{ number: number; title: string; assignee_id: number | null; name: string | null }>(
+        'SELECT c.number, c.title, c.assignee_id, u.name FROM cards c LEFT JOIN users u ON u.id = c.assignee_id WHERE c.id = ?', id);
+      if (!c) return [];
+      const who = c.assignee_id === null || !c.name ? '담당자 없음' : `담당 ${c.name}님${c.assignee_id === me.id ? '(묻는 사람)' : ''}, 지금 ${on.has(c.assignee_id) ? '접속해 있음' : '접속해 있지 않음'}`;
+      return [`- #${c.number} ${flat(c.title)}: ${who}`];
+    });
+    return lines.length ? ['## 질문에 나온 카드의 담당자와 지금 접속해 있는지 (서버가 확인함)', ...lines].join('\n') : null;
+  };
   const brief = (world: WorldKey): string | null => {
-    if (world === 'team') return within(teamFacts(x, me));
+    if (world === 'team') {
+      // Under its heading, which is put by that of what was found besides.
+      const [head, ...rest] = teamFacts(x, me).split('\n');
+      return within([head, holders(), ...rest].filter(Boolean).join('\n'));
+    }
     if (world === 'activity') return within(activityFacts(x, me, question));
     if (world === 'memory') return within(memoryFacts(x, me, question));
     if (world === 'calendar') return within(calendarFacts(x, me, question));
@@ -155,7 +175,8 @@ export async function lookInWorlds(x: X, me: User, question: string, worlds: Wor
       });
       // Asked of the state of the board and naming no card, the cards its words meet besides are not what it asks.
       if (board.state && !board.named) return within(['# 이 보드의 카드 (서버가 확인한 사실)', ...board.state].join('\n'));
-      return within(['# 이 보드의 카드 (서버가 확인한 사실)', ...(board.state ?? []), ...(told.length ? [board.state ? '## 질문의 낱말과 맞는 카드' : '', ...told].filter(Boolean) : board.state ? [] : ['- 질문에 맞는 카드를 찾지 못했습니다.'])].join('\n'));
+      const online = cues.includes('team') ? holders() : null;
+      return within(['# 이 보드의 카드 (서버가 확인한 사실)', ...(online ? [online] : []), ...(board.state ?? []), ...(told.length ? [board.state ? '## 질문의 낱말과 맞는 카드' : '', ...told].filter(Boolean) : board.state ? [] : ['- 질문에 맞는 카드를 찾지 못했습니다.'])].join('\n'));
     }
     return null;
   };
