@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.54] - 2026-12-30
+
+- **Mira** répond maintenant aux questions sur votre agenda, comme « Qu’est-ce que j’ai aujourd’hui ? », « J’ai une réunion demain ? » ou « Quels sont les jours fériés ce mois-ci ? ». Elle lit ce que **Mon calendrier** vous montre : vos propres événements, les calendriers connectés, les dates de début et d’échéance de vos cartes, et les jours de congé. Elle ne lit que le calendrier de la personne qui demande et ne révèle celui de personne d’autre, pas même à un administrateur. Une question sur l’agenda et le tableau à la fois reçoit les deux réponses.
+- Quand on lui demande ce qu’on a dit aujourd’hui, **Mira** liste maintenant toutes les conversations du jour dans l’ordre, pas seulement celles où figure le mot « aujourd’hui ». Quand on lui demande de résumer ce qu’on fait, elle nomme vos propres cartes au lieu de celles de tout le monde.
+
 ## [0.2.53] - 2026-12-30
 
 - Quand on demande où est la **Corbeille**, **Mira** fait maintenant clignoter la corbeille en bas de la bande du milieu, comme le dit sa réponse, au lieu du **Menu du tableau**. Quand on demande comment récupérer ce qui a été supprimé, c’est toujours le **Menu du tableau** qui clignote.

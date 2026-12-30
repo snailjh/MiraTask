@@ -6,7 +6,7 @@
 // as a board where none is open, is not on the list.
 
 /** A world, by its key. */
-export type WorldKey = 'use' | 'board' | 'team' | 'activity' | 'memory';
+export type WorldKey = 'use' | 'board' | 'team' | 'activity' | 'memory' | 'calendar';
 
 export interface World {
   /** As the AI names it. */
@@ -42,6 +42,11 @@ export const WORLDS: Readonly<Record<WorldKey, World>> = {
     name: '나와 나눈 이야기',
     holds: '묻는 사람이 전에 미라와 나눈 대화: 언제 무엇을 물었고 미라가 뭐라고 답했는지',
     asked: '어제 뭐 물어봤지?, 지난번에 물어본 카드 어떻게 됐어?, 아까 알려 준 순서 다시',
+  },
+  calendar: {
+    name: '내 일정',
+    holds: '묻는 사람의 캘린더에 날짜별로 잡힌 일정: 회의, 약속, 연결한 외부 캘린더의 일정, 휴일',
+    asked: '오늘 내 일정은?, 내일 회의 있어?, 다음 주 월요일에 뭐 있어?, 이번 달 휴일은?',
   },
 };
 

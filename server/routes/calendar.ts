@@ -16,12 +16,15 @@ const event = z.object({ title: text(160), start: timestamp, end: timestamp }).r
   (start.length === 10) === (end.length === 10) && start < end, '종료일시는 시작일시보다 늦어야 합니다.');
 type Range = z.infer<typeof range>;
 
-export function calendarRoutes(app: App, x: Ctx) {
-  const { all, body, get, insert, run } = x;
+/**
+ * What one's calendar holds from `from` to `to` (not including `to`): one's own events, the start and due days of the
+ * cards one does as one may see them, and what one's other calendars hold. As 내 일정 shows it, and Mira reads it.
+ */
+export function calendarEntries(x: Pick<Ctx, 'all'>, userId: number, { from, to }: Range) {
+  const { all } = x;
   const snapshots = (userId: number) => all<{ source: ImportSource; snapshot: string }>(
     'SELECT source, snapshot FROM calendar_imports WHERE user_id = ?', userId);
-
-  function entries(userId: number, { from, to }: Range) {
+  {
     // Allow timed events around midnight to appear on the correct date in the viewer's time zone.
     const before = utcDay(Date.parse(from) - day);
     const after = utcDay(Date.parse(to) + day);
@@ -67,11 +70,15 @@ export function calendarRoutes(app: App, x: Ctx) {
     }
     return { items, warnings, sync };
   }
+}
+
+export function calendarRoutes(app: App, x: Ctx) {
+  const { body, get, insert, run } = x;
 
   app.get('/api/calendar', (c) => {
     const dates = range.safeParse(c.req.query());
     if (!dates.success) throw fail(400, '조회할 날짜 범위를 확인해 주세요.');
-    return c.json(entries(c.get('user').id, dates.data));
+    return c.json(calendarEntries(x, c.get('user').id, dates.data));
   });
 
   app.post('/api/calendar/events', async (c) => {

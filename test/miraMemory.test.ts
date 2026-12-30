@@ -93,6 +93,15 @@ test('미라의 기억 keeps what each one asks and is answered, theirs only, an
   const x = { all: (sql: string, ...args: unknown[]) => db.prepare(sql).all(...(args as never[])) as never[], get: (sql: string, ...args: unknown[]) => db.prepare(sql).get(...(args as never[])) as never, run: (sql: string, ...args: unknown[]) => db.prepare(sql).run(...(args as never[])) };
   keepTalk(x as never, me, { world: 'board', boardId: shut, question: '연봉 조정은?', answer: '동결입니다.' });
   assert.doesNotMatch(memoryFacts(x, me, '지난번에 물어본 연봉'), /연봉|동결/);
+  // Of a time: the talks of then, by when they were, not by the word; the latest of them where there are more.
+  const keep = db.prepare("INSERT INTO mira_talks (user_id, at, world, board_id, world_no, question, answer) VALUES (?, ?, 'use', NULL, 0, ?, '답')");
+  keep.run(me.id, new Date(Date.now() - 86_400_000).toISOString(), '오늘 회의실 예약은?');
+  for (const [i, q] of ['오늘 작업 내역은?', '휴지통 어디 있어?', '채팅 기능 있어?'].entries()) keep.run(me.id, new Date(Date.now() - (30 - i) * 60_000).toISOString(), q);
+  const today = memoryFacts(x, me, '내가 오늘 무슨 말 했더라');
+  assert.match(today, /묻는 사람이 오늘, [^\n]+에 미라와 나눈 대화는 5개입니다\. 모두 오래된 것부터 적었습니다\./);
+  assert.match(today, /물음: 오늘 작업 내역은\?[\s\S]*물음: 휴지통 어디 있어\?[\s\S]*물음: 채팅 기능 있어\?/, 'those of today, the oldest first, though only one says 오늘');
+  assert.doesNotMatch(today, /회의실/, 'not yesterday\'s, which says 오늘');
+  db.prepare("DELETE FROM mira_talks WHERE answer = '답'").run();
 
   // Turned off by them: nothing kept, and no world of it in view; what is kept stays until it is deleted.
   await member('PATCH', '/me/settings', { miraMemory: false });

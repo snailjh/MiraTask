@@ -13,6 +13,7 @@ import { activityFacts, activityGlance } from './activityWorld.ts';
 import { wordsOf } from './chat.ts';
 import type { Ctx } from './ctx.ts';
 import { cardNow, memoryFacts, memoryGlance } from './miraMemory.ts';
+import { calendarFacts, calendarGlance } from './calendarWorld.ts';
 import { changesSeen, toldOf } from './omegaRead.ts';
 import { teamFacts, teamGlance } from './teamWorld.ts';
 import { WORLDS, type WorldKey } from './worlds.ts';
@@ -41,9 +42,13 @@ export interface Looked {
 const CUES: [WorldKey, RegExp][] = [
   ['use', /어떻게 (?:하|해|켜|끄|바꾸|바꿔|만들|쓰|보|찾|붙|지우|옮기|정하)|하려면|바꾸려면|방법/],
   ['team', /접속|들어와 있|온라인|열어 두/],
-  ['memory', /물어(?:봤|본)|물었|알려 ?(?:준|줬)|말해 ?(?:준|줬)|지난번|아까 말/],
+  ['memory', /물어(?:봤|본)|물었|알려 ?(?:준|줬)|말해 ?(?:준|줬)|지난번|아까 말|(?:내가|제가)[^?]*(?:말 ?했|얘기 ?했|이야기 ?했)|뭐라고 (?:했|답)|나눈 (?:대화|이야기)/],
   ['activity', /누가[^?]*(?:옮겼|바꿨|지웠|만들었)|(?:옮긴|바꾼|지운|만든) 사람|최근에 한|요즘 한/],
+  // Not a card named 회의록: a meeting asked of as one there is.
+  ['calendar', /일정|캘린더|달력|스케줄|약속|휴일|쉬는 날|(?:회의|미팅)(?:가|이)? ?(?:있|언제|몇 시)/],
 ];
+/** How something is done, which the manual says: '일정 추가는 어떻게 해?' is not of what is in one's calendar. */
+const HOW = /어떻게|하려면|려면|싶어|방법/;
 /** A word without the particle after it, as a title has it: 닫기는 is 닫기 there. */
 const PARTICLE = /(?:에서|으로|은|는|이|가|을|를|도|만|의|에|로|과|와)$/;
 const bare = (w: string) => (w.length > 2 ? w.replace(PARTICLE, '') : w);
@@ -127,8 +132,8 @@ export async function lookInWorlds(x: X, me: User, question: string, worlds: Wor
     lines.board = found.length && board.byWords ? found.join(' / ') : `카드 ${board.count}개, 질문의 낱말과 맞는 카드 없음${found.length ? ` (뜻이 가까운 것: ${found[0]})` : ''}`;
   }
   const hits: WorldKey[] = board?.named ? ['board'] : [];
-  const glanced = { team: teamGlance, activity: activityGlance, memory: memoryGlance } as const;
-  for (const w of ['team', 'activity', 'memory'] as const) {
+  const glanced = { team: teamGlance, activity: activityGlance, memory: memoryGlance, calendar: calendarGlance } as const;
+  for (const w of ['team', 'activity', 'memory', 'calendar'] as const) {
     if (!worlds.includes(w)) continue;
     const { line, hit } = glanced[w](x, me, question);
     lines[w] = line;
@@ -138,6 +143,7 @@ export async function lookInWorlds(x: X, me: User, question: string, worlds: Wor
     if (world === 'team') return within(teamFacts(x, me));
     if (world === 'activity') return within(activityFacts(x, me, question));
     if (world === 'memory') return within(memoryFacts(x, me, question));
+    if (world === 'calendar') return within(calendarFacts(x, me, question));
     if (world === 'board' && board) {
       // The cards it names, as they are now, with the latest of what was done to them, as 오메가 has it.
       const name = (id: number | null, by: string) => (id === null ? (by === 'ai' ? 'AI' : '서버') : x.get<{ name: string }>('SELECT name FROM users WHERE id = ?', id)?.name ?? '알 수 없는 사람');
@@ -153,11 +159,12 @@ export async function lookInWorlds(x: X, me: User, question: string, worlds: Wor
     }
     return null;
   };
-  const cues = CUES.filter(([w, cue]) => worlds.includes(w) && cue.test(question)).map(([w]) => w);
+  const cues = CUES.filter(([w, cue]) => worlds.includes(w) && cue.test(question) && (w !== 'calendar' || !HOW.test(question))).map(([w]) => w);
   if (board?.named || board?.state) cues.push('board');
   // What was said with Mira only where the question asks of it: a talk that only shares words with it moves the
   // reading, and changes with every answer.
-  return { lines, cues, hits: hits.filter((w) => w !== 'memory' || cues.includes('memory')), brief };
+  // Nor one's calendar, which has something on most days, whatever is asked.
+  return { lines, cues, hits: hits.filter((w) => !['memory', 'calendar'].includes(w) || cues.includes(w)), brief };
 }
 
 /**

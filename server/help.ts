@@ -124,9 +124,9 @@ const purposeOf = (text: string) => {
  */
 export type InView = { screen: UiScreenKey; board?: string; remembers?: boolean; looking?: Promise<Looked | null> };
 
-/** The worlds in view: the manual, the team and what was done lately always, the board where one is open, and what was said with Mira where she keeps it. */
+/** The worlds in view: the manual, the team, what was done lately and one's calendar always, the board where one is open, and what was said with Mira where she keeps it. */
 export const worldsInView = (now: Pick<InView, 'board' | 'remembers'>): WorldKey[] =>
-  [...(now.board ? ['use', 'board'] as const : ['use'] as const), 'team', 'activity', ...(now.remembers ? ['memory'] as const : [])];
+  [...(now.board ? ['use', 'board'] as const : ['use'] as const), 'team', 'activity', ...(now.remembers ? ['memory'] as const : []), 'calendar'];
 
 export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn[], lang = 'ko', signal?: AbortSignal, now: InView = { screen: 'any' }) {
   const board = x.get<{ id: number }>('SELECT id FROM boards WHERE manual = ?', lang);
@@ -161,7 +161,10 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // The other worlds looked in first, which the question is read over. Not the manual: its pages the reading itself
   // finds, from its contents, and pages found by words before it, shown to a small model, are those it then picks.
   const looked = await (now.looking ?? null);
-  const reading = way === 'words' ? Promise.resolve(null) : readQuestion(x, pages, question, before, worlds, now.board, lookedText(looked, worlds), signal);
+  // One's calendar is looked in always, but read of only where the question asks of days: a line more of worlds, there
+  // for every question, moves a small model's choice of the manual's pages ('DM 보내려면?' went elsewhere).
+  const shown = worlds.filter((w) => w !== 'calendar' || !!looked?.cues.includes('calendar'));
+  const reading = way === 'words' ? Promise.resolve(null) : readQuestion(x, pages, question, before, shown, now.board, lookedText(looked, shown), signal);
   const [similar, read] = await Promise.all([way === 'map' ? [] : near(question), reading]);
   if (way === 'map') score.clear();
   similar.forEach((s, i) => add(s.cardId, 12 * (1 - i / (READ * 2))));
@@ -199,7 +202,12 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // Asked of what was said before, and the talks have it: they answer, unless the question asks by its words of the
   // world it was read as, as '접속해 있어?' of the team. '어제 물어본 검색 속도 개선 지금은 누가 맡았어?' was read
   // as of the activity, which it asks nothing of; the talks tell the card as it is now besides.
-  const world: WorldKey = !ASKS_HOW.test(question) && looked?.hits.includes('memory') && readAs !== 'memory' && !looked.cues.includes(readAs) ? 'memory' : readAs;
+  // Nor the talks, nor one's calendar, where the question asks nothing of them by its words: '내가 하고 있는 일을
+  // 정리해서 알려줘', asked after '내가 오늘 무슨 말 했더라', is of the board, and so is '박멤버가 맡은 일은?', which a
+  // small model reads as of the calendar for the due days in it.
+  const notOfIt = (readAs === 'memory' || readAs === 'calendar') && looked !== null && !looked.cues.includes(readAs) && worlds.includes('board');
+  const world: WorldKey = notOfIt ? 'board'
+    : !ASKS_HOW.test(question) && looked?.hits.includes('memory') && readAs !== 'memory' && !looked.cues.includes(readAs) ? 'memory' : readAs;
   const about: About = world === 'board' ? 'work' : 'use';
   // The worlds whose facts the answer needs besides: those the question asks of by its words, as the code reads them.
   // Not the AI's: a small model, asked, reads one world more into most questions, and its pages then move.

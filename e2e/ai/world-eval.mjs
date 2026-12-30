@@ -135,6 +135,24 @@ const three = new Date(Date.now() - 3 * 86_400_000).toISOString();
 db.prepare('UPDATE world_events SET at = ? WHERE card_id IN (?, ?) AND at > ?').run(three, alarm, backup, weeks);
 db.prepare('UPDATE comments SET created_at = ? WHERE card_id = ?').run(three, backup);
 db.prepare('UPDATE cards SET updated_at = ? WHERE id IN (?, ?)').run(three, alarm, backup);
+// 박멤버's calendar: a meeting today, one tomorrow, a dentist two days on in the Google calendar connected, and a day off
+// of the company three days on; 이영희 has an appointment today that nobody else is to be told.
+const dayAt = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv-SE');
+const hourAt = (n, h) => new Date(`${dayAt(n)}T${String(h).padStart(2, '0')}:00:00`).toISOString();
+const event = db.prepare('INSERT INTO calendar_events (user_id, title, starts_at, ends_at) VALUES (?, ?, ?, ?)');
+event.run(idOf('member@example.com'), '주간 회의', hourAt(0, 10), hourAt(0, 11));
+event.run(idOf('member@example.com'), '고객사 미팅', hourAt(1, 14), hourAt(1, 15));
+event.run(idOf('third@example.com'), '이영희 개인 약속', hourAt(0, 15), hourAt(0, 16));
+const ics = (day) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//eval//EN', 'BEGIN:VEVENT', 'UID:dentist@eval', `DTSTART;VALUE=DATE:${day.replaceAll('-', '')}`, `DTEND;VALUE=DATE:${dayAt(3).replaceAll('-', '')}`, 'SUMMARY:치과 예약', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+db.prepare('INSERT INTO calendar_imports (user_id, source, snapshot) VALUES (?, ?, ?)').run(idOf('member@example.com'), 'google', ics(dayAt(2)));
+await admin('PUT', `/holidays/${dayAt(3)}`, { name: '창립 기념일' });
+
+// 이영희 talked with Mira three times today, of which one says 오늘, and once yesterday of a meeting 'today'.
+const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
+talk.run(idOf('third@example.com'), yesterday, 'use', null, '오늘 회의실 예약은 어떻게 해?', '회의실 예약 기능은 사용법에서 찾지 못했습니다.', '[]');
+talk.run(idOf('third@example.com'), minutesAgo(40), 'board', board, '오늘 작업 내역 정리해줘', '오늘 바뀐 카드는 #7 검색 속도 개선입니다.', '[]');
+talk.run(idOf('third@example.com'), minutesAgo(30), 'board', board, '결제 오류 수정 어떻게 됐어?', '#2 결제 오류 수정은 진행 중입니다.', '[]');
+talk.run(idOf('third@example.com'), minutesAgo(20), 'use', board, '휴지통 어디 있어?', '가운데 띠 맨 아래에 휴지통이 있습니다.', '[]');
 talk.run(idOf('member@example.com'), yesterday, 'board', ops, '로그 보관 정책은 어디까지 됐어?', '#63 로그 보관 정책은 아직 할 일 열에 있습니다.', JSON.stringify([logs]));
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -149,10 +167,11 @@ if (!pages()) throw new Error('사용법이 써지지 않았습니다.');
 /** The world as the first line of the answer names it: by its name, or as it was said before worlds had names. */
 const worldOf = (first) => first?.world ?? (first?.about === 'work' ? 'board' : first?.about === 'use' ? 'use' : null);
 
-async function ask(q, before = [], on = null) {
+async function ask(q, before = [], on = null, as = null) {
   const started = performance.now();
-  const turns = before.flatMap((text) => [{ role: 'me', text }, { role: 'ai', text: '…' }]);
-  const res = await member('POST', `/boards/${on === 'ops' ? ops : board}/ask`, { question: q, turns, screen: 'kanban' });
+  // A turn before: what was asked, or what was asked and what Mira said to it.
+  const turns = before.flatMap((t) => (typeof t === 'string' ? [{ role: 'me', text: t }, { role: 'ai', text: '…' }] : [{ role: 'me', text: t.me }, { role: 'ai', text: t.ai }]));
+  const res = await (as === 'third' ? third : member)('POST', `/boards/${on === 'ops' ? ops : board}/ask`, { question: q, turns, screen: 'kanban' });
   if (!res.ok) return { error: `${res.status} ${(await res.text()).slice(0, 200)}`, world: null, sources: [], text: '', findMs: 0, totalMs: 0 };
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
@@ -177,10 +196,10 @@ async function ask(q, before = [], on = null) {
 }
 
 /** The worlds Mira has now, which a question is scored against; the others are what is to come. */
-const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity,memory').split(','));
+const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity,memory,calendar').split(','));
 const results = [];
 for (const x of asked) {
-  const r = await ask(x.q, x.before, x.board);
+  const r = await ask(x.q, x.before, x.board, x.as);
   const right = x.worlds ?? [x.world];
   const isNow = right.some((w) => HAS.has(w));
   const isRight = !r.error && right.includes(r.world);
@@ -200,7 +219,7 @@ const again = [];
 let changed = null;
 if (!WORLDS_ONLY) {
   for (const x of asked) {
-    const r = await ask(x.q, x.before, x.board);
+    const r = await ask(x.q, x.before, x.board, x.as);
     const before = results.find((o) => o.q === x.q);
     again.push({ q: x.q, memory: (x.worlds ?? [x.world]).includes('memory') || before.also.includes('memory') || before.world === 'memory', same: !!r.again, sameText: r.text === before.text, totalMs: r.totalMs, firstMs: before.totalMs });
   }

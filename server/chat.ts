@@ -259,6 +259,25 @@ export function periodPart(question: string, cards: Seen[], stage: SeenBoard['st
   return lines.join('\n');
 }
 
+/** The cards of one person told of at most. */
+const WHOSE = 20;
+/**
+ * The cards of the one a question asks about, by a name or as 내가, counted beforehand: asked '내가 하고 있는 일을
+ * 정리해서 알려줘', a small model sums up the board, everyone's cards with it. Those not done first, by due date.
+ */
+export function whosePart(cards: Seen[], stage: SeenBoard['stage'], whose: User, me: User): string {
+  const of = cards.filter((c) => c.assigneeId === whose.id);
+  const open = of.filter((c) => stage(c) !== 'done').toSorted((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || a.number - b.number);
+  const doing = open.filter((c) => stage(c) === 'doing').length;
+  const name = whose.id === me.id ? `묻는 사람(${whose.name})` : `${whose.name}님`;
+  return [
+    `# ${name}이 맡은 카드 (미리 계산함)`,
+    `맡은 카드 ${of.length}개: 진행 중 ${doing}개, 시작 전 ${open.length - doing}개, 완료 ${of.length - open.length}개`,
+    ...open.slice(0, WHOSE).map((c) => `- ${cardSays.name(c)} · ${stage(c) === 'doing' ? '진행 중' : '시작 전'}${c.dueDate ? ` · ${dueText(c.dueDate, false)}` : ''}`),
+    ...(open.length > WHOSE ? [`(나머지 ${open.length - WHOSE}개는 카드 목록 참고)`] : []),
+  ].join('\n');
+}
+
 /** What the AI is told to answer a question about one board: its cards in short, and those that the question is about in full. Null when the user may not see it. */
 /** `talks`: whether the talks one kept with Mira may tell what one is busy with, as one keeps them. */
 export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: number, question: string, turns: Turn[], { talks = false }: { talks?: boolean } = {}) {
@@ -369,9 +388,11 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   const moved = MOVED_BY.test(question) ? movedRule(worldSince(x)) : '';
   const statistics = ['# 미리 계산한 통계', totals, index && '미완료 카드의 담당자별 마감 현황', index].filter(Boolean).join('\n');
   const inPeriod = periodPart(question, cards, stage, seen.users, me);
+  const asker = whose === null || inPeriod ? null : seen.users.find((u) => u.id === whose) ?? null;
+  const theirs = asker ? whosePart(cards, stage, asker, me) : '';
   const ask = [talk, statusRule, moved, inPeriod && PERIOD_RULE, '# 질문', question].filter(Boolean).join('\n');
   const glance = [glanceOf(toDo), activeText(active, (id) => `#${byId.get(id)!.number} ${byId.get(id)!.title}`)].filter(Boolean).join('\n\n');
-  const parts = share(roomAfter(system, opening(me), glance, statistics, inPeriod ?? '', ask), [
+  const parts = share(roomAfter(system, opening(me), glance, statistics, inPeriod ?? '', theirs, ask), [
     [1, (size) => guideOf(guide, size)],
     [3, (size) => cardList('카드 목록', toDo.map(line), done.map(line), size)],
     [3, (size) => {
@@ -382,7 +403,7 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   ]);
   const [guidePart, ...rest] = parts;
   const body = statusRule ? [statistics, ...rest] : [...rest, statistics];
-  const prompt = [opening(me), guidePart, glance, ...body, inPeriod, ask].filter(Boolean).join('\n\n');
+  const prompt = [opening(me), guidePart, glance, ...body, inPeriod, theirs, ask].filter(Boolean).join('\n\n');
   return { system, prompt };
 }
 

@@ -7,6 +7,11 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.54] - 2026-12-30
+
+- **Mira** now answers about your calendar, such as “What's on my calendar today?”, “Do I have a meeting tomorrow?” or “Which days are off this month?”. It reads what **My calendar** shows you: your own events, the calendars you connected, the start and due days of your cards, and the days off. It reads only the calendar of the person asking, and tells nobody else's, not even to an administrator. A question about both your calendar and the board is answered with both.
+- Asked what you said today, **Mira** now lists your talks of today by when they were, not only those with the word “today” in them. Asked to sum up what you are doing, it names your own cards instead of everyone's.
+
 ## [0.2.53] - 2026-12-30
 
 - Asked where the **Trash** is, **Mira** now makes the trash at the bottom of the middle strip flash, as the answer says, instead of the **Board menu**. Asked how to bring back something deleted, it still makes the **Board menu** flash.

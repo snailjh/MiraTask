@@ -30,6 +30,7 @@ test('a question is read over what every world has of it, and answered with the 
       reads.push(asked);
       const q = asked.split('# 질문\n').at(-1);
       return end(JSON.stringify(/물어본/.test(q) ? { need: q, pages: [], world: '최근 활동' }
+        : /하고 있는 일/.test(q) ? { need: q, pages: [], world: '나와 나눈 이야기' }
         : /찾아/.test(q) ? { need: q, pages: ['담당자 정하기'], has: '있음', world: '사용법' }
         : /보려면/.test(q) ? { need: q, pages: [], has: '없음', world: '사용법' }
         : /접속/.test(q) ? { need: q, pages: [], world: '이 보드', also: ['팀', '없는 세계', '이 보드'] }
@@ -115,7 +116,10 @@ test('a question is read over what every world has of it, and answered with the 
   const before = await member('POST', `/boards/${board}/ask`, { question: '어제 물어본 문 닫기 지금은 누가 맡았어?', screen: 'kanban' });
   assert.equal(before.data[0].world, 'memory');
   assert.deepEqual(before.data[0].also, ['board']);
-  db.prepare("DELETE FROM mira_talks WHERE question LIKE '%문 닫기%'").run();
+  // Read as of the talks, after a talk of them, though it asks nothing of them by its words: the board's.
+  const mine = await member('POST', `/boards/${board}/ask`, { question: '내가 하고 있는 일을 정리해서 알려줘', screen: 'kanban', turns: [{ role: 'me', text: '내가 오늘 무슨 말 했더라' }, { role: 'ai', text: '오늘은 문 닫기를 물으셨습니다.' }] });
+  assert.equal(mine.data[0].world, 'board');
+  db.prepare("DELETE FROM mira_talks WHERE question LIKE '%문 닫기%' OR question LIKE '%하고 있는 일%'").run();
 
   // Asked again of the world as it was: the answer given then, without the AI, said to be so on the first line.
   const asked = told.length;

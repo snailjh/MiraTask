@@ -11,6 +11,9 @@ import { lookInWorlds, withAlso } from '../worldSearch.ts';
 import { teamPrompt } from '../teamWorld.ts';
 import { activityPrompt } from '../activityWorld.ts';
 import { forget, keepTalk, memoryPrompt, sameAnswer, talksOf } from '../miraMemory.ts';
+import { calendarPrompt } from '../calendarWorld.ts';
+/** The worlds that answer from their own facts, not the board's nor the manual's. */
+type OwnWorld = 'team' | 'activity' | 'memory' | 'calendar';
 import { hashOf } from '../../shared/summary.ts';
 import { withoutToday } from '../../shared/aiText.ts';
 import type { WorldKey } from '../worlds.ts';
@@ -257,11 +260,11 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   });
 
   /** An answer from a world whose facts the server writes for the one who asks: the team, what was done lately, or what was said with Mira. */
-  const fromWorld = (c: Context<Env>, world: 'team' | 'activity' | 'memory', question: string, turns: ChatTurn[], keep?: Keep, also: Also = none) => {
-    const made = (world === 'team' ? teamPrompt : world === 'activity' ? activityPrompt : memoryPrompt)(x, c.get('user'), question, turns);
+  const fromWorld = (c: Context<Env>, world: OwnWorld, question: string, turns: ChatTurn[], keep?: Keep, also: Also = none) => {
+    const made = ({ team: teamPrompt, activity: activityPrompt, memory: memoryPrompt, calendar: calendarPrompt } as const)[world](x, c.get('user'), question, turns);
     return answer(c, { ...withAlso(made, also.briefs), deep: false }, { about: 'use', world, also: also.worlds, sources: [] }, keep);
   };
-  const ownWorld = (w: WorldKey): w is 'team' | 'activity' | 'memory' => w === 'team' || w === 'activity' || w === 'memory';
+  const ownWorld = (w: WorldKey): w is OwnWorld => w === 'team' || w === 'activity' || w === 'memory' || w === 'calendar';
   /** Whether Mira keeps what this one says with her: on for the team, and not turned off by them. */
   const remembers = (c: Context<Env>) => {
     if (!aiOn(llm, 'memory')) return false;

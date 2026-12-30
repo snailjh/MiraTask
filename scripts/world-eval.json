@@ -1,5 +1,5 @@
 {
-  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept. andSays: what the answer must say besides, of another world, for a question that asks of two; also, as the first line says them, are the worlds that Mira looked in besides. board: 'ops' asks on 운영 업무, a board of sixty cards made three weeks ago, of which three are alive now: 백업 스크립트 점검 (two comments three days ago), 모니터링 경보 정리 (its priority and due date changed then), 로그 보관 정책 (the member asked of it yesterday). most: the answer fails if it names more cards (#N) than this, as a list of all is no choosing.",
+  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept. andSays: what the answer must say besides, of another world, for a question that asks of two; also, as the first line says them, are the worlds that Mira looked in besides. board: 'ops' asks on 운영 업무, a board of sixty cards made three weeks ago, of which three are alive now: 백업 스크립트 점검 (two comments three days ago), 모니터링 경보 정리 (its priority and due date changed then), 로그 보관 정책 (the member asked of it yesterday). most: the answer fails if it names more cards (#N) than this, as a list of all is no choosing. as: 'third' asks as 이영희, who talked with Mira three times today (오늘 작업 내역 정리해줘, 결제 오류 수정 어떻게 됐어?, 휴지통 어디 있어?) and yesterday of 오늘 회의실 예약; a turn before may be {me, ai}, with what Mira said. 박멤버's calendar: 주간 회의 today 10:00, 고객사 미팅 tomorrow 14:00, 치과 예약 in two days from the Google calendar, the company's 창립 기념일 in three; 이영희 개인 약속 today is not his.",
   "questions": [
     {
       "q": "어제 내가 미라한테 뭐 물어봤지?",
@@ -378,6 +378,66 @@
         "activity"
       ],
       "says": "백업 스크립트"
+    },
+    {
+      "q": "내가 오늘 무슨 말 했더라",
+      "as": "third",
+      "worlds": [
+        "memory"
+      ],
+      "says": "휴지통",
+      "andSays": "결제 오류[\\s\\S]*휴지통|휴지통[\\s\\S]*결제 오류",
+      "notSays": "회의실"
+    },
+    {
+      "q": "내가 하고 있는 일을 정리해서 알려줘",
+      "as": "third",
+      "before": [
+        {
+          "me": "내가 오늘 무슨 말 했더라",
+          "ai": "오늘 하신 말씀은 다음과 같습니다.\n- 휴지통 어디 있어?\n- 결제 오류 수정 어떻게 됐어?\n- 오늘 작업 내역 정리해줘"
+        }
+      ],
+      "worlds": [
+        "board"
+      ],
+      "says": "검색 속도 개선"
+    },
+    {
+      "q": "오늘 내 일정은?",
+      "world": "calendar",
+      "says": "주간 회의",
+      "notSays": "개인 약속"
+    },
+    {
+      "q": "내일 미팅 있어?",
+      "world": "calendar",
+      "says": "고객사 미팅"
+    },
+    {
+      "q": "앞으로 일정 알려줘",
+      "world": "calendar",
+      "says": "치과",
+      "andSays": "주간 회의|고객사 미팅"
+    },
+    {
+      "q": "쉬는 날 언제야?",
+      "world": "calendar",
+      "says": "창립 기념일"
+    },
+    {
+      "q": "오늘 회의 있어? 그리고 랜딩 문구 고치기는 누가 맡았어?",
+      "worlds": [
+        "calendar",
+        "board"
+      ],
+      "says": "주간 회의",
+      "andSays": "김관리"
+    },
+    {
+      "q": "일정 추가는 어떻게 해?",
+      "world": "use",
+      "says": "일정 추가"
     }
   ]
 }

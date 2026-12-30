@@ -16,7 +16,7 @@ export interface Period {
 }
 
 const DAY_MS = 86_400_000;
-const addDays = (day: string, n: number) => utcDay(Date.parse(day) + n * DAY_MS);
+export const addDays = (day: string, n: number) => utcDay(Date.parse(day) + n * DAY_MS);
 /** Monday 0 to Sunday 6: a week here begins on Monday. */
 const weekdayOf = (day: string) => (new Date(day).getUTCDay() + 6) % 7;
 const lastOfMonth = (year: number, month: number) => utcDay(Date.UTC(year, month, 0));

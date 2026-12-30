@@ -3,7 +3,7 @@
 // said is what was said then; what is so is the world now. So a talk is told with the cards it named as they are now,
 // and what changed since, as 오메가 has it; and a talk of a board or a card that one may no longer see is not told.
 import { cut, flat, momentText, opening, SELF_RULE, talkLine, type Turn } from '../shared/aiText.ts';
-import { daysFrom, localDay } from '../shared/dates.ts';
+import { daysFrom, localDay, periodOf } from '../shared/dates.ts';
 import { formatDay } from '../shared/format.ts';
 import { wordsOf } from './chat.ts';
 import type { User } from '../shared/types.ts';
@@ -100,7 +100,11 @@ export function cardNow(x: Pick<Ctx, 'get'>, id: number, withBoard = true) {
   return `#${c.number} ${flat(c.title)}${withBoard ? ` (${c.board} 보드)` : ''} · ${c.is_done ? '완료' : `'${c.column}' 열`} · ${c.assignee ? `담당 ${c.assignee}` : '담당자 없음'}${c.due_date ? ` · 마감 ${formatDay(c.due_date)}` : ''}`;
 }
 
-/** The talks with Mira that one may see now, those nearest to the question first, with how many words they share. */
+/**
+ * The talks with Mira that one may see now, those nearest to the question first, with how many words they share. Where
+ * the question names a time, as 오늘 or 어제, only the talks of then, the latest first: the code knows when each was,
+ * and a talk that says 오늘 is not of today for that.
+ */
 function talksNear(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string, size = TOLD) {
   const rows = x.all<TalkRow>('SELECT * FROM mira_talks WHERE user_id = ? ORDER BY id DESC LIMIT ?', me.id, LOOKED);
   const cards = seenCards(me.id);
@@ -109,11 +113,13 @@ function talksNear(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string, size
   const seesBoard = (id: number) => !!x.get(`SELECT 1 FROM boards b WHERE b.id = ? AND ${seenBoard('b')}`, id, me.id);
   // Not of a board or a card that one may no longer see: what was said of it then is not said again.
   const kept = rows.filter((r) => (r.board_id === null || seesBoard(r.board_id)) && (JSON.parse(r.cards) as number[]).every((id) => !exists(id) || sees(id)));
-  // Those that share words with the question first, then the latest.
-  const words = wordsOf(question);
+  const period = periodOf(question);
+  const then = period ? kept.filter((r) => { const day = localDay(new Date(r.at)); return day >= period.from && day <= period.to; }) : kept;
+  // Those that share words with the question first, then the latest; not the words of the time, which it is of already.
+  const words = wordsOf(question).filter((w) => !period || !period.said.includes(w));
   const shared = (r: TalkRow) => words.filter((w) => `${r.question} ${r.answer}`.includes(w)).length;
-  const near = kept.map((r, i) => ({ r, n: shared(r), i })).toSorted((a, b) => b.n - a.n || a.i - b.i).slice(0, size);
-  return { kept: kept.length, near };
+  const near = then.map((r, i) => ({ r, n: shared(r), i })).toSorted((a, b) => b.n - a.n || a.i - b.i).slice(0, size);
+  return { kept: kept.length, near, period, then: then.length };
 }
 
 /**
@@ -121,9 +127,10 @@ function talksNear(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string, size
  * where one shares words with it. A hit where it shares two.
  */
 export function memoryGlance(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): { line: string; hit: boolean } {
-  const { kept, near } = talksNear(x, me, question, 1);
+  const { kept, near, period, then } = talksNear(x, me, question, 1);
   if (!kept) return { line: '남은 대화 없음', hit: false };
   const [best] = near;
+  if (period) return best ? { line: `${period.said} 나눈 대화 ${then}개, 가장 최근 ${momentText(best.r.at)} 물음: ${cut(flat(best.r.question), 60)}`, hit: true } : { line: `${period.said} 나눈 대화 없음`, hit: false };
   return best.n
     ? { line: `${momentText(best.r.at)} 물음: ${cut(flat(best.r.question), 60)}`, hit: best.n >= 2 }
     : { line: `남은 대화 ${kept}개, 질문과 겹치는 낱말 없음`, hit: false };
@@ -131,7 +138,8 @@ export function memoryGlance(x: Pick<Ctx, 'all' | 'get'>, me: User, question: st
 
 /** The talks with Mira that the question may be about, as one may see them now, each with its cards as they are now. */
 export function memoryFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): string {
-  const told = talksNear(x, me, question).near.toSorted((a, b) => a.i - b.i).map((t) => t.r);
+  const { near, period, then } = talksNear(x, me, question);
+  const told = near.map((t) => t.r).toSorted((a, b) => a.at.localeCompare(b.at));
   const now = new Date().toISOString();
   const parts = told.map((r) => {
     const named = (JSON.parse(r.cards) as number[]);
@@ -157,7 +165,9 @@ export function memoryFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: str
   });
   return [
     '# 나와 나눈 이야기 (서버에 남은 기록)',
-    `묻는 사람이 미라와 나눈 대화 가운데 이 질문과 가까운 것 ${told.length}개입니다. 오래된 것부터 적었습니다.`,
+    period
+      ? `묻는 사람이 ${period.said}, ${formatDay(period.from)}${period.to !== period.from ? `부터 ${formatDay(period.to)}까지` : ''}에 미라와 나눈 대화는 ${then}개입니다. ${then > told.length ? `그 가운데 질문과 가까운 ${told.length}개를` : '모두'} 오래된 것부터 적었습니다.`
+      : `묻는 사람이 미라와 나눈 대화 가운데 이 질문과 가까운 것 ${told.length}개입니다. 오래된 것부터 적었습니다.`,
     ...(parts.length ? parts : ['- 남은 대화가 없습니다.']),
     '## 알 수 없는 것',
     '- 기억을 끈 동안의 대화와 지운 대화',

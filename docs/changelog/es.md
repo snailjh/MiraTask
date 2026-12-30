@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.54] - 2026-12-30
+
+- Ahora puedes preguntar a **Mira** por tu agenda, como «¿Qué tengo hoy?», «¿Tengo reunión mañana?» o «¿Qué días son festivos este mes?». Lee lo que te muestra **Mi calendario**: tus propios eventos, los calendarios conectados, los días de inicio y vencimiento de tus tarjetas y los días libres. Solo lee el calendario de quien pregunta y no cuenta el de nadie más, ni siquiera a un administrador. Si preguntas a la vez por la agenda y el tablero, responde a las dos cosas.
+- Al preguntar qué dijiste hoy, **Mira** enumera ahora todas las conversaciones de hoy por orden, no solo las que contienen la palabra «hoy». Al pedirle que resuma en qué estás trabajando, nombra solo tus tarjetas y no las de todos.
+
 ## [0.2.53] - 2026-12-30
 
 - Al preguntar dónde está la **Papelera**, **Mira** hace parpadear ahora la papelera al pie de la franja central, como dice su respuesta, en lugar del **Menú del tablero**. Al preguntar cómo recuperar lo borrado, sigue parpadeando el **Menú del tablero**.
