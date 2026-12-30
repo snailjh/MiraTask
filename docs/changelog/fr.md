@@ -4,6 +4,12 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.48] - 2026-12-30
+
+- **Mira** répond maintenant aux questions sur l’équipe, comme qui est en ligne, qui est Super administrateur ou combien de personnes il y a, à partir de ce que sait le serveur : seulement les personnes que vous pouvez voir, avec leur rôle, et qui a Mira Task ouvert, comme le montre le point vert près d’une photo. Elle dit qu’elle ne peut pas savoir ce que fait une personne en ligne, ni quand quelqu’un est venu pour la dernière fois.
+- **Mira** répond maintenant sur ce qui a été fait récemment, comme « Que s’est-il passé hier ? » ou « Quelles cartes ont reçu des commentaires ? », à partir de l’historique de tous les tableaux que vous voyez : qui a créé, commenté, réécrit ou supprimé une carte et quand, quelles cartes ont été terminées, et celles qui ont le plus de commentaires. Les jours sont ceux de la question, sinon les 7 derniers, ou les 30 derniers s’il n’y avait rien. Qui a déplacé une carte dans une autre colonne n’est pas enregistré, et Mira le dit.
+- Quand on demande sur un tableau qui a déplacé une carte vers Terminé, **Mira** dit maintenant que ce n’est pas enregistré au lieu de nommer la personne assignée ; quand on demande qui a commenté vos cartes, elle lit les commentaires des cartes qui vous sont assignées.
+
 ## [0.2.47] - 2026-12-30
 
 - Une carte terminée sans aucune étiquette en reçoit maintenant une de l’IA. Les cartes passées en terminé moins d’une minute après leur création n’en recevaient jamais. Celles terminées ces deux dernières semaines en reçoivent d’elles-mêmes, les plus anciennes quand un Super administrateur appuie sur **Réattribuer les étiquettes** sous **Étiquettes IA**. Les cartes terminées qui ont des étiquettes les gardent.

@@ -4,6 +4,12 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.48] - 2026-12-30
+
+- **Mira** responde ahora preguntas sobre el equipo, como quién está conectado, quién es superadministrador o cuántas personas hay, con lo que sabe el servidor: solo las personas que puedes ver, con su rol, y quién tiene Mira Task abierto, como muestra el punto verde junto a una foto. Dice que no puede saber qué hace alguien conectado ni cuándo entró alguien por última vez.
+- **Mira** responde ahora qué se hizo últimamente, como «¿Qué pasó ayer?» o «¿Qué tarjetas recibieron comentarios?», con el registro de todos los tableros que ves: quién creó, comentó, reescribió o eliminó una tarjeta y cuándo, qué tarjetas se completaron y cuáles tienen más comentarios. Los días son los que dice la pregunta, si no los últimos 7, o los últimos 30 si en esos no hubo nada. Quién movió una tarjeta a otra columna no se registra, y Mira lo dice.
+- Al preguntar en un tablero quién movió una tarjeta a Completado, **Mira** dice ahora que eso no se registra en lugar de nombrar a quien la tiene asignada; al preguntar quién comentó tus tarjetas, lee los comentarios de las tarjetas que tienes.
+
 ## [0.2.47] - 2026-12-30
 
 - Una tarjeta terminada sin ninguna etiqueta ahora también recibe una de la IA. Las tarjetas pasadas a terminadas en el primer minuto tras crearlas nunca recibían ninguna. Las terminadas en las dos últimas semanas la reciben solas; las más antiguas, cuando un Super administrador pulsa **Reasignar etiquetas** en **Etiquetas de IA**. Las tarjetas terminadas que tienen etiquetas las conservan.

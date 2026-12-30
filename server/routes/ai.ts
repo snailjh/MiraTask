@@ -7,6 +7,8 @@ import { type App, type Env, fail } from '../core.ts';
 import type { Ctx } from '../ctx.ts';
 import { chatPrompt, resultFacts, type Turn as ChatTurn } from '../chat.ts';
 import { helpPrompt } from '../help.ts';
+import { teamPrompt } from '../teamWorld.ts';
+import { activityPrompt } from '../activityWorld.ts';
 import { isOn, isUiScreen } from '../../shared/uiWorld.ts';
 import { AI_FEATURE_OFF, aiOn, ask, canEmbed, listModels, LlmError, serverUrl, teamLanguage } from '../llm.ts';
 import { aiRequest } from '../schemas.ts';
@@ -229,6 +231,12 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     return answer(c, { ...request, deep: false });
   });
 
+  /** An answer from a world whose facts the server writes for the one who asks: the team, or what was done lately. */
+  const fromWorld = (c: Context<Env>, world: 'team' | 'activity', question: string, turns: ChatTurn[]) => {
+    const made = (world === 'team' ? teamPrompt : activityPrompt)(x, c.get('user'), question, turns);
+    return answer(c, { ...made, deep: false }, { about: 'use', world, sources: [] });
+  };
+
   /**
    * A question about Mira Task itself, asked of Mira: answered from the manual, the pages it was from linked under it. The
    * conversation is not kept, as one asks there now and again, and of something else each time.
@@ -237,6 +245,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const { question, turns, screen } = await body(c, chatRequest);
     const request = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: screen ?? 'any' });
     if (!request) throw fail(404, '이 서버에는 Mira Task 사용법이 없습니다.');
+    if (request.world === 'team' || request.world === 'activity') return fromWorld(c, request.world, question, turns);
     if ('direct' in request) return lines(c, [{ sources: request.sources, notFound: true }, { text: request.direct }]);
     return answer(c, { system: request.system, prompt: request.prompt, deep: false }, { sources: request.sources, ...(request.onlyFor && { onlyFor: request.onlyFor }), ...(request.understood && { understood: request.understood }), ...(request.place && { place: request.place }) });
   });
@@ -252,14 +261,15 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     // The board in view as the server knows it; of a kanban one, what the page says more, as a card open on it.
     const kind = b.kind === 'docs' ? 'docs' : screen && isOn(screen, 'kanban') ? screen : 'kanban';
     const help = await helpPrompt(x, c.get('user'), question, turns, 'ko', c.req.raw.signal, { screen: kind, board: b.personal_of ? '내 작업' : b.name });
+    if (help?.world === 'team' || help?.world === 'activity') return fromWorld(c, help.world, question, turns);
     if (!help || help.about === 'work') {
       const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns);
       if (!request) throw fail(404, '보드를 찾을 수 없습니다.');
-      if ('direct' in request) return lines(c, [{ about: 'work', sources: [] }, { text: request.direct }]);
-      return answer(c, { ...request, deep: false }, { about: 'work', sources: [] });
+      if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [] }, { text: request.direct }]);
+      return answer(c, { ...request, deep: false }, { about: 'work', world: 'board', sources: [] });
     }
-    if ('direct' in help) return lines(c, [{ about: 'use', sources: help.sources, notFound: true }, { text: help.direct }]);
-    return answer(c, { system: help.system, prompt: help.prompt, deep: false }, { about: 'use', sources: help.sources, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) });
+    if ('direct' in help) return lines(c, [{ about: 'use', world: 'use', sources: help.sources, notFound: true }, { text: help.direct }]);
+    return answer(c, { system: help.system, prompt: help.prompt, deep: false }, { about: 'use', world: 'use', sources: help.sources, ...(help.onlyFor && { onlyFor: help.onlyFor }), ...(help.understood && { understood: help.understood }), ...(help.place && { place: help.place }) });
   });
 
   /** What a board's result page is written from, by the AI in the editor: its record, as the user sees it. */

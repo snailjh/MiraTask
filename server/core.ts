@@ -77,6 +77,18 @@ export function prepared(db: Db, sql: string): StatementSync {
 export function makeCore(db: Db, filesDir: string, llm: LlmConfig, backups?: Backups) {
   /** Open pages, and who is looking at each. */
   const listeners = new Map<(e: ServerEvent) => void, number>();
+  /** Who closed their last page, until when they still count as there: a page that loads again is not one gone. */
+  const gone = new Map<number, number>();
+  /** Who has Mira Task open now, as the green dot by their picture shows: a page open, or one closed a moment ago. */
+  const online = () => {
+    const ids = new Set(listeners.values());
+    const now = Date.now();
+    for (const [id, until] of gone) {
+      if (until <= now) gone.delete(id);
+      else ids.add(id);
+    }
+    return ids;
+  };
   const get = <T = Row>(sql: string, ...args: any[]) => prepared(db, sql).get(...args) as T | undefined;
   const all = <T = Row>(sql: string, ...args: any[]) => prepared(db, sql).all(...args) as T[];
   /** A whole row of a table by its id. */
@@ -175,6 +187,6 @@ export function makeCore(db: Db, filesDir: string, llm: LlmConfig, backups?: Bac
   };
   const toBoard = (r: BoardRow): Board => ({ id: r.id, name: r.name, createdBy: r.created_by, isPublic: !!r.is_public, kind: (r.kind ?? 'tasks') as BoardKind, closedAt: r.closed_at ?? null, ...(r.manual && { isManual: true }) });
 
-  return { db, llm, backups, inside, listeners, get, all, rowOf, run, insert, meaning, emit, autoLabels, batch, reportDrafts, emitNotices, now, audit, files, fileTexts, sweepFiles, trash, emptyTrash, toTrash, patch, body, row, toUser, toFile, remembered, nameOf, toBoard };
+  return { db, llm, backups, inside, listeners, gone, online, get, all, rowOf, run, insert, meaning, emit, autoLabels, batch, reportDrafts, emitNotices, now, audit, files, fileTexts, sweepFiles, trash, emptyTrash, toTrash, patch, body, row, toUser, toFile, remembered, nameOf, toBoard };
 }
 export type Core = ReturnType<typeof makeCore>;

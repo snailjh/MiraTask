@@ -4,6 +4,12 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.48] - 2026-12-30
+
+- **Mira** beantwortet jetzt Fragen zum Team, etwa wer gerade online ist, wer Superadministrator ist oder wie viele es sind, aus dem, was der Server weiß: nur die Personen, die man sehen darf, mit ihren Rollen, und wer Mira Task geöffnet hat, wie es der grüne Punkt am Bild zeigt. Was jemand gerade tut oder wann jemand zuletzt da war, kann sie nicht wissen, und das sagt sie.
+- **Mira** beantwortet jetzt, was zuletzt getan wurde, etwa „Was ist gestern passiert?“ oder „Welche Karten haben Kommentare bekommen?“, aus dem Verlauf aller Boards, die man sieht: wer wann eine Karte angelegt, kommentiert, umgeschrieben oder gelöscht hat, welche Karten erledigt wurden und welche die meisten Kommentare haben. Die Tage sind die der Frage, sonst die letzten 7, oder die letzten 30, wenn in diesen nichts war. Wer eine Karte in eine andere Spalte verschoben hat, wird nicht festgehalten, und das sagt Mira auch.
+- Fragt man auf einem Board, wer eine Karte nach Erledigt verschoben hat, sagt **Mira** jetzt, dass das nicht festgehalten wird, statt die zuständige Person zu nennen; fragt man, wer die eigenen Karten kommentiert hat, liest sie die Kommentare der Karten, die man hat.
+
 ## [0.2.47] - 2026-12-30
 
 - Erledigte Karten ganz ohne Label erhalten jetzt auch eines von der KI. Karten, die innerhalb einer Minute nach dem Anlegen erledigt wurden, bekamen bisher keines. In den letzten zwei Wochen erledigte Karten erhalten es von selbst, ältere, wenn ein Super-Administrator unter **KI-Labels** auf **Labels neu zuweisen** drückt. Erledigte Karten mit Labels behalten sie.

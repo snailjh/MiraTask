@@ -7,6 +7,12 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.48] - 2026-12-30
+
+- **Mira** now answers questions about the team, such as who is online now, who is a Super administrator or how many people there are, from what the server knows: only the people you may see, with their roles, and who has Mira Task open, as the green dot by a picture shows. It says it cannot know what someone online is doing, or when someone last came in.
+- **Mira** now answers what was done lately, such as “What happened yesterday?” or “Which cards got comments?”, from the record of all the boards you see: who made, commented on, rewrote or deleted a card and when, which cards were done, and the cards with the most comments. The days are those the question names, or else the last 7 days, or the last 30 where those had nothing. Who moved a card to another column is not recorded, and Mira says so.
+- Asked on a board who moved a card to done, **Mira** now says that this is not recorded instead of naming who has the card; asked who commented on your cards, it reads the comments of the cards you have.
+
 ## [0.2.47] - 2026-12-30
 
 - A card that is done without any label now gets one from the AI too. One done within the last two weeks gets it by itself, as cards moved to done within a minute of being made never got any; older ones get one when a Super administrator presses **Reassign labels** under **AI labels**. Done cards that have labels keep them.

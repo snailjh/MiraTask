@@ -77,7 +77,7 @@ export function tokenMay(method: string, path: string, canWrite: boolean): boole
  * one for a single login by mail, and sets one of their own right after.
  */
 export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | null = null) {
-  const { db, inside, listeners, get, all, run, insert, emit, now, audit, files, sweepFiles, patch, body, row, rowOf, toUser, requireAdmin, requireSuper, actsAsAdmin, looksAfter, owns } = x;
+  const { db, inside, listeners, gone, online, get, all, run, insert, emit, now, audit, files, sweepFiles, patch, body, row, rowOf, toUser, requireAdmin, requireSuper, actsAsAdmin, looksAfter, owns } = x;
 
   const loginThrottle = new Throttle(10, 15 * 60 * 1000);
   /** Of codes from the app, per person: six digits are guessed sooner than a password. */
@@ -630,15 +630,9 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     await next();
   });
 
-  const disconnected = new Map<number, number>();
   const grace = 30_000;
   app.get('/api/presence', (c) => {
-    const connected = new Set(listeners.values());
-    const now = Date.now();
-    for (const [id, until] of disconnected) {
-      if (until <= now) disconnected.delete(id);
-      else connected.add(id);
-    }
+    const connected = online();
     const seen = seenPeople(c.get('user').id);
     const people = all<{ id: number }>(`SELECT u.id FROM users u WHERE u.active=1 AND u.is_agent=0 AND ${seen.sql}`, ...seen.args);
     c.header('Cache-Control', 'no-store');
@@ -658,12 +652,12 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
       const remove = () => {
         connections.delete(send);
         if (!listeners.delete(send)) return;
-        if (![...listeners.values()].includes(id)) disconnected.set(id, Date.now() + grace);
+        if (![...listeners.values()].includes(id)) gone.set(id, Date.now() + grace);
       };
       const end = () => { stream.abort(); void stream.close(); };
       listeners.set(send, id);
       connections.set(send, { ...login, end });
-      disconnected.delete(id);
+      gone.delete(id);
       stream.onAbort(remove);
       try {
         while (!stream.aborted) {

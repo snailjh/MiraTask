@@ -34,6 +34,8 @@ import { withoutAddress } from '../server/agent.ts';
 import { codeAt, fromBase32, stepAt } from '../server/otp.ts';
 import { dayAfter, lastRun, nextRun, runName } from '../shared/repeat.ts';
 import { CONTEXT, momentText, people, PROMPT_LIMIT } from '../shared/aiText.ts';
+import { teamFacts } from '../server/teamWorld.ts';
+import { activityFacts } from '../server/activityWorld.ts';
 
 // Nothing in these tests may reach an AI that happens to run on this computer.
 process.env.LLM_URL = 'http://127.0.0.1:9/v1';
@@ -178,6 +180,77 @@ test('presence combines connections, allows reconnect grace and requires login',
     await one.cancel();
     await two.cancel();
   }
+});
+
+test('the world of the team says whom one may see, their roles and who has Mira Task open, and what it does not know', async () => {
+  const { client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const mate = client();
+  await mate('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
+  const board = (await call('POST', '/boards', { name: '외주', isPublic: false })).data.id;
+  const guest = client();
+  await guest('POST', `/invites/${(await call('POST', '/invites', { boardId: board })).data.token}`, { name: '협력사', email: 'guest@example.com', password: 'password-3' });
+  const ids = Object.fromEntries((db.prepare('SELECT id, name FROM users').all() as { id: number; name: string }[]).map((u) => [u.name, u.id]));
+  const x = (online: number[]) => ({ all: (sql: string, ...args: unknown[]) => db.prepare(sql).all(...(args as never[])) as never[], online: () => new Set(online) });
+
+  const told = teamFacts(x([ids['관리자']]), { id: ids['팀원'] } as User);
+  assert.match(told, /함께 일하는 사람 2명 가운데 지금 Mira Task를 열어 둔 사람 2명/, 'who asks has it open');
+  assert.match(told, /## 지금 접속해 있음 \(2명\)\n- 관리자 \(슈퍼관리자\)\n- 팀원 \(일반멤버, 묻는 사람\)/);
+  assert.doesNotMatch(told, /협력사/, 'nor one outside brought into a board that the one who asks is not on');
+  assert.match(told, /## 알 수 없는 것\n- 접속한 사람이 지금 어느 화면에서 무엇을 하는지/);
+  assert.match(teamFacts(x([]), { id: ids['관리자'] } as User), /## 지금 접속해 있지 않음 \(2명\)\n- 팀원 \(일반멤버\)\n- 협력사 \(외부 사용자\)/, 'administrators see all');
+  // Brought into one board, one sees only those there.
+  const theirs = teamFacts(x([ids['팀원']]), { id: ids['협력사'] } as User);
+  assert.doesNotMatch(theirs, /팀원/, 'not one of that board');
+  assert.match(theirs, /- 관리자 \(슈퍼관리자\)/, 'who brought them in, its owner');
+});
+
+test('the world of what was done lately says who did what and when, on the boards one sees, of the days asked or the last week', async () => {
+  const { client, db } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const mate = client();
+  await mate('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
+  const ids = Object.fromEntries((db.prepare('SELECT id, name FROM users').all() as { id: number; name: string }[]).map((u) => [u.name, u.id]));
+  const x = { all: (sql: string, ...args: unknown[]) => db.prepare(sql).all(...(args as never[])) as never[] };
+  const me = { id: ids['팀원'], name: '팀원' } as User;
+  const open = (await call('POST', '/boards', { name: '웹', isPublic: true })).data.id;
+  const shut = (await call('POST', '/boards', { name: '인사', isPublic: false })).data.id;
+  const [todo, , done] = (await call('GET', `/boards/${open}`)).data.columns;
+  const card = async (board: number, columnId: number, title: string) => (await call('POST', `/boards/${board}/cards`, { columnId, title, assigneeId: ids['팀원'] })).data.id as number;
+  const pay = await card(open, todo.id, '결제 오류');
+  await mate('POST', `/cards/${pay}/comments`, { body: '재현했습니다.' });
+  await call('POST', `/cards/${pay}/comments`, { body: '고마워요.' });
+  await card(open, done.id, '배포');
+  await call('DELETE', `/cards/${await card(open, todo.id, '임시 메모')}`);
+  const [hidden] = (await call('GET', `/boards/${shut}`)).data.columns;
+  await call('POST', `/cards/${await card(shut, hidden.id, '연봉 조정')}/comments`, { body: '비밀' });
+  const old = new Date(Date.now() - 10 * 86_400_000).toISOString();
+  await card(open, todo.id, '옛 카드');
+  db.prepare("UPDATE cards SET created_at = ?, updated_at = ? WHERE title = '옛 카드'").run(old, old);
+
+  const told = activityFacts(x, me, '최근에 무슨 일 있었어?');
+  assert.match(told, /^# 활동 \(서버가 확인한 기록\)\n기간: 최근 7일, /);
+  assert.match(told, /· 관리자님 댓글 · #1 결제 오류 \(웹 보드\) · "고마워요\."/);
+  assert.match(told, /· 팀원님\(묻는 사람\) 댓글 · #1 결제 오류/);
+  assert.match(told, /· 완료됨 \(옮긴 사람 기록 없음\) · #2 배포 \(웹 보드\)/);
+  assert.match(told, /· 관리자님 카드를 지움 · #3 임시 메모 \(웹 보드\)/);
+  assert.match(told, /## 댓글이 달린 카드 \(1개, 댓글 많은 순\)\n- #1 결제 오류 \(웹 보드\) · 댓글 2개 · (관리자님, 팀원님\(묻는 사람\)|팀원님\(묻는 사람\), 관리자님) · /);
+  assert.match(told, /## 사람별 \(2명\)\n- 관리자님: [^\n]*카드를 만듦 2/);
+  assert.match(told, /- 팀원님\(묻는 사람\): 댓글 1\n/);
+  assert.doesNotMatch(told, /연봉|인사 보드|비밀/, 'not of a board one does not see');
+  assert.doesNotMatch(told, /옛 카드/, 'made before the last week');
+  assert.match(told, /## 알 수 없는 것\n- 누가 카드를 다른 열/);
+  assert.match(activityFacts(x, me, '내가 오늘 한 일은?'), /기간: 질문의 '오늘', [^\n]+\n묻는 사람이[^\n]+\n## 팀원님\(묻는 사람\)이 한 일 \(1개\)\n[^\n]+댓글 · #1 결제 오류[^\n]+\n## 팀원님\(묻는 사람\)이 맡은 카드에 다른 사람이 한 일과 완료 \(4개\)/);
+  // Nothing in the last week: the last month is looked at, and that is said.
+  db.prepare('UPDATE cards SET created_at = ?, updated_at = ?, done_date = ?').run(old, old, old.slice(0, 10));
+  db.prepare('UPDATE comments SET created_at = ?').run(old);
+  db.prepare('UPDATE card_trash SET deleted_at = ?').run(old);
+  const wider = activityFacts(x, me, '최근 활동 알려줘');
+  assert.match(wider, /기간: 최근 30일, [^\n]+\n최근 7일에는 기록이 없어 최근 30일을 보았습니다\./);
+  assert.match(wider, /옛 카드/);
+  assert.match(activityFacts(x, me, '어제 무슨 일 있었어?'), /## 일어난 일 \(최근 것부터\) \(0개\)\n- 없음/, 'a day named is kept to');
 });
 
 test('private calendar feeds refresh, retain the last good snapshot and disconnect', async (t) => {

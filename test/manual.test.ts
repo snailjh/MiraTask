@@ -8,6 +8,7 @@ import { after, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
 import { HELP_READ_SYSTEM, NOT_FOUND, rolesOf } from '../server/help.ts';
+import { worldNamed, worldsText } from '../server/worlds.ts';
 import { pageText, readManual, toDoc } from '../server/manual.ts';
 import type { BoardDetail, BoardItem } from '../shared/types.ts';
 import { hasPlace, isOn, isReached, isUiPlace, isUiScreen, MANUAL_PLACES, placeOfPage, UI_PLACES, UI_SCREENS, uiMapPage, wayTo } from '../shared/uiWorld.ts';
@@ -272,7 +273,7 @@ test('도움말 answers from the pages of the manual that the question is about,
 
   // A new question after one before is read as itself: the one before is there apart, for a question that points to it.
   await member('POST', '/ai/help', { question: '보드는 어떻게 보나요?', turns: [{ role: 'me', text: 'DM 보내려면?' }, { role: 'ai', text: '1:1 대화를 쓰세요.' }] });
-  assert.equal(reads.at(-1).messages[1].content, '# 앞의 질문\n- DM 보내려면?\n\n# 질문\n보드는 어떻게 보나요?');
+  assert.match(reads.at(-1).messages[1].content, /^# 앞의 질문\n- DM 보내려면\?\n\n# 세계\n- 사용법: [^\n]+\n- 팀: [^\n]+\n- 최근 활동: [^\n]+\n\n# 질문\n보드는 어떻게 보나요\?$/, 'the worlds in view, no board where none is open');
   assert.equal(requests.length, 6);
 
   // Read, nothing in the manual does what is wanted, and the question names no page: not asked of the AI.
@@ -323,6 +324,17 @@ test('the map of the screen: the way to a place from what is in view, the screen
   // The manual's page of the map is written from it, and stays so.
   const titles = new Map(readManual('ko')!.pages.map((p) => [p.slug, p.title]));
   assert.equal(readFileSync('docs/manual/ko/01-시작하기/06-화면-지도.md', 'utf8'), uiMapPage((slug) => titles.get(slug)!), 'npm run ui-map writes it again');
+});
+
+test('the worlds Mira answers from say what each holds, and the one the AI names is taken of those in view only', () => {
+  const text = worldsText(['use', 'board'], '웹사이트 개편');
+  assert.match(text, /^- 사용법: [^\n]+ 예: [^\n]+\n- 이 보드 \(웹사이트 개편\): [^\n]+ 예: /);
+  assert.equal(worldNamed('이 보드', ['use', 'board']), 'board');
+  assert.equal(worldNamed('이 보드 (웹사이트 개편)', ['use', 'board']), 'board');
+  assert.equal(worldNamed(' 사용법 ', ['use', 'board']), 'use');
+  assert.equal(worldNamed('이 보드', ['use']), null, 'not one in view');
+  assert.equal(worldNamed('팀', ['use', 'board']), null);
+  assert.equal(worldNamed(undefined, ['use']), null);
 });
 
 test('who may do what a page is about is read from it where it says roles only', () => {

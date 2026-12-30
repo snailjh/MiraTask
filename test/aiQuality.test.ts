@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filteredCards, priorCards } from '../server/chat.ts';
+import { filteredCards, MOVED_BY, priorCards } from '../server/chat.ts';
 import { rootCauses } from '../shared/delay.ts';
 import { plan } from '../shared/process.ts';
 import type { Card, User } from '../shared/types.ts';
@@ -72,4 +72,9 @@ test('duplicate titles retain card IDs through a local schedule change', () => {
   const linked = before.map((s, i) => i === 3 ? { ...s, together: [103] } : s);
   assert.throws(() => parallelEdit(linked, '2단계와 3단계를 동시에 해줘'), /함께 시작/);
   assert.match(changedFields(before, before.slice(0, 4)), /삭제/);
+});
+
+test('asked who moved a card, the board answer is told that nobody keeps it, and not when asked who has it or how to move one', () => {
+  for (const q of ['배포 체크리스트는 누가 완료로 옮겼어?', '#5 누가 옮긴 거야?', '이거 누가 완료 처리했어?']) assert.match(q, MOVED_BY, q);
+  for (const q of ['누가 맡았어?', '누가 완료했어?', '카드 옮기려면?', '완료로 옮긴 카드는?']) assert.doesNotMatch(q, MOVED_BY, q);
 });
