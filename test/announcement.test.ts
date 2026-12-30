@@ -139,7 +139,7 @@ test('the notice there was before there could be three moves in, and who closed 
     DROP TABLE world_events;
     DELETE FROM settings WHERE key = 'worldSince';
     DROP TABLE mira_talks;
-    PRAGMA user_version = ${SCHEMA - 7};`);
+    PRAGMA user_version = ${SCHEMA - 8};`);
   db.close();
   const again = openDb(file);
   const x = ctxOf(again) as any;

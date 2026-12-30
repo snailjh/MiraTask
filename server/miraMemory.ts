@@ -55,12 +55,29 @@ function namedIn(x: Pick<Ctx, 'all'>, userId: number, answer: string, boardId: n
 }
 
 /** Keeps what was asked and answered, with the world it was asked in. */
-export function keepTalk(x: Reader, me: User, talk: { world: WorldKey; boardId: number | null; question: string; answer: string }) {
+export function keepTalk(x: Reader, me: User, talk: { world: WorldKey; boardId: number | null; question: string; answer: string; factsHash?: string }) {
   const answer = talk.answer.trim();
   if (!answer) return;
   const cards = namedIn(x, me.id, answer, talk.boardId);
-  x.run('INSERT INTO mira_talks (user_id, at, world, board_id, world_no, question, answer, cards) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    me.id, new Date().toISOString(), talk.world, talk.boardId, worldNow(x), cut(talk.question.trim(), 600), cut(answer, KEPT), JSON.stringify(cards));
+  x.run('INSERT INTO mira_talks (user_id, at, world, board_id, world_no, question, answer, cards, facts_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    me.id, new Date().toISOString(), talk.world, talk.boardId, worldNow(x), cut(talk.question.trim(), 600), cut(answer, KEPT), JSON.stringify(cards), talk.factsHash ?? null);
+}
+
+/** A question as it is asked again: its words, as Mira is given them. */
+const askedAs = (question: string) => flat(question);
+/** The talks looked through for one of the same question. */
+const SAME = 20;
+
+/**
+ * The answer given before to the same question of the same world, as one asks it again: of the same board in view,
+ * and from facts whose hash is the same, the rights applied as they are now. The world as it was is the world as it
+ * is, so what was said of it is said again; where anything Mira was told has changed, null, and she answers anew.
+ */
+export function sameAnswer(x: Pick<Ctx, 'all'>, userId: number, question: string, boardId: number | null, factsHash: string): { at: string; answer: string } | null {
+  const asked = askedAs(question);
+  return x.all<{ at: string; question: string; answer: string }>(
+    'SELECT at, question, answer FROM mira_talks WHERE user_id = ? AND facts_hash = ? AND board_id IS ? ORDER BY id DESC LIMIT ?', userId, factsHash, boardId, SAME)
+    .find((r) => askedAs(r.question) === asked) ?? null;
 }
 
 /** What one has said with Mira, the latest first, as they see it: all of it, which is theirs. */

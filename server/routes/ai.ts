@@ -10,7 +10,9 @@ import { helpPrompt, worldsInView } from '../help.ts';
 import { lookInWorlds, withAlso } from '../worldSearch.ts';
 import { teamPrompt } from '../teamWorld.ts';
 import { activityPrompt } from '../activityWorld.ts';
-import { forget, keepTalk, memoryPrompt, talksOf } from '../miraMemory.ts';
+import { forget, keepTalk, memoryPrompt, sameAnswer, talksOf } from '../miraMemory.ts';
+import { hashOf } from '../../shared/summary.ts';
+import { withoutToday } from '../../shared/aiText.ts';
 import type { WorldKey } from '../worlds.ts';
 import { isOn, isUiScreen, type UiScreenKey } from '../../shared/uiWorld.ts';
 import { AI_FEATURE_OFF, aiOn, ask, canEmbed, listModels, LlmError, serverUrl, teamLanguage } from '../llm.ts';
@@ -18,8 +20,11 @@ import { aiRequest } from '../schemas.ts';
 import { tx } from '../db.ts';
 import type { AsUser } from '../summaries.ts';
 
-/** Told the whole of an answer once it is written. */
-type Keep = (text: string) => void;
+/**
+ * Told the whole of an answer once it is written, with the hash of the facts it was written from; and, where what is
+ * said is kept, the answer given before to the same question of facts with that hash.
+ */
+type Keep = ((text: string, factsHash?: string) => void) & { again?: (factsHash: string) => { at: string; answer: string } | null };
 /** The worlds whose facts an answer needs besides those of the world that answers, and those facts. */
 type Also = { worlds: WorldKey[]; briefs: { world: WorldKey; text: string }[] };
 const none: Also = { worlds: [], briefs: [] };
@@ -189,6 +194,10 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
   const answer = async (c: Context<Env>, request: { system: string; prompt: string; deep: boolean }, first?: object, keep?: Keep) => {
     const userId = c.get('user').id;
     request = { ...request, system: request.system + languageInstruction(resolveLanguage(null, [c.req.header('accept-language') ?? 'ko'])) };
+    // A snapshot of the world: asked the same of it as it was, the answer given then, at once and without the AI.
+    const factsHash = keep?.again ? hashOf(`${request.system}\n${withoutToday(request.prompt)}`) : undefined;
+    const same = factsHash ? keep!.again!(factsHash) : null;
+    if (same) return lines(c, [...(first ? [{ ...first, again: same.at }] : []), { text: same.answer }], keep && ((text) => keep(text, factsHash)));
     if ((writing.get(userId) ?? 0) >= MOST_AT_ONCE) throw fail(429, 'AI가 아직 앞의 답을 쓰고 있습니다. 끝난 뒤에 다시 시도해 주세요.');
     writing.set(userId, (writing.get(userId) ?? 0) + 1);
     let isCounted = true;
@@ -220,7 +229,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
           await write(part);
         }
         await write({ done: true });
-        try { keep?.(said); } catch (e) { console.error(e); }
+        try { keep?.(said, factsHash); } catch (e) { console.error(e); }
       } catch (e) {
         if (signal.aborted) return;
         if (!(e instanceof LlmError)) console.error(e);
@@ -281,7 +290,9 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
 
   /** How what is answered is kept, where Mira keeps it: with the world it came from and the board in view. */
   const keeping = (c: Context<Env>, question: string, boardId: number | null) => (remembers(c)
-    ? (world: WorldKey): Keep => (text) => keepTalk(x, c.get('user'), { world, boardId, question, answer: text })
+    ? (world: WorldKey): Keep => Object.assign((text: string, factsHash?: string) => keepTalk(x, c.get('user'), { world, boardId, question, answer: text, factsHash }), {
+      again: (factsHash: string) => sameAnswer(x, c.get('user').id, question, boardId, factsHash),
+    })
     : (): Keep | undefined => undefined);
 
   /** What one has said with Mira, which is theirs alone to see and to forget. */
@@ -326,7 +337,7 @@ export function aiRoutes(app: App, x: Ctx, as: AsUser) {
     const { help, also } = await asking(c, question, turns, { screen: kind, board: b.personal_of ? '내 작업' : b.name, boardId: b.id });
     if (help && ownWorld(help.world)) return fromWorld(c, help.world, question, turns, keep(help.world), also);
     if (!help || help.about === 'work') {
-      const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns);
+      const request = await chatPrompt(x, as, c.get('user').id, b.id, question, turns, { talks: remembers(c) });
       if (!request) throw fail(404, '보드를 찾을 수 없습니다.');
       if ('direct' in request) return lines(c, [{ about: 'work', world: 'board', sources: [] }, { text: request.direct }], keep('board'));
       return answer(c, { ...withAlso(request, also.briefs), deep: false }, { about: 'work', world: 'board', also: also.worlds, sources: [] }, keep('board'));

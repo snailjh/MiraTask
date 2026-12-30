@@ -4,6 +4,11 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.52] - 2026-12-30
+
+- Nennt eine Frage keine Karte, etwa „Worauf sollte ich gerade achten?“ oder „Fass dieses Board zusammen“, liest **Mira** zuerst die Karten, die sich zuletzt bewegt haben: die in den letzten sieben Tagen geändert oder kommentiert wurden und die, nach denen du Mira vor heute gefragt hast. Auf einem Board mit vielen Karten nennt sie so die wenigen lebendigen, statt alle aufzuzählen. Fragt man, ob es überfällige, unzugewiesene oder dringende Karten gibt und wie man sie ändert, beantwortet sie beides.
+- Ist **Miras Gedächtnis** eingeschaltet und stellst du dieselbe Frage noch einmal, zeigt Mira sofort die frühere Antwort, wenn sich nichts geändert hat, was sie angesehen hat (Karten, Personen, Einträge). Hat sich etwas geändert, sieht sie neu nach und antwortet neu.
+
 ## [0.2.51] - 2026-12-30
 
 - **Mira** sieht jetzt überall in Mira Task nach, bevor sie antwortet: im geöffneten Board, in der Anleitung, im Team, in dem, was zuletzt getan wurde, und in früheren Gesprächen mit Mira. So beantwortet sie auch eine Frage nach zwei Dingen zugleich ganz, etwa „Wer hat die Zahlungskarte, und wie ändere ich, wer sie hat?“ oder „Ist die Person, die diese Karte hat, gerade online?“. Fragt man, wie etwas geht, das die Anleitung nicht kennt, antwortet sie weiterhin nur aus der Anleitung.

@@ -4,6 +4,11 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.52] - 2026-12-30
+
+- Cuando una pregunta no nombra ninguna tarjeta, como «¿A qué debo prestar atención?» o «Resume este tablero», **Mira** lee primero las tarjetas que se movieron últimamente: las cambiadas o comentadas en los últimos siete días y las que preguntaste a Mira antes de hoy. En un tablero con muchas tarjetas nombra así las pocas activas en lugar de enumerarlas todas. Si preguntas si hay tarjetas vencidas, sin nadie asignado o urgentes, y cómo cambiarlas, responde a las dos cosas.
+- Con la **Memoria de Mira** activada, al hacer de nuevo la misma pregunta se muestra al instante la respuesta anterior si nada de lo que Mira miró ha cambiado (tarjetas, personas, registros). Si algo cambió, Mira vuelve a mirar y responde de nuevo.
+
 ## [0.2.51] - 2026-12-30
 
 - **Mira** busca ahora en todo Mira Task antes de responder: el tablero abierto, el manual, el equipo, lo que se hizo últimamente y tus conversaciones anteriores con Mira. Así responde entera una pregunta sobre dos cosas a la vez, como «¿Quién tiene la tarjeta del pago y cómo cambio a quién está asignada?» o «¿La persona que tiene esta tarjeta está conectada ahora?». Si preguntas cómo hacer algo que el manual no cubre, sigue respondiendo solo con el manual.

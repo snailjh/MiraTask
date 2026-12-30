@@ -939,6 +939,9 @@ const migrations: (string | ((db: Db) => void))[] = [
      cards TEXT NOT NULL DEFAULT '[]'
    );
    CREATE INDEX mira_talks_user ON mira_talks(user_id, id);`,
+  // A snapshot of the world a talk was answered from (miraMemory.ts): the hash of the facts Mira was given, with the
+  // rights of the one who asked applied, so that the same question of the same world is answered as it was.
+  'ALTER TABLE mira_talks ADD COLUMN facts_hash TEXT;',
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */

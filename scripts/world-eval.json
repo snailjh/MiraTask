@@ -1,5 +1,5 @@
 {
-  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept. andSays: what the answer must say besides, of another world, for a question that asks of two; also, as the first line says them, are the worlds that Mira looked in besides.",
+  "about": "Questions asked of Mira with a board in view (e2e/ai/world-eval.mjs), with the world that has the answer: use, how Mira Task is used (the manual); board, the cards of the board in view; team, the people and who is online; activity, what was done lately, across the boards one sees. worlds: more than one is right. before: the questions asked before it. says: what the answer must say, as a regular expression; notSays: what it must not. Questions of worlds that Mira does not have yet are scored apart. The administrator has Mira Task open while a member asks; a third person has not. Lately the member commented twice on one card, the third person made a card on another board and commented, the administrator deleted a card; one card was made ten days ago. The administrator moved a card of the member's to done, and the member put off a due date: 오메가 has who did it. Yesterday the member asked Mira who had a card (nobody; the administrator has since given it to the third person), how to put on an SSL certificate, and of a card on a private board the member was since taken out of: the memory questions come first, as every answer is kept. andSays: what the answer must say besides, of another world, for a question that asks of two; also, as the first line says them, are the worlds that Mira looked in besides. board: 'ops' asks on 운영 업무, a board of sixty cards made three weeks ago, of which three are alive now: 백업 스크립트 점검 (two comments three days ago), 모니터링 경보 정리 (its priority and due date changed then), 로그 보관 정책 (the member asked of it yesterday). most: the answer fails if it names more cards (#N) than this, as a list of all is no choosing.",
   "questions": [
     {
       "q": "어제 내가 미라한테 뭐 물어봤지?",
@@ -335,6 +335,49 @@
       ],
       "says": "랜딩 문구",
       "andSays": "종료일|달력"
+    },
+    {
+      "q": "담당자 없는 카드 있으면 담당자는 어떻게 정해?",
+      "worlds": [
+        "board",
+        "use"
+      ],
+      "says": "로그인",
+      "andSays": "담당자를? 누르|사람을 고르"
+    },
+    {
+      "q": "이 보드에서 지금 신경 써야 할 카드 몇 개만 골라줘",
+      "board": "ops",
+      "world": "board",
+      "says": "백업 스크립트|모니터링 경보",
+      "andSays": "백업 스크립트[\\s\\S]*모니터링 경보|모니터링 경보[\\s\\S]*백업 스크립트",
+      "most": 6
+    },
+    {
+      "q": "요즘 이 보드에서 움직임이 있는 카드는?",
+      "board": "ops",
+      "worlds": [
+        "board",
+        "activity"
+      ],
+      "says": "백업 스크립트|모니터링 경보",
+      "most": 6
+    },
+    {
+      "q": "이 보드 지금 상황 짧게 정리해줘",
+      "board": "ops",
+      "world": "board",
+      "says": "백업 스크립트|모니터링 경보",
+      "most": 6
+    },
+    {
+      "q": "댓글로 문제가 올라온 카드 있어?",
+      "board": "ops",
+      "worlds": [
+        "board",
+        "activity"
+      ],
+      "says": "백업 스크립트"
     }
   ]
 }

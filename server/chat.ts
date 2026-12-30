@@ -8,6 +8,7 @@ import type { Core } from './core.ts';
 import type { MeaningIndex } from './meaning.ts';
 import { worldSince } from './omega.ts';
 import { changesSeen, toldOf } from './omegaRead.ts';
+import { activationOf, activeText } from './activation.ts';
 
 /**
  * The parts of a prompt share what is left of PROMPT_LIMIT by these weights, after what is always said: the question
@@ -259,7 +260,8 @@ export function periodPart(question: string, cards: Seen[], stage: SeenBoard['st
 }
 
 /** What the AI is told to answer a question about one board: its cards in short, and those that the question is about in full. Null when the user may not see it. */
-export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: number, question: string, turns: Turn[]) {
+/** `talks`: whether the talks one kept with Mira may tell what one is busy with, as one keeps them. */
+export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: number, question: string, turns: Turn[], { talks = false }: { talks?: boolean } = {}) {
   const seen = await seeBoard(as, userId, boardId);
   if (!seen) return null;
   const { data, me, guide, stage, people } = seen;
@@ -293,6 +295,7 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   const whose = named.length === 1 ? named[0].id : MINE.test(q) ? me.id : null;
   const ofComments = /댓글|반응/.test(q);
   const score = new Map<number, number>();
+  let byWords = false;
   for (const c of cards) {
     const t = texts.get(c.id);
     const all = [c.title, t?.body ?? '', ...(t?.comments.map((m) => m.body) ?? []), ...(t?.files.flatMap((f) => [f.name, f.text]) ?? [])].join('\n').toLowerCase();
@@ -300,7 +303,11 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
       + (whose !== null && c.assigneeId === whose ? 2 : 0) + (ofComments && t?.comments.length ? 1 : 0);
     if (numbers.includes(c.number)) score.set(c.id, 100);
     else if (found) score.set(c.id, found);
+    if (numbers.includes(c.number) || words.some((w) => c.title.toLowerCase().includes(w))) byWords = true;
   }
+  // When the question names no card, the cards that moved of late are what it asks of: those Mira reads first.
+  const active = isDocs || byWords || scope ? new Map() : activationOf(x, me.id, boardId, cards, (c) => stage(c) === 'done', talks);
+  for (const [id, a] of active) score.set(id, (score.get(id) ?? 0) + 2 * a.score);
   const similar = (await x.meaning.find(question, (id) => byId.has(id), DETAILED).catch(() => null)) ?? [];
   similar.forEach((s, i) => score.set(s.cardId, (score.get(s.cardId) ?? 0) + (DETAILED - i) / DETAILED));
   const chosen = [...score].toSorted((a, b) => b[1] - a[1]).slice(0, DETAILED).map(([id]) => byId.get(id)!);
@@ -363,7 +370,7 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   const statistics = ['# 미리 계산한 통계', totals, index && '미완료 카드의 담당자별 마감 현황', index].filter(Boolean).join('\n');
   const inPeriod = periodPart(question, cards, stage, seen.users, me);
   const ask = [talk, statusRule, moved, inPeriod && PERIOD_RULE, '# 질문', question].filter(Boolean).join('\n');
-  const glance = glanceOf(toDo);
+  const glance = [glanceOf(toDo), activeText(active, (id) => `#${byId.get(id)!.number} ${byId.get(id)!.title}`)].filter(Boolean).join('\n\n');
   const parts = share(roomAfter(system, opening(me), glance, statistics, inPeriod ?? '', ask), [
     [1, (size) => guideOf(guide, size)],
     [3, (size) => cardList('카드 목록', toDo.map(line), done.map(line), size)],

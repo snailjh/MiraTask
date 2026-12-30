@@ -5,6 +5,8 @@
 // of two things at once: who has a card, and how to give it to another. What those others hold is told in the answer
 // too, briefly, each with the rights of the one who asks applied first.
 import { flat, momentText } from '../shared/aiText.ts';
+import { localDay } from '../shared/dates.ts';
+import { formatDay } from '../shared/format.ts';
 import type { User } from '../shared/types.ts';
 import { seenCards } from './access.ts';
 import { activityFacts, activityGlance } from './activityWorld.ts';
@@ -39,12 +41,24 @@ export interface Looked {
 const CUES: [WorldKey, RegExp][] = [
   ['use', /어떻게 (?:하|해|켜|끄|바꾸|바꿔|만들|쓰|보|찾|붙|지우|옮기|정하)|하려면|바꾸려면|방법/],
   ['team', /접속|들어와 있|온라인|열어 두/],
-  ['memory', /(?:어제|아까|전에|지난번에?|방금) ?(?:내가 )?(?:물어|물었|알려 ?준|말한)|물어본|물어봤던/],
+  ['memory', /물어(?:봤|본)|물었|알려 ?(?:준|줬)|말해 ?(?:준|줬)|지난번|아까 말/],
   ['activity', /누가[^?]*(?:옮겼|바꿨|지웠|만들었)|(?:옮긴|바꾼|지운|만든) 사람|최근에 한|요즘 한/],
 ];
 /** A word without the particle after it, as a title has it: 닫기는 is 닫기 there. */
 const PARTICLE = /(?:에서|으로|은|는|이|가|을|를|도|만|의|에|로|과|와)$/;
 const bare = (w: string) => (w.length > 2 ? w.replace(PARTICLE, '') : w);
+/**
+ * That a question asks what is on the board now, by the state of its cards, and asks it rather than how to find it:
+ * '마감 지난 카드 있어?', not '마감 지난 카드는 어떻게 찾아?'.
+ */
+const BOARD_STATE = /(?:마감|기한)이? ?지난|늦어진|담당자가? ?없|급한|우선순위가? ?높|진행 ?중|완료된|끝난 (?:일|카드)/;
+/** Which states it asks of; when none of these, all of them. */
+const LATE = /(?:마감|기한)이? ?지난|늦어진/;
+const NOBODY = /담당자가? ?없/;
+const URGENT = /급한|우선순위가? ?높/;
+const ASKS_WHAT = /있어|있나|있는지|있으면|있다면|뭐야|뭐지|무엇|몇 ?개|누가|누구|알려|정리/;
+/** The most cards of each state told. */
+const STATE = 5;
 
 /** Text cut at a line, within a size, saying that there was more. */
 export function within(text: string, size = BRIEF): string {
@@ -60,8 +74,9 @@ export function within(text: string, size = BRIEF): string {
 /** The cards of the board in view that the question names, by number, words, the person who has them or meaning. */
 async function cardsOf(x: X, me: User, question: string, boardId: number) {
   const seen = seenCards(me.id);
-  const cards = x.all<{ id: number; number: number; title: string; assignee: string | null }>(
-    `SELECT c.id, c.number, c.title, u.name AS assignee FROM cards c LEFT JOIN users u ON u.id = c.assignee_id WHERE c.board_id = ? AND ${seen.sql}`, boardId, ...seen.args);
+  const cards = x.all<{ id: number; number: number; title: string; assignee: string | null; due_date: string | null; priority: string; is_done: number }>(
+    `SELECT c.id, c.number, c.title, u.name AS assignee, c.due_date, c.priority, k.is_done FROM cards c JOIN columns k ON k.id = c.column_id
+     LEFT JOIN users u ON u.id = c.assignee_id WHERE c.board_id = ? AND ${seen.sql}`, boardId, ...seen.args);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const words = wordsOf(question).map(bare);
   const numbers = [...question.matchAll(/#(\d+)/g)].map((m) => Number(m[1]));
@@ -83,7 +98,21 @@ async function cardsOf(x: X, me: User, question: string, boardId: number) {
     similar.forEach((s, i) => score.set(s.cardId, 0.5 - i / 10));
   }
   const best = Math.max(0, ...score.values());
-  return { count: cards.length, found: [...score].toSorted((a, b) => b[1] - a[1]).slice(0, CARDS).map(([id]) => id), byWords: best >= 1, named: named.size > 0 };
+  // The board as it is now, of its cards not done, where the question asks of that.
+  const today = localDay();
+  const open = cards.filter((c) => !c.is_done);
+  const line = (c: (typeof cards)[number]) => `#${c.number} ${flat(c.title)} (${c.assignee ? `담당 ${c.assignee}` : '담당자 없음'}${c.due_date ? `, 마감 ${formatDay(c.due_date)}` : ''})`;
+  const part = (heading: string, of: typeof cards) => [`## ${heading} (${of.length}개)`, ...(of.length ? of.slice(0, STATE).map((c) => `- ${line(c)}`) : ['- 없음'])];
+  // Only the states it asks of, as a small model told of others writes of them too.
+  const asked = [LATE, NOBODY, URGENT].map((r) => r.test(question));
+  const all = !asked.some(Boolean);
+  const state = BOARD_STATE.test(question) && ASKS_WHAT.test(question) ? [
+    `카드 ${cards.length}개 가운데 완료 ${cards.length - open.length}개, 남은 것 ${open.length}개. 오늘은 ${formatDay(today)}입니다.`,
+    ...(all || asked[0] ? part('마감이 지난 카드', open.filter((c) => c.due_date && c.due_date < today)) : []),
+    ...(all || asked[1] ? part('담당자가 없는 카드', open.filter((c) => !c.assignee)) : []),
+    ...(all || asked[2] ? part('우선순위가 긴급이나 높음인 카드', open.filter((c) => c.priority === 'urgent' || c.priority === 'high')) : []),
+  ] : null;
+  return { state, count: cards.length, found: [...score].toSorted((a, b) => b[1] - a[1]).slice(0, CARDS).map(([id]) => id), byWords: best >= 1, named: named.size > 0 };
 }
 
 /**
@@ -118,13 +147,17 @@ export async function lookInWorlds(x: X, me: User, question: string, worlds: Wor
         const records = changesSeen(x, me.id, '0000', '9999', [id]).map((e) => ({ e, said: toldOf(e) })).filter((r) => r.said).slice(-RECORDS);
         return [`- ${line}`, ...records.map(({ e, said }) => `  기록 ${momentText(e.at)}: ${name(e.actor_id, e.by)}님이 ${said!.doing}, ${said!.change}`)];
       });
-      return within(['# 이 보드의 카드 (서버가 확인한 사실)', ...(told.length ? told : ['- 질문에 맞는 카드를 찾지 못했습니다.'])].join('\n'));
+      // Asked of the state of the board and naming no card, the cards its words meet besides are not what it asks.
+      if (board.state && !board.named) return within(['# 이 보드의 카드 (서버가 확인한 사실)', ...board.state].join('\n'));
+      return within(['# 이 보드의 카드 (서버가 확인한 사실)', ...(board.state ?? []), ...(told.length ? [board.state ? '## 질문의 낱말과 맞는 카드' : '', ...told].filter(Boolean) : board.state ? [] : ['- 질문에 맞는 카드를 찾지 못했습니다.'])].join('\n'));
     }
     return null;
   };
   const cues = CUES.filter(([w, cue]) => worlds.includes(w) && cue.test(question)).map(([w]) => w);
-  if (board?.named) cues.push('board');
-  return { lines, cues, hits, brief };
+  if (board?.named || board?.state) cues.push('board');
+  // What was said with Mira only where the question asks of it: a talk that only shares words with it moves the
+  // reading, and changes with every answer.
+  return { lines, cues, hits: hits.filter((w) => w !== 'memory' || cues.includes('memory')), brief };
 }
 
 /**
@@ -137,7 +170,7 @@ export function lookedText(looked: Pick<Looked, 'lines' | 'hits'> | null, worlds
 }
 
 /** How the AI is told to use what another world holds, beside the facts of the world it answers from. */
-export const ALSO_RULE = `- '# 함께 찾은 것'도 서버가 확인한 사실입니다. 질문이 그 세계의 일도 물으면 그것으로 함께 답하고, 묻지 않은 것은 쓰지 마세요.`;
+export const ALSO_RULE = `- '# 함께 찾은 것'도 서버가 확인한 사실이니, 위에서 말한 근거와 함께 씁니다. 질문이 그 세계의 일도 물으면 첫 줄에 그것부터 답하고(예: '마감이 지난 카드는 #5 보고서 제출입니다.'), 다음 줄부터 본래의 답을 쓰세요. 질문이 묻지 않은 것은 쓰지 마세요.`;
 
 /**
  * A world's prompt with what other worlds hold put in before the question: each in its own part, named by its world.

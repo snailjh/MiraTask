@@ -9,6 +9,7 @@ import { ask } from './llm.ts';
 import { hasPlace, isOn, isReached, placeOfPage, screenOf, UI_PLACES, UI_SCREENS, type UiScreenKey } from '../shared/uiWorld.ts';
 import { worldNamed, worldsText, type WorldKey } from './worlds.ts';
 import { type Looked, lookedText, within } from './worldSearch.ts';
+import { hashOf } from '../shared/summary.ts';
 
 /** Pages that the AI reads, of those the question is about; and of them, those linked under the answer. */
 const READ = 4;
@@ -101,6 +102,9 @@ const RARE_SHARE = 0.1;
 
 /** How long the reading of a question may take before the pages are found without it. */
 const READ_TIME = 20_000;
+/** Questions read lately, by the hash of all they were read over, as each is read the same again: a snapshot of the reading. */
+const readings = new Map<string, string>();
+const READINGS = 500;
 
 /** What a page is for, in a line, as the contents of the manual show it to the AI: what is under 이럴 때 씁니다, or its first words. */
 const purposeOf = (text: string) => {
@@ -191,7 +195,11 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // About the work only where it does not ask how to do something, as 'CSV로 내보내고 싶어' does, though the AI read it
   // as of the board, whose cards it is to export.
   // Of another world only where the question does not ask how to do something: '접속한 사람 보려면?' is of the manual.
-  const world: WorldKey = read && read.world !== 'use' && !ASKS_HOW.test(question) ? read.world : 'use';
+  const readAs: WorldKey = read && read.world !== 'use' && !ASKS_HOW.test(question) ? read.world : 'use';
+  // Asked of what was said before, and the talks have it: they answer, unless the question asks by its words of the
+  // world it was read as, as '접속해 있어?' of the team. '어제 물어본 검색 속도 개선 지금은 누가 맡았어?' was read
+  // as of the activity, which it asks nothing of; the talks tell the card as it is now besides.
+  const world: WorldKey = !ASKS_HOW.test(question) && looked?.hits.includes('memory') && readAs !== 'memory' && !looked.cues.includes(readAs) ? 'memory' : readAs;
   const about: About = world === 'board' ? 'work' : 'use';
   // The worlds whose facts the answer needs besides: those the question asks of by its words, as the code reads them.
   // Not the AI's: a small model, asked, reads one world more into most questions, and its pages then move.
@@ -283,11 +291,19 @@ async function readQuestion(x: Ctx, pages: Page[], question: string, before: str
     `# 질문\n${flat(question).slice(0, 600)}`,
   ].filter(Boolean).join('\n\n');
   const timeout = AbortSignal.timeout(READ_TIME);
+  const system = `${HELP_READ_SYSTEM}\n\n# 사용법 목차 (페이지 제목: 이럴 때 씁니다)\n${contentsOf(pages)}`;
+  // Read as it was before where all it was read over is the same: what the worlds had of it too, as the code found it.
+  const key = hashOf(`${x.llm.url}\n${x.llm.model ?? ''}\n${system}\n${asked}`);
   try {
-    // The contents come first and are the same each time, so that the server keeps them read between questions.
-    const parts = await ask(x.llm, { system: `${HELP_READ_SYSTEM}\n\n# 사용법 목차 (페이지 제목: 이럴 때 씁니다)\n${contentsOf(pages)}`, prompt: asked, deep: false, temperature: 0 }, signal ? AbortSignal.any([signal, timeout]) : timeout);
-    let text = '';
-    for await (const part of parts) if ('text' in part) text += part.text;
+    let text = readings.get(key);
+    if (text === undefined) {
+      // The contents come first and are the same each time, so that the server keeps them read between questions.
+      const parts = await ask(x.llm, { system, prompt: asked, deep: false, temperature: 0 }, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      text = '';
+      for await (const part of parts) if ('text' in part) text += part.text;
+      readings.set(key, text);
+      if (readings.size > READINGS) readings.delete(readings.keys().next().value!);
+    }
     const json = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? 'null') as { need?: unknown; pages?: unknown; has?: unknown; world?: unknown } | null;
     const need = typeof json?.need === 'string' ? flat(json.need).slice(0, 200) : '';
     if (process.env.HELP_READ_LOG === '1') console.info('도움말 해석', JSON.stringify({ asked, text }));

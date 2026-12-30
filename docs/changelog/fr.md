@@ -4,6 +4,11 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.52] - 2026-12-30
+
+- Quand une question ne nomme aucune carte, comme « À quoi dois-je faire attention ? » ou « Résume ce tableau », **Mira** lit d’abord les cartes qui ont bougé récemment : celles modifiées ou commentées ces sept derniers jours, et celles sur lesquelles vous avez interrogé Mira avant aujourd’hui. Sur un tableau de nombreuses cartes, elle nomme ainsi les quelques cartes actives au lieu de toutes les énumérer. Si l’on demande s’il y a des cartes en retard, sans personne assignée ou urgentes, et comment les changer, elle répond aux deux.
+- Avec la **Mémoire de Mira** activée, poser de nouveau la même question affiche aussitôt la réponse d’avant si rien de ce que Mira a regardé n’a changé (cartes, personnes, historique). Si quelque chose a changé, Mira regarde à nouveau et répond à neuf.
+
 ## [0.2.51] - 2026-12-30
 
 - **Mira** regarde maintenant partout dans Mira Task avant de répondre : le tableau ouvert, le mode d’emploi, l’équipe, ce qui a été fait récemment et vos conversations passées avec Mira. Une question sur deux choses à la fois reçoit donc une réponse complète, comme « Qui a la carte du paiement, et comment changer la personne assignée ? » ou « La personne qui a cette carte est-elle en ligne ? ». Quand on demande comment faire une chose que le mode d’emploi ne couvre pas, elle répond toujours à partir du mode d’emploi seulement.

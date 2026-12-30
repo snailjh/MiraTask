@@ -29,7 +29,9 @@ test('a question is read over what every world has of it, and answered with the 
     if (system.startsWith(HELP_READ_SYSTEM)) {
       reads.push(asked);
       const q = asked.split('# 질문\n').at(-1);
-      return end(JSON.stringify(/보려면/.test(q) ? { need: q, pages: [], has: '없음', world: '사용법' }
+      return end(JSON.stringify(/물어본/.test(q) ? { need: q, pages: [], world: '최근 활동' }
+        : /찾아/.test(q) ? { need: q, pages: ['담당자 정하기'], has: '있음', world: '사용법' }
+        : /보려면/.test(q) ? { need: q, pages: [], has: '없음', world: '사용법' }
         : /접속/.test(q) ? { need: q, pages: [], world: '이 보드', also: ['팀', '없는 세계', '이 보드'] }
         : /바꿔/.test(q) ? { need: q, pages: ['담당자 정하기'], has: '있음', world: '사용법', also: ['이 보드'] }
         : { need: q, pages: [], world: '이 보드', also: ['팀'] }));
@@ -64,6 +66,8 @@ test('a question is read over what every world has of it, and answered with the 
   const board = (await admin('POST', '/boards', { name: '웹', isPublic: true })).data.id;
   const [todo] = (await admin('GET', `/boards/${board}`)).data.columns;
   const card = (await admin('POST', `/boards/${board}/cards`, { columnId: todo.id, title: '문 닫기' })).data.id;
+  const late = (await admin('POST', `/boards/${board}/cards`, { columnId: todo.id, title: '보고서 제출' })).data.id;
+  await admin('PATCH', `/cards/${late}`, { dueDate: '2020-01-02', assigneeId: null });
   // Made an hour ago, so that who it was given to after is not taken for part of making it.
   db.prepare("UPDATE world_events SET at = ? WHERE action = 'made'").run(new Date(Date.now() - 3_600_000).toISOString());
   await admin('PATCH', `/cards/${card}`, { assigneeId: (db.prepare("SELECT id FROM users WHERE name = '관리자'").get() as { id: number }).id });
@@ -90,10 +94,46 @@ test('a question is read over what every world has of it, and answered with the 
   assert.doesNotMatch(told.at(-1)!.prompt, /# 함께 찾은 것/);
   assert.ok(!told.at(-1)!.system.includes(ALSO_RULE));
 
+  // Of what is on the board now, by the state of its cards, and of how to change it: the board's state told besides.
+  const state = await member('POST', `/boards/${board}/ask`, { question: '마감 지난 카드 있어? 있으면 마감은 어떻게 바꿔?', screen: 'kanban' });
+  assert.equal(state.data[0].world, 'use');
+  assert.deepEqual(state.data[0].also, ['board']);
+  assert.match(told.at(-1)!.prompt, /# 함께 찾은 것: 이 보드\n카드 2개 가운데 완료 0개, 남은 것 2개\. 오늘은 [^\n]+입니다\.\n## 마감이 지난 카드 \(1개\)\n- #2 보고서 제출 \(담당자 없음, 마감 2020년 1월 2일 \(목\)\)\n\n# 질문\n/, 'only the state it asks of, and not the cards its words meet besides');
+  // Asked only how to find them: the manual's, without the board.
+  await member('POST', `/boards/${board}/ask`, { question: '마감 지난 카드는 어떻게 찾아?', screen: 'kanban' });
+  assert.doesNotMatch(told.at(-1)!.prompt, /# 함께 찾은 것/);
+
   // Of how to do something that the manual has no page of: said so, not answered from the team that it names.
   const how2 = await member('POST', `/boards/${board}/ask`, { question: '접속한 사람 보려면 어디를 봐?', screen: 'kanban' });
   assert.deepEqual(how2.data[0], { about: 'use', world: 'use', sources: [], notFound: true });
-  assert.equal(told.length, 3, 'nothing asked of the AI');
+  assert.equal(told.length, 5, 'nothing asked of the AI');
+
+  // Of what was asked before, read as of the activity that it asks nothing of: the talks answer, the board besides.
+  const memberId = (db.prepare("SELECT id FROM users WHERE name = '팀원'").get() as { id: number }).id;
+  db.prepare('INSERT INTO mira_talks (user_id, at, world, board_id, world_no, question, answer, cards) VALUES (?, ?, ?, ?, 0, ?, ?, ?)')
+    .run(memberId, new Date(Date.now() - 86_400_000).toISOString(), 'board', board, '문 닫기 누가 맡았어?', '#1 문 닫기는 아직 맡은 사람이 없습니다.', JSON.stringify([card]));
+  const before = await member('POST', `/boards/${board}/ask`, { question: '어제 물어본 문 닫기 지금은 누가 맡았어?', screen: 'kanban' });
+  assert.equal(before.data[0].world, 'memory');
+  assert.deepEqual(before.data[0].also, ['board']);
+  db.prepare("DELETE FROM mira_talks WHERE question LIKE '%문 닫기%'").run();
+
+  // Asked again of the world as it was: the answer given then, without the AI, said to be so on the first line.
+  const asked = told.length;
+  const again = await member('POST', `/boards/${board}/ask`, { question: '마감 지난 일은?', screen: 'kanban' });
+  assert.equal(told.length, asked, 'nothing asked of the AI');
+  assert.equal(typeof again.data[0].again, 'string');
+  assert.deepEqual(again.data.slice(1), [{ text: '답입니다.' }, { done: true }]);
+  // Of the world changed: anew.
+  await admin('PATCH', `/cards/${late}`, { priority: 'urgent' });
+  const anew = await member('POST', `/boards/${board}/ask`, { question: '마감 지난 일은?', screen: 'kanban' });
+  assert.equal(told.length, asked + 1);
+  assert.equal(anew.data[0].again, undefined);
+  // Not of another's, nor where what one says is not kept.
+  await admin('POST', `/boards/${board}/ask`, { question: '마감 지난 일은?', screen: 'kanban' });
+  assert.equal(told.length, asked + 2);
+  await member('PATCH', '/me/settings', { miraMemory: false });
+  await member('POST', `/boards/${board}/ask`, { question: '마감 지난 일은?', screen: 'kanban' });
+  assert.equal(told.length, asked + 3);
 
   assert.equal(within('가\n나\n다', 100), '가\n나\n다');
   assert.equal(within(`${'가'.repeat(20)}\n${'나'.repeat(20)}`, 40), `${'가'.repeat(20)}\n(…더 있음)`);

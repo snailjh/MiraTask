@@ -113,6 +113,30 @@ talk.run(idOf('member@example.com'), yesterday, 'board', shut, '연봉 조정안
 await admin('DELETE', `/boards/${shut}/members/users/${idOf('member@example.com')}`);
 await admin('PATCH', `/cards/${search}`, { assigneeId: idOf('third@example.com') });
 
+// A large board, 운영 업무, of sixty cards made three weeks ago, too many for the AI to read all of; of them, three are
+// alive now: two comments on one three days ago, the priority and due date of another changed then, and the member
+// asked Mira of a third yesterday. Questions of it ask which matter now, and are scored by those it names.
+const ops = (await json(await admin('POST', '/boards', { name: '운영 업무', isPublic: true }))).id;
+const [opsTodo, opsDoing] = (await json(await admin('GET', `/boards/${ops}`))).columns;
+const SYSTEMS = ['결재', '메일', '메신저', '근태', '급여', '인사', '회계', '구매', '자산', '계약', '출장', '교육'];
+const JOBS = ['서버 패치', '계정 정리', '권한 검토', '사용량 보고', '장애 기록 정리'];
+const opsCard = async (title, columnId) => (await json(await admin('POST', `/boards/${ops}/cards`, { columnId, title, labelIds: [] }))).id;
+for (const [i, job] of JOBS.entries()) for (const system of SYSTEMS) await opsCard(`${system} 시스템 ${job}`, i % 2 ? opsDoing.id : opsTodo.id);
+const backup = await opsCard('백업 스크립트 점검', opsDoing.id);
+const alarm = await opsCard('모니터링 경보 정리', opsTodo.id);
+const logs = await opsCard('로그 보관 정책', opsTodo.id);
+const weeks = new Date(Date.now() - 21 * 86_400_000).toISOString();
+db.prepare('UPDATE cards SET created_at = ?, updated_at = ? WHERE board_id = ?').run(weeks, weeks, ops);
+db.prepare('UPDATE world_events SET at = ? WHERE board_id = ?').run(weeks, ops);
+await admin('PATCH', `/cards/${alarm}`, { priority: 'high', dueDate: day(2) });
+await admin('POST', `/cards/${backup}/comments`, { body: '어젯밤 백업이 두 번 실패했습니다.' });
+await third('POST', `/cards/${backup}/comments`, { body: '디스크 용량을 확인해 보겠습니다.' });
+const three = new Date(Date.now() - 3 * 86_400_000).toISOString();
+db.prepare('UPDATE world_events SET at = ? WHERE card_id IN (?, ?) AND at > ?').run(three, alarm, backup, weeks);
+db.prepare('UPDATE comments SET created_at = ? WHERE card_id = ?').run(three, backup);
+db.prepare('UPDATE cards SET updated_at = ? WHERE id IN (?, ?)').run(three, alarm, backup);
+talk.run(idOf('member@example.com'), yesterday, 'board', ops, '로그 보관 정책은 어디까지 됐어?', '#63 로그 보관 정책은 아직 할 일 열에 있습니다.', JSON.stringify([logs]));
+
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const pages = () => db.prepare('SELECT COUNT(*) AS n FROM manual_pages').get().n;
 const meant = () => db.prepare('SELECT COUNT(DISTINCT card_id) AS n FROM card_vectors WHERE card_id IN (SELECT card_id FROM manual_pages)').get().n;
@@ -125,10 +149,10 @@ if (!pages()) throw new Error('사용법이 써지지 않았습니다.');
 /** The world as the first line of the answer names it: by its name, or as it was said before worlds had names. */
 const worldOf = (first) => first?.world ?? (first?.about === 'work' ? 'board' : first?.about === 'use' ? 'use' : null);
 
-async function ask(q, before = []) {
+async function ask(q, before = [], on = null) {
   const started = performance.now();
   const turns = before.flatMap((text) => [{ role: 'me', text }, { role: 'ai', text: '…' }]);
-  const res = await member('POST', `/boards/${board}/ask`, { question: q, turns, screen: 'kanban' });
+  const res = await member('POST', `/boards/${on === 'ops' ? ops : board}/ask`, { question: q, turns, screen: 'kanban' });
   if (!res.ok) return { error: `${res.status} ${(await res.text()).slice(0, 200)}`, world: null, sources: [], text: '', findMs: 0, totalMs: 0 };
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
@@ -149,23 +173,42 @@ async function ask(q, before = []) {
     }
     if (WORLDS_ONLY && first) { await reader.cancel(); break; }
   }
-  return { world: worldOf(first), also: first?.also ?? [], sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
+  return { world: worldOf(first), also: first?.also ?? [], again: first?.again ?? null, sources: (first?.sources ?? []).map((s) => s.title), findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim() };
 }
 
 /** The worlds Mira has now, which a question is scored against; the others are what is to come. */
 const HAS = new Set((process.env.WORLDS_NOW ?? 'use,board,team,activity,memory').split(','));
 const results = [];
 for (const x of asked) {
-  const r = await ask(x.q, x.before);
+  const r = await ask(x.q, x.before, x.board);
   const right = x.worlds ?? [x.world];
   const isNow = right.some((w) => HAS.has(w));
   const isRight = !r.error && right.includes(r.world);
-  const said = WORLDS_ONLY || !(x.says || x.notSays) ? {} : { rightly: isRight && (!x.says || new RegExp(x.says).test(r.text)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) };
+  const said = WORLDS_ONLY || !(x.says || x.notSays) ? {} : { rightly: isRight && (!x.says || new RegExp(x.says).test(r.text)) && !(x.notSays && new RegExp(x.notSays).test(r.text)) && !(x.most && new Set(r.text.match(/#\d+/g)).size > x.most) };
   // Of a question that asks of two worlds: the facts of both in the answer.
   const both = WORLDS_ONLY || !x.andSays ? {} : { both: !!said.rightly && new RegExp(x.andSays).test(r.text) };
   results.push({ q: x.q, expected: right, isNow, ...r, isRight, ...said, ...both });
   const mark = (isNow ? (isRight ? '○' : '×') : '·') + (said.rightly === false ? '!' : '') + (both.both === false ? '½' : '');
   console.log(`${mark} [${right.join('|')}] ${x.q} → ${r.error ?? r.world}${r.also.length ? `+${r.also.join('+')}` : ''}${r.sources.length ? ` (${r.sources.slice(0, 2).join(', ')})` : ''} · ${r.findMs}ms${WORLDS_ONLY ? '' : ` · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`}`);
+}
+
+// ---- Asked again: of the world as it was, and once it changed ----
+
+// The same questions again: each answered as before, at once, where the facts Mira was given are the same; not those
+// of what was said with her, which every answer adds to. Then a card is given to another, and asked of anew.
+const again = [];
+let changed = null;
+if (!WORLDS_ONLY) {
+  for (const x of asked) {
+    const r = await ask(x.q, x.before, x.board);
+    const before = results.find((o) => o.q === x.q);
+    again.push({ q: x.q, memory: (x.worlds ?? [x.world]).includes('memory') || before.also.includes('memory') || before.world === 'memory', same: !!r.again, sameText: r.text === before.text, totalMs: r.totalMs, firstMs: before.totalMs });
+  }
+  const landing = db.prepare("SELECT id FROM cards WHERE title = '랜딩 문구 고치기'").get().id;
+  await admin('PATCH', `/cards/${landing}`, { assigneeId: idOf('third@example.com') });
+  const r = await ask('랜딩 문구 고치기는 누가 맡았어?');
+  changed = { anew: !r.again, says: /이영희/.test(r.text), text: r.text };
+  console.log(`바뀐 뒤: ${changed.anew ? '새로 답함' : '지난 답을 다시 씀'} · ${r.text.replace(/\s+/g, ' ').slice(0, 90)}`);
 }
 
 // ---- The scores ----
@@ -176,6 +219,13 @@ const now = results.filter((r) => r.isNow);
 const byWorld = [...HAS].map((w) => { const of = now.filter((r) => r.expected.includes(w)); return `${w} ${pct(of.filter((r) => r.isRight).length, of.length)} (${of.length})`; });
 const later = results.filter((r) => !r.isNow);
 const wentTo = later.reduce((m, r) => ({ ...m, [r.world ?? '-']: (m[r.world ?? '-'] ?? 0) + 1 }), {});
+const kept = again.filter((a) => !a.memory);
+const againSummary = again.length ? {
+  same: `${kept.filter((a) => a.same && a.sameText).length}/${kept.length}`,
+  memoryAnew: `${again.filter((a) => a.memory && !a.same).length}/${again.filter((a) => a.memory).length}`,
+  againP50: quantile(kept.map((a) => a.totalMs), 0.5), firstP50: quantile(kept.map((a) => a.firstMs), 0.5),
+  changed,
+} : null;
 const summary = {
   model: llm.model ?? null,
   world: pct(now.filter((r) => r.isRight).length, now.length),
@@ -192,9 +242,13 @@ const table = [
   `| ${summary.world} | ${byWorld.join(', ')} | ${WORLDS_ONLY ? '-' : summary.says} | ${WORLDS_ONLY ? '-' : `${summary.both} (${results.filter((r) => 'both' in r).length})`} | ${Object.entries(wentTo).map(([w, n]) => `${w} ${n}`).join(', ') || '-'} | ${summary.findP50} / ${summary.findP95}ms | ${WORLDS_ONLY ? '-' : `${summary.totalP50} / ${summary.totalP95}ms`} |`,
 ].join('\n');
 console.log(`\n${table}\n(질문 ${asked.length}개: 지금 있는 세계 ${now.length}, 아직 없는 세계 ${later.length})`);
+if (againSummary) {
+  console.log(`다시 물음 (세계 그대로): 같은 답을 바로 ${againSummary.same} (기억 질문 빼고), 답까지 p50 ${againSummary.againP50}ms (처음 ${againSummary.firstP50}ms) · 기억 질문은 새로 답함 ${againSummary.memoryAnew}`);
+  console.log(`카드가 바뀐 뒤: ${againSummary.changed.anew ? '새로 답함' : '지난 답을 다시 씀'}, ${againSummary.changed.says ? '바뀐 담당자를 말함' : '바뀐 담당자를 말하지 않음'}`);
+}
 
 for (const name of ['world.json', 'world.md']) if (existsSync(join(OUT, name))) renameSync(join(OUT, name), join(OUT, name.replace('world.', 'world.prev.')));
-writeFileSync(join(OUT, 'world.json'), JSON.stringify({ at: new Date().toISOString(), worldsOnly: WORLDS_ONLY, summary, results }, null, 2));
+writeFileSync(join(OUT, 'world.json'), JSON.stringify({ at: new Date().toISOString(), worldsOnly: WORLDS_ONLY, summary, again: againSummary, results, asked: again }, null, 2));
 writeFileSync(join(OUT, 'world.md'), [`# 세계 평가 ${new Date().toISOString().slice(0, 16)} · ${llm.model ?? '(자동)'}`, '', table, '', ...results.flatMap((r) => [
   `## ${r.isNow ? (r.isRight ? '○' : '×') : '·'} ${r.q}`, `정답: ${r.expected.join(' | ')} · 간 곳: ${r.error ?? r.world}${r.sources.length ? ` (${r.sources.join(', ')})` : ''}`, '', ...(r.text ? [r.text, ''] : []),
 ])].join('\n'));
