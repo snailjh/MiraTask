@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.45] - 2026-12-30
+
+- El sitio que **Mira** hace parpadear se ve de un vistazo: un marco más grueso del que sale una onda, el propio sitio iluminado en verde, el resto de la pantalla oscurecido un momento y una flecha más grande, que señala desde el lado en la franja central y en los menús para no tapar el elemento siguiente.
+
 ## [0.2.44] - 2026-12-30
 
 - Cuando se pregunta por algo que se hace en otra pantalla, **Mira Task** lo dice por sí mismo encima de la respuesta, como «No está en esta pantalla. Se hace en un tablero Kanban.», y la IA solo escribe los pasos. Dónde empezar ya no lo adivina la IA: sale de la página del manual que encontró Mira, con una tabla que une cada página con su sitio en la pantalla.

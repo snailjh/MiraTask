@@ -12,8 +12,10 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 /**
  * An arrow at the place, so that it is found at once: below it pointing up where it is near the top of the screen, as
- * the top bar is, and above it pointing down elsewhere. In the window it is in, where that is one over the page, so
- * that it is not under it; it follows the place as the page moves.
+ * the top bar is, beside it pointing at it where it is in the strip down the middle or in a menu, so as not to cover
+ * the next one there, and above it pointing down elsewhere. With it, for a moment, the rest of the screen is dimmed around the
+ * place, as a light on it, so that the eye goes to it before reading. In the window it is in, where that is one over
+ * the page, so that they are not under it; they follow the place as the page moves.
  */
 function arrowAt(el: HTMLElement) {
   const arrow = document.createElement('div');
@@ -25,21 +27,34 @@ function arrowAt(el: HTMLElement) {
   path.setAttribute('d', 'M12 3v16M5 12l7 7 7-7');
   svg.append(path);
   arrow.append(svg);
-  (el.closest('dialog[open]') ?? document.body).append(arrow);
+  const spot = document.createElement('div');
+  spot.className = 'point-spot';
+  spot.setAttribute('aria-hidden', 'true');
+  spot.style.borderRadius = getComputedStyle(el).borderRadius;
+  spot.addEventListener('animationend', () => spot.remove());
+  (el.closest('dialog[open]') ?? document.body).append(spot, arrow);
+  const isBeside = !!el.closest('.strip, .menu-panel, [role="menu"]');
   let frame = 0;
   const place = () => {
     const box = el.getBoundingClientRect();
-    const isBelow = box.top < 120;
-    const x = Math.min(Math.max(box.left + box.width / 2 - 14, 4), innerWidth - 32);
-    arrow.dataset.way = isBelow ? 'up' : 'down';
-    arrow.style.left = `${x}px`;
-    arrow.style.top = `${isBelow ? box.bottom + 6 : box.top - 40}px`;
+    Object.assign(spot.style, { left: `${box.left - 6}px`, top: `${box.top - 6}px`, width: `${box.width + 12}px`, height: `${box.height + 12}px` });
+    if (isBeside) {
+      arrow.dataset.way = 'right';
+      arrow.style.left = `${Math.max(box.left - 52, 4)}px`;
+      arrow.style.top = `${box.top + box.height / 2 - 23}px`;
+    } else {
+      const isBelow = box.top < 120;
+      arrow.dataset.way = isBelow ? 'up' : 'down';
+      arrow.style.left = `${Math.min(Math.max(box.left + box.width / 2 - 19, 4), innerWidth - 42)}px`;
+      arrow.style.top = `${isBelow ? box.bottom + 8 : box.top - 56}px`;
+    }
     frame = requestAnimationFrame(place);
   };
   place();
   return () => {
     cancelAnimationFrame(frame);
     arrow.remove();
+    spot.remove();
   };
 }
 

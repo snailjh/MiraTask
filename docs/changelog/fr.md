@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.45] - 2026-12-30
+
+- L’endroit que **Mira** fait clignoter se voit d’un coup d’œil : un cadre plus épais d’où part une onde, l’endroit lui-même éclairé en vert, le reste de l’écran assombri un instant, et une flèche plus grande, qui pointe de côté dans la bande du milieu et dans les menus pour ne pas cacher l’élément suivant.
+
 ## [0.2.44] - 2026-12-30
 
 - Quand on demande ce qui se fait sur un autre écran, **Mira Task** le dit lui-même au-dessus de la réponse, comme « Ce n’est pas sur cet écran. Cela se fait sur un tableau Kanban. », et l’IA n’écrit que les étapes. L’endroit où commencer n’est plus deviné par l’IA : il vient de la page du manuel trouvée par Mira, par une table qui relie chaque page à son endroit à l’écran.

@@ -1883,7 +1883,12 @@ textarea.editable[readonly] { cursor: default; }
 
 /* What 도움말 shows to press, in the brand's green, apart from the blue of what is chosen. */
 :root { --point: light-dark(#00a652, #3ddc84); }
-@keyframes blink-ring { 0%, 100% { box-shadow: 0 0 0 2px var(--point), 0 0 0 4px color-mix(in srgb, var(--point) 35%, transparent); } 50% { box-shadow: 0 0 0 2px var(--point), 0 0 0 9px transparent; } }
+/* Seen at a glance: a thick ring, a wave going out of it, and the place itself lit with the green, all beating together. */
+@keyframes blink-ring {
+  0% { box-shadow: 0 0 0 3px var(--point), 0 0 0 3px color-mix(in srgb, var(--point) 75%, transparent), 0 0 14px 3px color-mix(in srgb, var(--point) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--point) 26%, transparent); }
+  70% { box-shadow: 0 0 0 3px var(--point), 0 0 0 18px transparent, 0 0 6px 1px color-mix(in srgb, var(--point) 25%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--point) 8%, transparent); }
+  100% { box-shadow: 0 0 0 3px var(--point), 0 0 0 18px transparent, 0 0 14px 3px color-mix(in srgb, var(--point) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--point) 26%, transparent); }
+}
 /* 도움말: questions answered from the manual, and its contents. */
 .help-talk .answer { display: grid; gap: 6px; }
 /* The question is asked at the bottom, and only the talk above it scrolls. */
@@ -1909,13 +1914,18 @@ textarea.editable[readonly] { cursor: default; }
 .direct-chat-list > .direct-chat-with-mira { border-bottom: 1px solid var(--line); }
 .help-limit { justify-self: start; margin: 0; padding: 6px 11px; border-radius: 8px; background: color-mix(in srgb, var(--warning, #d29922) 14%, transparent); font-size: 13px; }
 /* Where to begin what was asked, which 도움말 makes blink, with an arrow at it, until pressed. */
-[data-point] { position: relative; z-index: 4; animation: blink-ring 1.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { [data-point] { animation: none; box-shadow: 0 0 0 2px var(--point); } }
-.point-arrow { position: fixed; z-index: 2147483000; width: 28px; height: 34px; color: var(--point); pointer-events: none; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); animation: point-nudge 0.9s ease-in-out infinite; }
+[data-point] { position: relative; z-index: 4; animation: blink-ring 1.1s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-point] { animation: none; box-shadow: 0 0 0 3px var(--point), 0 0 14px 3px color-mix(in srgb, var(--point) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--point) 22%, transparent); } }
+.point-arrow { position: fixed; z-index: 2147483000; width: 38px; height: 46px; color: var(--point); pointer-events: none; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.6)) drop-shadow(0 0 8px color-mix(in srgb, var(--point) 60%, transparent)); animation: point-nudge 0.8s ease-in-out infinite; }
 .point-arrow[data-way='up'] { rotate: 180deg; }
-.point-arrow svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes point-nudge { 50% { translate: 0 5px; } }
-@media (prefers-reduced-motion: reduce) { .point-arrow { animation: none; } }
+.point-arrow[data-way='right'] { rotate: -90deg; animation-name: point-nudge-side; }
+/* The rest of the screen dimmed for a moment around the place, under the arrow. */
+.point-spot { position: fixed; z-index: 2147482999; pointer-events: none; box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55); opacity: 0; animation: point-spot 1.6s ease-in-out forwards; }
+@keyframes point-spot { 20%, 60% { opacity: 1; } }
+.point-arrow svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes point-nudge { 50% { translate: 0 9px; } }
+@keyframes point-nudge-side { 50% { translate: 9px 0; } }
+@media (prefers-reduced-motion: reduce) { .point-arrow { animation: none; } .point-spot { display: none; } }
 .help-point { justify-self: start; margin: 0; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--point) 16%, transparent); font-size: 13px; font-weight: 600; }
 .help-understood { justify-self: start; margin: 0; color: var(--muted); font-size: 12.5px; font-style: italic; }
 .help-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }

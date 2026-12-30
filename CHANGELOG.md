@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.45] - 2026-12-30
+
+- The place **Mira** makes blink is seen at a glance: a thicker ring with a wave going out of it, the place itself lit in green, the rest of the screen dimmed around it for a moment, and a larger arrow, which points from the side in the middle strip and in menus so as not to cover the next item.
+
 ## [0.2.44] - 2026-12-30
 
 - When what you ask is done on another screen, **Mira Task** itself now says so above the answer, as “It is not on this screen. It is done on a Kanban board.”, and the AI writes only the steps. Where to start is taken from the manual page Mira found, by a table that joins each page to its place on the screen, and no longer guessed by the AI.
