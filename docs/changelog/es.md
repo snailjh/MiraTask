@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.53] - 2026-12-30
+
+- Al preguntar dónde está la **Papelera**, **Mira** hace parpadear ahora la papelera al pie de la franja central, como dice su respuesta, en lugar del **Menú del tablero**. Al preguntar cómo recuperar lo borrado, sigue parpadeando el **Menú del tablero**.
+
 ## [0.2.52] - 2026-12-30
 
 - Cuando una pregunta no nombra ninguna tarjeta, como «¿A qué debo prestar atención?» o «Resume este tablero», **Mira** lee primero las tarjetas que se movieron últimamente: las cambiadas o comentadas en los últimos siete días y las que preguntaste a Mira antes de hoy. En un tablero con muchas tarjetas nombra así las pocas activas en lugar de enumerarlas todas. Si preguntas si hay tarjetas vencidas, sin nadie asignado o urgentes, y cómo cambiarlas, responde a las dos cosas.

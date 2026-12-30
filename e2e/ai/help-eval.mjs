@@ -91,7 +91,7 @@ async function ask(q, before = []) {
     if (PAGES_ONLY && first && !first.notFound) break;
   }
   return {
-    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null,
+    sources: (first?.sources ?? []).map((s) => s.title), notFound: !!first?.notFound, understood: first?.understood ?? null, onlyFor: first?.onlyFor ?? null, place: first?.place ?? null,
     findMs: Math.round(findMs), totalMs: Math.round(performance.now() - started), text: text.trim(),
   };
 }

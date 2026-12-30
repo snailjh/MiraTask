@@ -231,10 +231,10 @@ export async function helpPrompt(x: Ctx, me: User, question: string, turns: Turn
   // model lists pages as the contents do. Where it begins the one who asks has, and has not come to already, as a card
   // where one is open. What they have not is none: what is near it, as the board list for 새 칸반 보드, is not where
   // they would do it.
-  const wanted = `${question} ${read?.need ?? ''}`;
+  const wanted = [question, read?.need ?? ''];
   const picked = (p: (typeof chosen)[number]) => !!read?.cards.includes(p.card_id);
-  const lead = chosen.find((p, i) => placeOfPage(p.slug, wanted) !== undefined && (picked(p) || (i === 0 && isClear)));
-  const where = lead ? placeOfPage(lead.slug, wanted) : null;
+  const lead = chosen.find((p, i) => placeOfPage(p.slug, ...wanted) !== undefined && (picked(p) || (i === 0 && isClear)));
+  const where = lead ? placeOfPage(lead.slug, ...wanted) : null;
   const place = !onlyFor && (!read || read.has === 'yes') && where && hasPlace(where, mine) && !isReached(where, now.screen) ? where : null;
   // Where that is not in view, as 작업 추가 on a board of documents: a fact of the map. How to go there the page of the
   // app says itself, and offers to, as it knows the boards there are.

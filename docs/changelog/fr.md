@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.53] - 2026-12-30
+
+- Quand on demande où est la **Corbeille**, **Mira** fait maintenant clignoter la corbeille en bas de la bande du milieu, comme le dit sa réponse, au lieu du **Menu du tableau**. Quand on demande comment récupérer ce qui a été supprimé, c’est toujours le **Menu du tableau** qui clignote.
+
 ## [0.2.52] - 2026-12-30
 
 - Quand une question ne nomme aucune carte, comme « À quoi dois-je faire attention ? » ou « Résume ce tableau », **Mira** lit d’abord les cartes qui ont bougé récemment : celles modifiées ou commentées ces sept derniers jours, et celles sur lesquelles vous avez interrogé Mira avant aujourd’hui. Sur un tableau de nombreuses cartes, elle nomme ainsi les quelques cartes actives au lieu de toutes les énumérer. Si l’on demande s’il y a des cartes en retard, sans personne assignée ou urgentes, et comment les changer, elle répond aux deux.

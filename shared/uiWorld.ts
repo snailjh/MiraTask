@@ -177,7 +177,8 @@ export function isReached(key: UiPlaceKey, now: UiScreenKey): boolean {
  */
 export type PagePlace = UiPlaceKey | null | Readonly<Record<string, UiPlaceKey | null>>;
 
-const UNDO = { 되살리: 'boardDeleted', 복구: 'boardDeleted', 복원: 'boardDeleted', 지우: 'trash', 지울: 'trash', 삭제: 'trash', '': 'boardDeleted' } as const;
+// '휴지통 어디 있어?' asks where the trash is, at the foot of the strip; '휴지통에서 되살리려면?', how to bring back.
+const UNDO = { 되살리: 'boardDeleted', 복구: 'boardDeleted', 복원: 'boardDeleted', 휴지통: 'trash', 지우: 'trash', 지울: 'trash', 삭제: 'trash', '': 'boardDeleted' } as const;
 
 export const MANUAL_PLACES = {
   // 시작하기
@@ -213,13 +214,15 @@ export const MANUAL_PLACES = {
 
 /**
  * Where what is asked is begun, of the page it is done by: of the page's place, or its places by the words of what is
- * asked. Undefined for a page that says no way of doing anything, as a chapter's.
+ * asked, in the first of `asked` that has one: the question as it is said before what the AI read it to mean, which
+ * may say it otherwise. Undefined for a page that says no way of doing anything, as a chapter's.
  */
-export function placeOfPage(slug: string, asked: string): UiPlaceKey | null | undefined {
+export function placeOfPage(slug: string, ...asked: string[]): UiPlaceKey | null | undefined {
   if (!Object.hasOwn(MANUAL_PLACES, slug)) return undefined;
   const at: PagePlace = (MANUAL_PLACES as Record<string, PagePlace>)[slug];
   if (at === null || typeof at === 'string') return at;
-  const word = Object.keys(at).find((w) => w && asked.includes(w)) ?? '';
+  const words = Object.keys(at).filter(Boolean);
+  const word = asked.map((text) => words.find((w) => text.includes(w))).find(Boolean) ?? '';
   return at[word] ?? null;
 }
 

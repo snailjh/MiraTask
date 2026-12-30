@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.53] - 2026-12-30
+
+- Asked where the **Trash** is, **Mira** now makes the trash at the bottom of the middle strip flash, as the answer says, instead of the **Board menu**. Asked how to bring back something deleted, it still makes the **Board menu** flash.
+
 ## [0.2.52] - 2026-12-30
 
 - **Mira** now reads first the cards that moved lately when a question names no card, such as “What should I keep an eye on?” or “Sum up this board”: those changed or commented on in the last seven days, and those you asked Mira about before today. On a board of many cards it names the few that are alive instead of listing them all. Asked whether there are late cards, cards without anyone or urgent cards, and how to change them, it says both.

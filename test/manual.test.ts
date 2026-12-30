@@ -362,6 +362,9 @@ test('the map of the manual and of the screen are joined: each page of a way beg
   assert.equal(placeOfPage('지운-페이지', '지운 페이지 되살리려면?'), 'boardDeleted', 'of its two ways, by what is asked');
   assert.equal(placeOfPage('지운-페이지', '페이지 지우려면?'), 'trash');
   assert.equal(placeOfPage('지운-카드', '삭제한 카드 복구'), 'boardDeleted', 'the words of the way first, as they are in the table');
+  assert.equal(placeOfPage('지운-페이지', '휴지통 어디 있어?'), 'trash', 'where the trash is: at the foot of the strip, not the menu of what was deleted');
+  assert.equal(placeOfPage('지운-카드', '휴지통에서 되살리려면?'), 'boardDeleted');
+  assert.equal(placeOfPage('지운-카드', '휴지통 어디 있어?', '삭제한 항목을 복구하는 곳'), 'trash', 'the words of the question before what the AI read it as');
   assert.equal(placeOfPage('보드-만들기', '문서 보드 만들려면'), 'newDocs');
   assert.equal(placeOfPage('보드-만들기', '보드 만들려면'), 'newKanban');
   assert.equal(placeOfPage('서버-상태', ''), null, 'a command on the server');

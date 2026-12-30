@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.53] - 2026-12-30
+
+- Fragt man, wo der **Papierkorb** ist, lässt **Mira** jetzt wie in der Antwort den Papierkorb unten in der mittleren Leiste blinken statt das **Board-Menü**. Fragt man, wie man Gelöschtes zurückholt, blinkt weiterhin das **Board-Menü**.
+
 ## [0.2.52] - 2026-12-30
 
 - Nennt eine Frage keine Karte, etwa „Worauf sollte ich gerade achten?“ oder „Fass dieses Board zusammen“, liest **Mira** zuerst die Karten, die sich zuletzt bewegt haben: die in den letzten sieben Tagen geändert oder kommentiert wurden und die, nach denen du Mira vor heute gefragt hast. Auf einem Board mit vielen Karten nennt sie so die wenigen lebendigen, statt alle aufzuzählen. Fragt man, ob es überfällige, unzugewiesene oder dringende Karten gibt und wie man sie ändert, beantwortet sie beides.
