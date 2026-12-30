@@ -53,7 +53,8 @@ export const DOCS_CHAT_SYSTEM = (board: string) => `당신은 문서 보드 '${b
 ${SELF_RULE}`;
 /** A question of who moved a card to another column, or to 완료: '누가 완료로 옮겼어?'. Not who did the work. */
 export const MOVED_BY = /누가[^?]*(?:옮겼|옮긴|완료로|완료 처리|완료처리)/;
-export const MOVED_RULE = "# 기록에 없는 것\n누가 카드를 다른 열로 옮겼는지는, 완료로 옮긴 것도, Mira Task가 기록하지 않습니다. 담당자는 맡은 사람일 뿐, 옮긴 사람이 아닙니다. 답은 '누가 옮겼는지는 Mira Task에 기록되지 않습니다.'로 시작하고, 이어서 카드의 지금 상태와 완료된 날만 알려 주세요. 이 답에는 사람 이름을 쓰지 마세요.";
+export const MOVED_RULE = `# 기록에 없는 것
+누가 카드를 다른 열로 옮겼는지는, 완료로 옮긴 것도, Mira Task가 기록하지 않습니다. 담당자는 맡은 사람일 뿐, 옮긴 사람이 아닙니다. 답은 '누가 옮겼는지는 Mira Task에 기록되지 않습니다.'로 시작하고, 이어서 카드의 지금 상태와 완료된 날만 알려 주세요. 이 답에는 사람 이름을 쓰지 마세요.`;
 /** How much of the text of a page the AI reads, more than of a card: a document is read for what it says. */
 const PAGE_BODY = 1500;
 
