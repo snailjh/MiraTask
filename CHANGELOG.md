@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.47] - 2026-12-30
+
+- A card that is done without any label now gets one from the AI too. One done within the last two weeks gets it by itself, as cards moved to done within a minute of being made never got any; older ones get one when a Super administrator presses **Reassign labels** under **AI labels**. Done cards that have labels keep them.
+
 ## [0.2.46] - 2026-12-30
 
 - Asked how a **Docs board** is made, **Mira** now answers from the manual page on making boards and makes **New docs board** blink in the board list, not **New page**. That page now says it is for making a Kanban board, a Docs board or a process.

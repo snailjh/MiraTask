@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.47] - 2026-12-30
+
+- Une carte terminée sans aucune étiquette en reçoit maintenant une de l’IA. Les cartes passées en terminé moins d’une minute après leur création n’en recevaient jamais. Celles terminées ces deux dernières semaines en reçoivent d’elles-mêmes, les plus anciennes quand un Super administrateur appuie sur **Réattribuer les étiquettes** sous **Étiquettes IA**. Les cartes terminées qui ont des étiquettes les gardent.
+
 ## [0.2.46] - 2026-12-30
 
 - Quand on demande à **Mira** comment créer un **Tableau de documents**, elle répond à partir de la page du manuel sur la création de tableaux et fait clignoter **Nouveau tableau de documents** dans la liste des tableaux, et non plus **Nouvelle page**. Cette page dit maintenant qu’elle sert à créer un tableau Kanban, un tableau de documents ou un processus.

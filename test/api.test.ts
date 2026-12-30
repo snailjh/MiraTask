@@ -3291,7 +3291,7 @@ async function fakeLlm(answer: (request: any, res: ServerResponse) => void, mode
     answer(requests.at(-1), res);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  const { app, client } = setup({ url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, labelDelay });
+  const { app, client, db } = setup({ url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, labelDelay });
   const call = client();
   await call('POST', '/setup', admin);
   const cookie = (await app.request('/api/login', {
@@ -3308,7 +3308,7 @@ async function fakeLlm(answer: (request: any, res: ServerResponse) => void, mode
     });
   const lines = async (res: Response) => (await res.text()).trim().split('\n').map((l) => JSON.parse(l));
   const choose = async (chosen: string | null) => assert.equal((await call('PATCH', '/ai/models', { chosen })).status, 200);
-  return { call, client, ask, choose, lines, requests, close: () => (server.closeAllConnections(), server.close()) };
+  return { call, client, ask, choose, lines, requests, db, close: () => (server.closeAllConnections(), server.close()) };
 }
 const chunk = (delta: object, finish_reason: string | null = null) =>
   `data: ${JSON.stringify({ choices: [{ delta, finish_reason }] })}\n\n`;
@@ -3814,6 +3814,22 @@ test('cards that nobody gives a label get one from the AI, which uses the ones t
     await llm.call('DELETE', `/labels/${event}`);
     await rest();
     assert.deepEqual([await labelsOf(broken, false), await labelsOf(party, false)], [[], []], 'what people take away stays away');
+
+    // A card done at once gets one too. One done long ago only when admins have them given anew, as an upgrade does not
+    // set the AI on all of those; and one done that has some keeps them then.
+    const done = (await board()).columns.find((c) => c.isDone)!;
+    const quick = await add('송년회 마무리', { columnId: done.id });
+    assert.deepEqual(await labelsOf(quick), ['행사*'], 'done at once');
+    assert.equal((await llm.call('PATCH', '/ai/features', { labels: false })).status, 200);
+    const old = await add('지난 송년회', { columnId: done.id });
+    llm.db.prepare("UPDATE cards SET created_at = '2026-01-02T00:00:00.000Z', updated_at = '2026-01-02T00:00:00.000Z' WHERE id = ?").run(old);
+    assert.equal((await llm.call('PATCH', '/ai/features', { labels: true })).status, 200);
+    await rest();
+    assert.deepEqual(await labelsOf(old, false), [], 'done long ago, it is left as it is');
+    const kept = llm.db.prepare('SELECT label_id FROM card_labels WHERE card_id = ?').all(quick);
+    assert.ok((await llm.call('POST', '/ai/labels/redo', {})).data.count >= 1);
+    assert.deepEqual(await labelsOf(old), ['행사*'], 'given one when admins have them given anew');
+    assert.deepEqual(llm.db.prepare('SELECT label_id FROM card_labels WHERE card_id = ?').all(quick), kept, 'what is done keeps the ones it has');
   } finally {
     llm.close();
   }

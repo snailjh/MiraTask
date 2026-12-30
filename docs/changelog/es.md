@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.47] - 2026-12-30
+
+- Una tarjeta terminada sin ninguna etiqueta ahora también recibe una de la IA. Las tarjetas pasadas a terminadas en el primer minuto tras crearlas nunca recibían ninguna. Las terminadas en las dos últimas semanas la reciben solas; las más antiguas, cuando un Super administrador pulsa **Reasignar etiquetas** en **Etiquetas de IA**. Las tarjetas terminadas que tienen etiquetas las conservan.
+
 ## [0.2.46] - 2026-12-30
 
 - Al preguntar a **Mira** cómo se crea un **Tablero de documentos**, responde con la página del manual sobre crear tableros y hace parpadear **Nuevo tablero de documentos** en la lista de tableros, ya no **Página nueva**. Esa página dice ahora que sirve para crear un tablero Kanban, un tablero de documentos o un proceso.

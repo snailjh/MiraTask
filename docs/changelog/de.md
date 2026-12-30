@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.47] - 2026-12-30
+
+- Erledigte Karten ganz ohne Label erhalten jetzt auch eines von der KI. Karten, die innerhalb einer Minute nach dem Anlegen erledigt wurden, bekamen bisher keines. In den letzten zwei Wochen erledigte Karten erhalten es von selbst, ältere, wenn ein Super-Administrator unter **KI-Labels** auf **Labels neu zuweisen** drückt. Erledigte Karten mit Labels behalten sie.
+
 ## [0.2.46] - 2026-12-30
 
 - Fragt man **Mira**, wie ein **Dokumentenboard** angelegt wird, antwortet sie aus der Anleitungsseite zum Anlegen von Boards und lässt in der Board-Liste **Neues Dokumentenboard** blinken, nicht mehr **Neue Seite**. Die Seite sagt jetzt, dass sie für Kanban-Boards, Dokumentenboards und Prozesse gilt.

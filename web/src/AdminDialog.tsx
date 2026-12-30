@@ -76,7 +76,7 @@ function LabelRedo() {
   const isRunning = !!data && data.done < data.total;
   return (
     <>
-      <p className="muted">{tr("끝나지 않은 카드에서 AI가 붙인 라벨을 떼고 다시 붙입니다. 라벨이 없는 카드에도 붙입니다. 사람이 고른 라벨과 그 카드는 그대로 둡니다. 보드에 있는 라벨은 지우지 않습니다.")}</p>
+      <p className="muted">{tr("끝나지 않은 카드에서 AI가 붙인 라벨을 떼고 다시 붙입니다. 라벨이 하나도 없는 카드에는 완료된 카드에도 붙입니다. 사람이 고른 라벨과 그 카드는 그대로 둡니다. 보드에 있는 라벨은 지우지 않습니다.")}</p>
       <div className="batch-controls">
         <ConfirmButton className="button small" confirmText={tr("한 번 더 누르면 다시 붙입니다")} disabled={action.isPending || isRunning} onConfirm={() => action.mutate({ method: 'POST', path: '/ai/labels/redo', body: {} })}>{tr("라벨 다시 붙이기")}</ConfirmButton>
         {data && (
