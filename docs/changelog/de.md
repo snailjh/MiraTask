@@ -4,6 +4,10 @@ Was sich in jeder Version von Mira Task geändert hat. Der Inhalt entspricht [CH
 
 ## [Unreleased]
 
+## [0.2.49] - 2026-12-30
+
+- Mira Task hält jetzt jede Änderung einer Karte fest, sobald sie geschieht: wer sie in eine andere Spalte oder nach Erledigt verschoben hat, wer Titel, Fälligkeit, zuständige Person, Priorität oder Labels von was zu was geändert hat, und wer jemanden in ein Board aufgenommen oder daraus entfernt hat. **Mira** antwortet aus diesem Verlauf: Fragt man, wer eine Karte nach Erledigt verschoben hat, nennt sie die Person, die es getan hat, nicht die zuständige. Der Verlauf beginnt mit diesem Update; von Änderungen davor sagt Mira, dass sie nicht bekannt sind.
+
 ## [0.2.48] - 2026-12-30
 
 - **Mira** beantwortet jetzt Fragen zum Team, etwa wer gerade online ist, wer Superadministrator ist oder wie viele es sind, aus dem, was der Server weiß: nur die Personen, die man sehen darf, mit ihren Rollen, und wer Mira Task geöffnet hat, wie es der grüne Punkt am Bild zeigt. Was jemand gerade tut oder wann jemand zuletzt da war, kann sie nicht wissen, und das sagt sie.

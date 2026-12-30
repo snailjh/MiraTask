@@ -4,6 +4,10 @@ Lo que cambió en cada versión de Mira Task. El contenido es el de [CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.2.49] - 2026-12-30
+
+- Mira Task registra ahora cada cambio de una tarjeta en el momento en que ocurre: quién la movió a otra columna o a Completado, quién cambió su título, fecha límite, persona asignada, prioridad o etiquetas, de qué a qué, y quién añadió o quitó a alguien de un tablero. **Mira** responde con este registro: al preguntar quién movió una tarjeta a Completado, nombra a quien lo hizo, no a quien la tiene asignada. El registro empieza con esta actualización; de los cambios anteriores, Mira dice que no se conocen.
+
 ## [0.2.48] - 2026-12-30
 
 - **Mira** responde ahora preguntas sobre el equipo, como quién está conectado, quién es superadministrador o cuántas personas hay, con lo que sabe el servidor: solo las personas que puedes ver, con su rol, y quién tiene Mira Task abierto, como muestra el punto verde junto a una foto. Dice que no puede saber qué hace alguien conectado ni cuándo entró alguien por última vez.

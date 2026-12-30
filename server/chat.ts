@@ -6,6 +6,8 @@ import { type Seen, type SeenBoard, seeBoard, textsOf, type Texts } from './aiDa
 import type { AsUser } from './summaries.ts';
 import type { Core } from './core.ts';
 import type { MeaningIndex } from './meaning.ts';
+import { worldSince } from './omega.ts';
+import { changesSeen, toldOf } from './omegaRead.ts';
 
 /**
  * The parts of a prompt share what is left of PROMPT_LIMIT by these weights, after what is always said: the question
@@ -53,8 +55,11 @@ export const DOCS_CHAT_SYSTEM = (board: string) => `당신은 문서 보드 '${b
 ${SELF_RULE}`;
 /** A question of who moved a card to another column, or to 완료: '누가 완료로 옮겼어?'. Not who did the work. */
 export const MOVED_BY = /누가[^?]*(?:옮겼|옮긴|완료로|완료 처리|완료처리)/;
-export const MOVED_RULE = `# 기록에 없는 것
-누가 카드를 다른 열로 옮겼는지는, 완료로 옮긴 것도, Mira Task가 기록하지 않습니다. 담당자는 맡은 사람일 뿐, 옮긴 사람이 아닙니다. 답은 '누가 옮겼는지는 Mira Task에 기록되지 않습니다.'로 시작하고, 이어서 카드의 지금 상태와 완료된 날만 알려 주세요. 이 답에는 사람 이름을 쓰지 마세요.`;
+/** Who moved or changed a card is in its 기록, as 오메가 wrote it down, since it began; before that nobody knows. */
+export const movedRule = (since: string | null) => `# 누가 옮기거나 바꿨는지
+누가 카드를 다른 열로 옮기거나 바꿨는지는 '질문과 관련된 카드의 내용'의 '기록' 줄에 적힌 그대로 답하세요. 담당자는 맡은 사람일 뿐, 옮긴 사람이 아닙니다. 그 카드에 '기록' 줄이 없으면, Mira Task가 ${since ? `${momentText(since)}부터` : '이제부터'} 기록하므로 그 전의 일은 알 수 없다고 답하고, 사람 이름을 짐작해 쓰지 마세요.`;
+/** How many of the latest changes of a card it is told. */
+const RECORDS = 4;
 /** How much of the text of a page the AI reads, more than of a card: a document is read for what it says. */
 const PAGE_BODY = 1500;
 
@@ -110,7 +115,7 @@ export function wordsOf(text: string, stop: ReadonlySet<string> = STOP): string[
   )].slice(0, 12);
 }
 
-type X = Pick<Core, 'all'> & { meaning: MeaningIndex };
+type X = Pick<Core, 'all' | 'get'> & { meaning: MeaningIndex };
 
 /** A card in one line, as the AI reads it in every list. */
 function lineOf(seen: SeenBoard) {
@@ -299,6 +304,14 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   const similar = (await x.meaning.find(question, (id) => byId.has(id), DETAILED).catch(() => null)) ?? [];
   similar.forEach((s, i) => score.set(s.cardId, (score.get(s.cardId) ?? 0) + (DETAILED - i) / DETAILED));
   const chosen = [...score].toSorted((a, b) => b[1] - a[1]).slice(0, DETAILED).map(([id]) => byId.get(id)!);
+  // What was changed on them and by whom, as 오메가 wrote it down: the latest few of each.
+  const records = new Map<number, string[]>();
+  const doer = (id: number | null, by: string) => (id !== null ? people.name(id) : by === 'ai' ? 'AI' : '서버');
+  for (const e of changesSeen(x, me.id, '0000', '9999', chosen.map((c) => c.id))) {
+    const said = toldOf(e);
+    const kept = records.get(e.card_id!) ?? [];
+    if (said && kept.length < RECORDS) records.set(e.card_id!, [...kept, `  기록 ${momentText(e.at)}: ${doer(e.actor_id, e.by)}이(가) ${said.doing}, ${said.change}`]);
+  }
   const detailed = chosen.map((c) => {
     const t = texts.get(c.id);
     const found = (t?.files ?? []).flatMap((f) => {
@@ -311,6 +324,7 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
       t?.body.trim() && (isDocs ? `  본문:\n${linesOf(t.body).slice(0, PAGE_BODY)}` : `  본문: ${flat(t.body).slice(0, BODY)}`),
       ...(t?.comments.slice(-COMMENTS).map((m) => `  댓글 ${commentLine(people, { userId: m.user_id, text: flat(m.body).slice(0, 200), at: m.created_at })}`) ?? []),
       t?.files.length && `  첨부파일: ${t.files.map((f) => f.name).join(', ')}`,
+      ...(records.get(c.id) ?? []),
       ...found.slice(0, 2),
     ].filter(Boolean).join('\n');
     return text;
@@ -345,10 +359,10 @@ export async function chatPrompt(x: X, as: AsUser, userId: number, boardId: numb
   const statusRule = /상태|칼럼|컬럼|닫혔|완료 처리/.test(question)
     ? '첫 문장에 카드의 현재 상태(시작 전, 진행 중, 완료)를 명시하세요. 조치 여부는 관련 카드의 최신 댓글까지 확인하고 댓글 작성자가 보고한 내용을 근거로 답하세요.' : '';
   // Who moved a card is kept nowhere: a small model, asked, names whoever has it.
-  const movedRule = MOVED_BY.test(question) ? MOVED_RULE : '';
+  const moved = MOVED_BY.test(question) ? movedRule(worldSince(x)) : '';
   const statistics = ['# 미리 계산한 통계', totals, index && '미완료 카드의 담당자별 마감 현황', index].filter(Boolean).join('\n');
   const inPeriod = periodPart(question, cards, stage, seen.users, me);
-  const ask = [talk, statusRule, movedRule, inPeriod && PERIOD_RULE, '# 질문', question].filter(Boolean).join('\n');
+  const ask = [talk, statusRule, moved, inPeriod && PERIOD_RULE, '# 질문', question].filter(Boolean).join('\n');
   const glance = glanceOf(toDo);
   const parts = share(roomAfter(system, opening(me), glance, statistics, inPeriod ?? '', ask), [
     [1, (size) => guideOf(guide, size)],

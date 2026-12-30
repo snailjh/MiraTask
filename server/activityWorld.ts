@@ -1,13 +1,16 @@
 // The world of what was done lately (worlds.ts): across the boards that the one who asks sees, who made a card or a
-// page, wrote a comment, rewrote a body or deleted a card, and when, and which cards were done. The days are the
-// server's, from the question (periodOf) or the last week; what Mira Task does not keep, such as who moved a card to
-// another column, is said too, so that the AI says it does not know rather than making it up.
+// page, wrote a comment, rewrote a body or deleted a card, and when, and which cards were done; and from 오메가
+// (omega.ts), who moved a card or changed its title, due date, person, priority or labels, or who is in a board. The days
+// are the server's, from the question (periodOf) or the last week; what Mira Task does not keep, such as who changed
+// what before 오메가 began, is said too, so that the AI says it does not know rather than making it up.
 import { cut, flat, momentText, opening, SELF_RULE, talkLine, type Turn } from '../shared/aiText.ts';
 import { daysFrom, localDay, periodOf, type Period } from '../shared/dates.ts';
 import { formatDay } from '../shared/format.ts';
 import type { User } from '../shared/types.ts';
 import { seenBoard, seenCards } from './access.ts';
 import type { Ctx } from './ctx.ts';
+import { worldSince } from './omega.ts';
+import { changesSeen, type Seen, toldOf } from './omegaRead.ts';
 
 const TALK = 800;
 /** The days of 최근, when a question names none; and how far back, when there was nothing in them. */
@@ -21,25 +24,30 @@ const SAYS = 80;
 
 export const ACTIVITY_SYSTEM = `당신은 Mira Task에서 최근에 일어난 일에 대한 질문에 답하는 도우미입니다. 아래 '# 활동'에 주어진 기록만 근거로 답하세요.
 - 기간은 서버가 미리 계산했습니다. 날짜를 다시 계산하지 말고, 기록에 없는 일은 더하지 마세요. 기록이 '없음'이면 그 기간에 그런 일이 없었다고 답하세요.
-- '# 활동'의 '알 수 없는 것'에 있는 것을 물으면 Mira Task가 그것은 기록하지 않는다고 말하세요. 예를 들어 완료된 카드를 누가 완료로 옮겼는지는 모릅니다. 담당자가 옮겼다고 짐작하지 마세요.
+- 누가 카드를 옮기거나 바꿨는지는 기록에 적힌 그대로 답하세요. '완료됨 (옮긴 사람 기록 없음)'처럼 사람이 없으면 모른다고 말하고, 담당자가 옮겼다고 짐작하지 마세요.
+- '# 활동'의 '알 수 없는 것'에 있는 것을 물으면 Mira Task가 그것은 기록하지 않는다고 말하세요.
 - Mira Task에는 좋아요 같은 반응이 없습니다. 반응을 물으면 댓글로 답하세요.
 - 카드는 '#12 제목'처럼 번호와 제목으로, 다른 보드의 카드는 보드 이름도 함께 쓰세요.
 - 사람은 '박준호님'처럼 이름에 '님'을 붙이고, 묻는 사람에게는 이름 대신 직접 말하듯 쓰세요.
 - 한국어 존댓말로 짧고 분명하게 답하세요. 여럿을 들 때는 줄마다 '- '로 시작하세요. 굵은 글씨, 표, 제목은 쓰지 마세요.
 ${SELF_RULE}`;
 
-type Doing = '카드를 만듦' | '하위 작업을 만듦' | '페이지를 만듦' | '댓글' | '본문을 고침' | '완료됨' | '카드를 지움';
 interface Done {
   /** A moment, or a day where only the day is kept. */
   at: string;
   who: number | null;
-  doing: Doing;
+  /** What was done, as said after who: 카드를 만듦, 완료로 옮김. */
+  doing: string;
   card: number | null;
   /** #12 제목 (보드 이름 보드) */
   name: string;
   /** Who has the card, for whose cards were touched. */
   assignee: number | null;
   says?: string;
+  /** What it was and what it became. */
+  change?: string;
+  /** Whom it was about: who was let into a board, or out. */
+  subject?: number | null;
 }
 type Row = { id: number; number: number; title: string; board: string; kind: string; assignee_id: number | null; parent_id: number | null };
 
@@ -57,6 +65,14 @@ const lately = (days: number, today = localDay()): Period => {
 };
 /** That the question is about the one who asks: 내가, 제가, 나의, 내 카드. Not 내일 nor 제일. */
 const MINE = /내가|제가|나의|저의|내(?:카드|담당|꺼|거|것)|제(?:카드|담당)|나한테|저한테/;
+
+/** A change that 오메가 wrote down, as a line of what was done; null for what is told otherwise, or not at all. */
+function changeOf(e: Seen): Done | null {
+  const said = toldOf(e);
+  if (!said) return null;
+  const name = e.card_id === null ? `${e.board} 보드` : `#${e.card_number} ${flat(e.card_title ?? '')} (${e.board} 보드)`;
+  return { at: e.at, who: e.actor_id, card: e.card_id, name, assignee: e.card_assignee, ...said };
+}
 
 /** What was done in the days, of all that the one who asks sees. */
 function doneIn(x: Pick<Ctx, 'all'>, me: User, p: Period): Done[] {
@@ -83,17 +99,21 @@ function doneIn(x: Pick<Ctx, 'all'>, me: User, p: Period): Done[] {
   const deleted = x.all<{ number: number; title: string; board: string; at: string; who: number | null }>(
     `SELECT t.number, t.title, b.name AS board, t.deleted_at AS at, t.deleted_by AS who FROM card_trash t JOIN boards b ON b.id = t.board_id
      WHERE t.deleted_at >= ? AND t.deleted_at < ? AND b.manual IS NULL AND b.closed_at IS NULL AND ${seenBoard('b')}`, from, to, me.id);
+  // Who moved, changed or labelled what, as 오메가 has it; a card moved to 완료 is told so by whom, not as done without.
+  const changes = changesSeen(x, me.id, from, to).map(changeOf).filter((d): d is Done => d !== null);
+  const movedDone = new Set(changes.filter((d) => d.doing === '완료로 옮김').map((d) => d.card));
   return [
+    ...changes,
     ...made.map((r): Done => ({ at: r.at, who: r.who, doing: r.kind === 'docs' ? '페이지를 만듦' : r.parent_id ? '하위 작업을 만듦' : '카드를 만듦', ...of(r) })),
     ...comments.map((r): Done => ({ at: r.at, who: r.who, doing: '댓글', says: cut(flat(r.body), SAYS), ...of(r) })),
     ...rewritten.map((r): Done => ({ at: r.at, who: r.who, doing: '본문을 고침', ...of(r) })),
-    ...finished.map((r): Done => ({ at: r.at, who: null, doing: '완료됨', ...of(r) })),
+    ...finished.filter((r) => !movedDone.has(r.id)).map((r): Done => ({ at: r.at, who: null, doing: '완료됨', ...of(r) })),
     ...deleted.map((r): Done => ({ at: r.at, who: r.who, doing: '카드를 지움', card: null, name: nameOf(r), assignee: null })),
   ].toSorted((a, b) => b.at.localeCompare(a.at));
 }
 
 /** The record of what was done lately, as the one who asks may see it: of the days that the question names, or the last week. */
-export function activityFacts(x: Pick<Ctx, 'all'>, me: User, question: string): string {
+export function activityFacts(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string): string {
   const named = periodOf(question);
   let period = named ?? lately(LATELY);
   let done = doneIn(x, me, period);
@@ -114,7 +134,8 @@ export function activityFacts(x: Pick<Ctx, 'all'>, me: User, question: string): 
   const people = users.filter((u) => !u.is_agent && u.name.trim() && q.includes(u.name.replace(/\s+/g, '')));
   const whose = people.length === 1 ? people[0].id : MINE.test(q) ? me.id : null;
   const when = (d: Done) => (d.at.length <= 10 ? `${formatDay(d.at)}, ${daysFrom(d.at)}` : `${momentText(d.at)}, ${daysFrom(localDay(new Date(d.at)))}`);
-  const line = (d: Done) => `- ${when(d)} · ${d.doing === '완료됨' ? '완료됨 (옮긴 사람 기록 없음)' : `${who(d.who)} ${d.doing}`} · ${d.name}${d.says ? ` · "${d.says}"` : ''}`;
+  const line = (d: Done) => `- ${when(d)} · ${d.doing === '완료됨' ? '완료됨 (옮긴 사람 기록 없음)' : `${who(d.who)} ${d.doing}`} · ${d.name}`
+    + `${d.change ? ` · ${d.subject !== undefined ? `${who(d.subject ?? null)} ` : ''}${d.change}` : ''}${d.says ? ` · "${d.says}"` : ''}`;
   const list = (heading: string, items: Done[]) => [
     `## ${heading} (${items.length}개${items.length > EVENTS ? `, 최근 ${EVENTS}개만 적음` : ''})`,
     ...(items.length ? items.slice(0, EVENTS).map(line) : ['- 없음']),
@@ -132,9 +153,9 @@ export function activityFacts(x: Pick<Ctx, 'all'>, me: User, question: string): 
     lines.push(...list(`${name}이 맡은 카드에 다른 사람이 한 일과 완료`, done.filter((d) => d.assignee === whose && d.who !== whose)));
   } else {
     lines.push(...list('일어난 일 (최근 것부터)', done));
-    const by = new Map<string, Map<Doing, number>>();
+    const by = new Map<string, Map<string, number>>();
     for (const d of done.filter((d) => d.who !== null)) {
-      const counts = by.get(who(d.who)) ?? new Map<Doing, number>();
+      const counts = by.get(who(d.who)) ?? new Map<string, number>();
       counts.set(d.doing, (counts.get(d.doing) ?? 0) + 1);
       by.set(who(d.who), counts);
     }
@@ -159,10 +180,10 @@ export function activityFacts(x: Pick<Ctx, 'all'>, me: User, question: string): 
     lines.push(`## 그 밖에 바뀐 카드 (${changed.length}개, 무엇을 누가 바꿨는지는 기록 없음)`,
       ...changed.slice(0, CHANGED).map((r) => `- ${momentText(r.at)} · #${r.number} ${flat(r.title)} (${r.board} 보드)`));
   }
+  const since = worldSince(x);
   lines.push(
     '## 알 수 없는 것',
-    '- 누가 카드를 다른 열(진행 중, 완료 등)로 옮겼는지: 완료된 날만 기록됩니다',
-    '- 누가 제목, 마감, 담당자, 우선순위, 라벨을 바꿨는지',
+    `- ${since ? `${momentText(since)} 전에 ` : ''}누가 카드를 다른 열로 옮기거나 제목, 마감, 담당자, 우선순위, 라벨을 바꿨는지: Mira Task가 ${since ? '그때부터' : '아직'} 기록합니다`,
     '- 누가 무엇을 읽거나 열어 보았는지',
     '- 묻는 사람이 볼 수 없는 보드에서 일어난 일',
   );
@@ -170,7 +191,7 @@ export function activityFacts(x: Pick<Ctx, 'all'>, me: User, question: string): 
 }
 
 /** What the AI is told to answer a question about what was done lately from. */
-export function activityPrompt(x: Pick<Ctx, 'all'>, me: User, question: string, turns: Turn[]) {
+export function activityPrompt(x: Pick<Ctx, 'all' | 'get'>, me: User, question: string, turns: Turn[]) {
   const talk = turns.map(talkLine).join('\n').slice(-TALK);
   const prompt = [
     opening(me.name, '묻는 사람'),

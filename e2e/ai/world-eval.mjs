@@ -76,11 +76,16 @@ await card(doing.id, '결제 오류 수정', { assigneeId: idOf('member@example.
 await card(doing.id, '로그인 페이지 개편', { assigneeId: null, priority: 'low' });
 const design = await card(todo.id, '디자인 시안 정리', { assigneeId: idOf('member@example.com'), dueDate: day(7) });
 await admin('POST', `/cards/${design}/comments`, { body: '첫 화면의 색을 더 밝게 해 주세요.' });
-await card(done.id, '배포 체크리스트', { assigneeId: idOf('admin@example.com') });
+// 배포 체크리스트 is 박멤버's, moved to 완료 by the administrator an hour after it was made; 박멤버 put off the payment
+// card's due date: who did it is in 오메가, and is not who has the card.
+const ship = await card(doing.id, '배포 체크리스트', { assigneeId: idOf('member@example.com') });
+db.prepare("UPDATE world_events SET at = ? WHERE card_id = ? AND action = 'made'").run(new Date(Date.now() - 3_600_000).toISOString(), ship);
+await admin('POST', `/cards/${ship}/move`, { columnId: done.id });
 // What was done lately: the member answered on the payment card twice, 이영희 made a card on another board and
 // talked there, the administrator deleted a note; the landing card was made ten days ago, before the last week.
 const pay = db.prepare("SELECT id FROM cards WHERE title = '결제 오류 수정'").get().id;
 await member('POST', `/cards/${pay}/comments`, { body: '재현 순서를 정리했습니다.' });
+await member('PATCH', `/cards/${pay}`, { dueDate: day(5) });
 await member('POST', `/cards/${pay}/comments`, { body: '카드사 응답 로그를 붙였습니다.' });
 const party = (await json(await admin('POST', '/boards', { name: '사내 행사', isPublic: true }))).id;
 const [partyTodo] = (await json(await third('GET', `/boards/${party}`))).columns;

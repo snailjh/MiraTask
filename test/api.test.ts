@@ -36,6 +36,8 @@ import { dayAfter, lastRun, nextRun, runName } from '../shared/repeat.ts';
 import { CONTEXT, momentText, people, PROMPT_LIMIT } from '../shared/aiText.ts';
 import { teamFacts } from '../server/teamWorld.ts';
 import { activityFacts } from '../server/activityWorld.ts';
+import { acting, worldNow, worldSince } from '../server/omega.ts';
+import { changesSeen } from '../server/omegaRead.ts';
 
 // Nothing in these tests may reach an AI that happens to run on this computer.
 process.env.LLM_URL = 'http://127.0.0.1:9/v1';
@@ -206,6 +208,62 @@ test('the world of the team says whom one may see, their roles and who has Mira 
   assert.match(theirs, /- 관리자 \(슈퍼관리자\)/, 'who brought them in, its owner');
 });
 
+test('오메가 writes down every change of the world as it happens, by whom, whatever code made it, for those who may see it', async () => {
+  const { client, db, app } = setup();
+  const call = client();
+  await call('POST', '/setup', admin);
+  const mate = client();
+  await mate('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
+  const ids = Object.fromEntries((db.prepare('SELECT id, name FROM users').all() as { id: number; name: string }[]).map((u) => [u.name, u.id]));
+  const x = { all: (sql: string, ...args: unknown[]) => db.prepare(sql).all(...(args as never[])) as never[], get: (sql: string, ...args: unknown[]) => db.prepare(sql).get(...(args as never[])) as never };
+  assert.ok(worldSince(x), 'since when');
+  const open = (await call('POST', '/boards', { name: '웹', isPublic: true })).data.id;
+  const [todo, , done] = (await call('GET', `/boards/${open}`)).data.columns;
+  const card = (await call('POST', `/boards/${open}/cards`, { columnId: todo.id, title: '문', assigneeId: ids['팀원'] })).data.id;
+  const before = worldNow(x);
+  await mate('POST', `/cards/${card}/move`, { columnId: done.id });
+  await mate('PATCH', `/cards/${card}`, { title: '방문', priority: 'urgent' });
+  await mate('POST', `/cards/${card}/comments`, { body: '열었습니다' });
+  const said = (from: number) => db.prepare('SELECT actor_id, by, kind, action, field, before, after FROM world_events WHERE id > ? ORDER BY id').all(from) as Record<string, unknown>[];
+  assert.deepEqual(said(before).map((e) => [e.actor_id, e.by, e.kind, e.action, e.field, e.before, e.after]), [
+    [ids['팀원'], 'person', 'card', 'done', 'column', '할 일', '완료'],
+    [ids['팀원'], 'person', 'card', 'changed', 'title', '문', '방문'],
+    [ids['팀원'], 'person', 'card', 'changed', 'priority', 'medium', 'urgent'],
+    [ids['팀원'], 'person', 'comment', 'made', null, null, '열었습니다'],
+  ]);
+  assert.equal(worldNow(x), before + 4, 'each change a number of the world');
+  // Not by a request: the server's, or the AI's, as it says.
+  const now = worldNow(x);
+  db.prepare('UPDATE cards SET title = ? WHERE id = ?').run('대문', card);
+  acting.run({ userId: null, by: 'ai' }, () => db.prepare('UPDATE cards SET due_date = ? WHERE id = ?').run('2027-01-05', card));
+  const label = db.prepare("INSERT INTO labels (board_id, name, color) VALUES (?, '보안', 'red') RETURNING id").get(open) as { id: number };
+  db.prepare('INSERT INTO card_labels (card_id, label_id, by_ai, position) VALUES (?, ?, 1, 0)').run(card, label.id);
+  assert.deepEqual(said(now).map((e) => [e.actor_id, e.by, e.kind, e.field ?? e.after]), [[null, 'system', 'card', 'title'], [null, 'ai', 'card', 'due'], [null, 'ai', 'label', '보안']]);
+  // Not the manual's board, which the server writes anew.
+  app.manual.start();
+  for (let i = 0; i < 100 && !(db.prepare('SELECT COUNT(*) AS n FROM manual_pages').get() as { n: number }).n; i++) await new Promise((done) => setTimeout(done, 20));
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM world_events e JOIN boards b ON b.id = e.board_id WHERE b.manual IS NOT NULL').get() as { n: number }).n, 0);
+  // Seen by the rights of now: not of a board that the member is not in.
+  const shut = (await call('POST', '/boards', { name: '인사', isPublic: false })).data.id;
+  const [hidden] = (await call('GET', `/boards/${shut}`)).data.columns;
+  await call('POST', `/boards/${shut}/cards`, { columnId: hidden.id, title: '연봉' });
+  const all = (who: number) => changesSeen(x, who, '2000-01-01', '2100-01-01').map((e) => e.card_title);
+  assert.ok(all(ids['관리자']).includes('연봉'));
+  assert.ok(!all(ids['팀원']).includes('연봉'), 'not of a board one does not see');
+  assert.ok(all(ids['팀원']).includes('대문'));
+});
+
+test('another program opening the file writes without 오메가, and without an error', () => {
+  const path = join(mkdtempSync(join(temp, 'omega-')), 'mira.db');
+  const db = openDb(path);
+  db.exec("INSERT INTO users (email, name, password_hash, role, created_at) VALUES ('a@example.com', '가', '', 'super', '2026-01-01')");
+  db.close();
+  const other = new DatabaseSync(path);
+  other.exec("UPDATE users SET name = '나'");
+  assert.equal((other.prepare('SELECT COUNT(*) AS n FROM world_events').get() as { n: number }).n, 0);
+  other.close();
+});
+
 test('the world of what was done lately says who did what and when, on the boards one sees, of the days asked or the last week', async () => {
   const { client, db } = setup();
   const call = client();
@@ -213,16 +271,22 @@ test('the world of what was done lately says who did what and when, on the board
   const mate = client();
   await mate('POST', `/invites/${(await call('POST', '/invites')).data.token}`, member);
   const ids = Object.fromEntries((db.prepare('SELECT id, name FROM users').all() as { id: number; name: string }[]).map((u) => [u.name, u.id]));
-  const x = { all: (sql: string, ...args: unknown[]) => db.prepare(sql).all(...(args as never[])) as never[] };
+  const x = { all: (sql: string, ...args: unknown[]) => db.prepare(sql).all(...(args as never[])) as never[], get: (sql: string, ...args: unknown[]) => db.prepare(sql).get(...(args as never[])) as never };
   const me = { id: ids['팀원'], name: '팀원' } as User;
   const open = (await call('POST', '/boards', { name: '웹', isPublic: true })).data.id;
   const shut = (await call('POST', '/boards', { name: '인사', isPublic: false })).data.id;
-  const [todo, , done] = (await call('GET', `/boards/${open}`)).data.columns;
+  const [todo, doing, done] = (await call('GET', `/boards/${open}`)).data.columns;
   const card = async (board: number, columnId: number, title: string) => (await call('POST', `/boards/${board}/cards`, { columnId, title, assigneeId: ids['팀원'] })).data.id as number;
   const pay = await card(open, todo.id, '결제 오류');
   await mate('POST', `/cards/${pay}/comments`, { body: '재현했습니다.' });
   await call('POST', `/cards/${pay}/comments`, { body: '고마워요.' });
   await card(open, done.id, '배포');
+  // Moved and changed after it was made: by whom, as 오메가 wrote it down.
+  const door = await card(open, todo.id, '문 닫기');
+  await new Promise((done) => setTimeout(done, 5_100));
+  await mate('POST', `/cards/${door}/move`, { columnId: doing.id });
+  await mate('POST', `/cards/${door}/move`, { columnId: done.id });
+  await mate('PATCH', `/cards/${door}`, { dueDate: '2027-01-05' });
   await call('DELETE', `/cards/${await card(open, todo.id, '임시 메모')}`);
   const [hidden] = (await call('GET', `/boards/${shut}`)).data.columns;
   await call('POST', `/cards/${await card(shut, hidden.id, '연봉 조정')}/comments`, { body: '비밀' });
@@ -235,18 +299,24 @@ test('the world of what was done lately says who did what and when, on the board
   assert.match(told, /· 관리자님 댓글 · #1 결제 오류 \(웹 보드\) · "고마워요\."/);
   assert.match(told, /· 팀원님\(묻는 사람\) 댓글 · #1 결제 오류/);
   assert.match(told, /· 완료됨 \(옮긴 사람 기록 없음\) · #2 배포 \(웹 보드\)/);
-  assert.match(told, /· 관리자님 카드를 지움 · #3 임시 메모 \(웹 보드\)/);
+  assert.match(told, /· 관리자님 카드를 지움 · #4 임시 메모 \(웹 보드\)/);
   assert.match(told, /## 댓글이 달린 카드 \(1개, 댓글 많은 순\)\n- #1 결제 오류 \(웹 보드\) · 댓글 2개 · (관리자님, 팀원님\(묻는 사람\)|팀원님\(묻는 사람\), 관리자님) · /);
-  assert.match(told, /## 사람별 \(2명\)\n- 관리자님: [^\n]*카드를 만듦 2/);
-  assert.match(told, /- 팀원님\(묻는 사람\): 댓글 1\n/);
+  assert.match(told, /## 사람별 \(2명\)\n- 관리자님: [^\n]*카드를 만듦 3/);
+  assert.match(told, /- 팀원님\(묻는 사람\): 마감을 바꿈 1, 완료로 옮김 1, 다른 열로 옮김 1, 댓글 1\n/);
   assert.doesNotMatch(told, /연봉|인사 보드|비밀/, 'not of a board one does not see');
   assert.doesNotMatch(told, /옛 카드/, 'made before the last week');
-  assert.match(told, /## 알 수 없는 것\n- 누가 카드를 다른 열/);
-  assert.match(activityFacts(x, me, '내가 오늘 한 일은?'), /기간: 질문의 '오늘', [^\n]+\n묻는 사람이[^\n]+\n## 팀원님\(묻는 사람\)이 한 일 \(1개\)\n[^\n]+댓글 · #1 결제 오류[^\n]+\n## 팀원님\(묻는 사람\)이 맡은 카드에 다른 사람이 한 일과 완료 \(4개\)/);
+  assert.match(told, /· 팀원님\(묻는 사람\) 다른 열로 옮김 · #3 문 닫기 \(웹 보드\) · '할 일'에서 '진행 중'\(으\)로/);
+  assert.match(told, /· 팀원님\(묻는 사람\) 완료로 옮김 · #3 문 닫기 \(웹 보드\) · '진행 중'에서 '완료'\(으\)로/);
+  assert.match(told, /· 팀원님\(묻는 사람\) 마감을 바꿈 · #3 문 닫기 \(웹 보드\) · 없음에서 2027년 1월 5일 \(화\)\(으\)로/);
+  assert.doesNotMatch(told, /완료됨 \(옮긴 사람 기록 없음\) · #4/, 'not told as done without who, as it is known');
+  assert.doesNotMatch(told, /관리자님 담당자를 바꿈|보드 멤버를 바꿈/, 'what came with making a card or a board');
+  assert.match(told, /## 알 수 없는 것\n- [^\n]+ 전에 누가 카드를 다른 열로 옮기거나/);
+  assert.match(activityFacts(x, me, '내가 오늘 한 일은?'), /기간: 질문의 '오늘', [^\n]+\n묻는 사람이[^\n]+\n## 팀원님\(묻는 사람\)이 한 일 \(4개\)\n(?:[^\n]+\n){3}[^\n]+댓글 · #1 결제 오류[^\n]+\n## 팀원님\(묻는 사람\)이 맡은 카드에 다른 사람이 한 일과 완료 \(5개\)/);
   // Nothing in the last week: the last month is looked at, and that is said.
   db.prepare('UPDATE cards SET created_at = ?, updated_at = ?, done_date = ?').run(old, old, old.slice(0, 10));
   db.prepare('UPDATE comments SET created_at = ?').run(old);
   db.prepare('UPDATE card_trash SET deleted_at = ?').run(old);
+  db.prepare('UPDATE world_events SET at = ?').run(old);
   const wider = activityFacts(x, me, '최근 활동 알려줘');
   assert.match(wider, /기간: 최근 30일, [^\n]+\n최근 7일에는 기록이 없어 최근 30일을 보았습니다\./);
   assert.match(wider, /옛 카드/);

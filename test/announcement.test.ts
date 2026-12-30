@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { removeTemp } from './temp.ts';
@@ -117,7 +118,9 @@ test('the 슈퍼관리자 puts up to three notices for everyone, each closes eac
 
 test('the notice there was before there could be three moves in, and who closed it keeps it closed', () => {
   const file = join(temp, 'before.db');
-  const db = openDb(file);
+  openDb(file).close();
+  // As another program, without 오메가, which the server puts on its own connection only.
+  const db = new DatabaseSync(file);
   db.exec("INSERT INTO users (name, email, password_hash, created_at) VALUES ('관리자', 'a@example.com', 'x', '2026-01-01'), ('팀원', 'b@example.com', 'x', '2026-01-01')");
   // As the version before left it: the notice in the settings, and who closed which version of it.
   db.exec(`DROP TABLE announcement_closed; DROP TABLE announcements;
@@ -133,7 +136,9 @@ test('the notice there was before there could be three moves in, and who closed 
     DROP TABLE manual_pages;
     DROP INDEX boards_manual;
     ALTER TABLE boards DROP COLUMN manual;
-    PRAGMA user_version = ${SCHEMA - 5};`);
+    DROP TABLE world_events;
+    DELETE FROM settings WHERE key = 'worldSince';
+    PRAGMA user_version = ${SCHEMA - 6};`);
   db.close();
   const again = openDb(file);
   const x = ctxOf(again) as any;

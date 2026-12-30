@@ -4,6 +4,10 @@ Ce qui a changé dans chaque version de Mira Task. Le contenu est celui de [CHAN
 
 ## [Unreleased]
 
+## [0.2.49] - 2026-12-30
+
+- Mira Task enregistre maintenant chaque changement d’une carte au moment où il se produit : qui l’a déplacée dans une autre colonne ou vers Terminé, qui a changé son titre, son échéance, la personne assignée, sa priorité ou ses étiquettes, de quoi à quoi, et qui a ajouté ou retiré quelqu’un d’un tableau. **Mira** répond à partir de cet historique : quand on demande qui a déplacé une carte vers Terminé, elle nomme la personne qui l’a fait, et non la personne assignée. L’historique commence avec cette mise à jour ; des changements d’avant, Mira dit qu’ils ne sont pas connus.
+
 ## [0.2.48] - 2026-12-30
 
 - **Mira** répond maintenant aux questions sur l’équipe, comme qui est en ligne, qui est Super administrateur ou combien de personnes il y a, à partir de ce que sait le serveur : seulement les personnes que vous pouvez voir, avec leur rôle, et qui a Mira Task ouvert, comme le montre le point vert près d’une photo. Elle dit qu’elle ne peut pas savoir ce que fait une personne en ligne, ni quand quelqu’un est venu pour la dernière fois.

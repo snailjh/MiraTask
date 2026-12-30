@@ -1,3 +1,4 @@
+import { acting } from '../omega.ts';
 import { isLanguage, LANGUAGE_IDS } from '../../shared/locales.ts';
 import { announcementsFor } from './announcement.ts';
 import type { Context } from 'hono';
@@ -627,7 +628,8 @@ export function accountRoutes(app: App, x: Ctx, mail: MailSwitch, oidc: Oidc | n
     if (token && !tokenMay(c.req.method, c.req.path, token.canWrite)) {
       throw fail(403, token.canWrite || c.req.method === 'GET' ? 'API 토큰으로는 할 수 없는 일입니다. 화면에서 해 주세요.' : '읽기 전용 API 토큰입니다. 읽기와 쓰기 토큰을 만들어 주세요.');
     }
-    await next();
+    // What it changes is by them, as 오메가 writes it down.
+    await acting.run({ userId: user.id, by: user.isAgent ? 'ai' : 'person' }, next);
   });
 
   const grace = 30_000;

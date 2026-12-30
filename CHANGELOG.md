@@ -7,6 +7,10 @@ written there too, from 0.2.10 on.
 
 ## [Unreleased]
 
+## [0.2.49] - 2026-12-30
+
+- Mira Task now writes down every change of a card as it happens: who moved it to another column or to done, and who changed its title, due date, person in charge, priority or labels, from what to what; and who was let into a board or out of it. **Mira** answers from this record, so asked who moved a card to done it names the one who did, not the one the card is assigned to. The record begins with this update; of changes before it, Mira says that they are not known.
+
 ## [0.2.48] - 2026-12-30
 
 - **Mira** now answers questions about the team, such as who is online now, who is a Super administrator or how many people there are, from what the server knows: only the people you may see, with their roles, and who has Mira Task open, as the green dot by a picture shows. It says it cannot know what someone online is doing, or when someone last came in.

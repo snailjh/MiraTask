@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { installOmega } from './omega.ts';
 import { freeColor } from '../shared/types.ts';
 import { daysOf, inOrder, plan } from '../shared/process.ts';
 import { countChecks, plainText, toRichText } from '../shared/richText.ts';
@@ -903,6 +904,27 @@ const migrations: (string | ((db: Db) => void))[] = [
    DROP TABLE IF EXISTS missions;
    ALTER TABLE users DROP COLUMN tutorial;
    ALTER TABLE users ADD COLUMN help_seen INTEGER NOT NULL DEFAULT 1;`,
+  // 오메가 (omega.ts): every change of the world, one a line, written by the database itself as it happens. Its id is the
+  // number of the world after it. Who did it, as the request said, or the AI, or the server. Nothing of before this.
+  `CREATE TABLE world_events (
+     id INTEGER PRIMARY KEY,
+     at TEXT NOT NULL,
+     actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     by TEXT NOT NULL CHECK (by IN ('person', 'ai', 'system')),
+     kind TEXT NOT NULL,
+     action TEXT NOT NULL,
+     board_id INTEGER,
+     card_id INTEGER,
+     card_number INTEGER,
+     card_title TEXT,
+     user_id INTEGER,
+     field TEXT,
+     before TEXT,
+     after TEXT
+   );
+   CREATE INDEX world_events_at ON world_events(at);
+   CREATE INDEX world_events_card ON world_events(card_id, id);
+   INSERT INTO settings (key, value) VALUES ('worldSince', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT DO NOTHING;`,
 ];
 
 /** Retires RHWP without deleting its original HWPX snapshots. Existing boards become normal task boards. */
@@ -928,6 +950,7 @@ export function openDb(path: string): Db {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   migrate(db);
+  installOmega(db);
   return db;
 }
 
